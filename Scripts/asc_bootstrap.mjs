@@ -23,10 +23,12 @@ const PRIMARY_LOCALE = 'en-US';
 const DRY = process.env.DRY_RUN === '1';
 
 const PRODUCTS = [
-  { productId: 'com.blainemiller.SightQuick.credits5', name: '5 Target Credits', credits: 5 },
-  { productId: 'com.blainemiller.SightQuick.credits20', name: '20 Target Credits', credits: 20 },
-  { productId: 'com.blainemiller.SightQuick.credits50', name: '50 Target Credits', credits: 50 },
+  { productId: 'com.blainemiller.SightQuick.credits5', name: '5 Target Credits', credits: 5, usd: '1.99' },
+  { productId: 'com.blainemiller.SightQuick.credits20', name: '20 Target Credits', credits: 20, usd: '5.99' },
+  { productId: 'com.blainemiller.SightQuick.credits50', name: '50 Target Credits', credits: 50, usd: '12.99' },
 ];
+
+const BASE_TERRITORY = 'USA';
 
 function env(name) {
   const v = process.env[name];
@@ -39,6 +41,61 @@ function env(name) {
 
 const log = (...a) => console.log(...a);
 const step = (s) => log(`\n▸ ${s}`);
+
+// Follow ASC pagination (data.links.next) and return the merged data array.
+async function getAll(api, path, max = 4000) {
+  let out = [];
+  let next = path;
+  while (next && out.length < max) {
+    const rel = next.startsWith('http') ? next.slice(next.indexOf('/v')) : next;
+    const page = await api.get(rel);
+    out = out.concat(page.data || []);
+    next = page.links?.next || null;
+  }
+  return out;
+}
+
+// Set a single permanent USD price for an IAP via a manual price schedule.
+// Idempotent: skips if a schedule already exists.
+async function ensurePrice(api, iapId, usd) {
+  const existing = await api.get(`/v2/inAppPurchases/${iapId}/iapPriceSchedule`).catch(() => null);
+  if (existing?.data) { log(`    price already scheduled`); return; }
+
+  const points = await getAll(
+    api,
+    `/v2/inAppPurchases/${iapId}/pricePoints?filter[territory]=${BASE_TERRITORY}&limit=200`
+  );
+  const point = points.find((p) => p.attributes?.customerPrice === usd);
+  if (!point) {
+    log(`    ⚠ no ${BASE_TERRITORY} price point == $${usd} (set the price manually in ASC)`);
+    return;
+  }
+  if (DRY) { log(`    would set $${usd} (point ${point.id})`); return; }
+
+  await api.post('/v1/inAppPurchasePriceSchedules', {
+    data: {
+      type: 'inAppPurchasePriceSchedules',
+      relationships: {
+        inAppPurchase: { data: { type: 'inAppPurchases', id: iapId } },
+        baseTerritory: { data: { type: 'territories', id: BASE_TERRITORY } },
+        manualPrices: { data: [{ type: 'inAppPurchasePrices', id: '${new-price}' }] },
+      },
+    },
+    included: [
+      {
+        type: 'inAppPurchasePrices',
+        id: '${new-price}',
+        attributes: { startDate: null },
+        relationships: {
+          inAppPurchasePricePoint: {
+            data: { type: 'inAppPurchasePricePoints', id: point.id },
+          },
+        },
+      },
+    ],
+  });
+  log(`    ✓ price set to $${usd}`);
+}
 
 async function main() {
   const keyId = env('ASC_API_KEY_ID');
@@ -96,44 +153,45 @@ async function main() {
   const byProductId = new Map((existing.data || []).map((p) => [p.attributes.productId, p]));
 
   for (const product of PRODUCTS) {
-    if (byProductId.has(product.productId)) {
+    let iapId = byProductId.get(product.productId)?.id;
+    if (iapId) {
       log(`  ✓ ${product.productId} exists`);
+    } else if (DRY) {
+      log(`  would create ${product.productId} ($${product.usd})`);
       continue;
-    }
-    if (DRY) {
-      log(`  would create ${product.productId}`);
-      continue;
-    }
-    const created = await api.post('/v2/inAppPurchases', {
-      data: {
-        type: 'inAppPurchases',
-        attributes: {
-          name: product.name,
-          productId: product.productId,
-          inAppPurchaseType: 'CONSUMABLE',
-          reviewNote: 'Print-credit pack. Each credit generates one printable zeroing target.',
+    } else {
+      const created = await api.post('/v2/inAppPurchases', {
+        data: {
+          type: 'inAppPurchases',
+          attributes: {
+            name: product.name,
+            productId: product.productId,
+            inAppPurchaseType: 'CONSUMABLE',
+            reviewNote: 'Print-credit pack. Each credit generates one printable zeroing target.',
+          },
+          relationships: { app: { data: { type: 'apps', id: app.id } } },
         },
-        relationships: { app: { data: { type: 'apps', id: app.id } } },
-      },
-    });
-    const iapId = created.data.id;
-    await api.post('/v1/inAppPurchaseLocalizations', {
-      data: {
-        type: 'inAppPurchaseLocalizations',
-        attributes: {
-          locale: PRIMARY_LOCALE,
-          name: product.name,
-          description: `${product.credits} print credits — ${product.credits} zeroing targets.`,
+      });
+      iapId = created.data.id;
+      await api.post('/v1/inAppPurchaseLocalizations', {
+        data: {
+          type: 'inAppPurchaseLocalizations',
+          attributes: {
+            locale: PRIMARY_LOCALE,
+            name: product.name,
+            description: `${product.credits} print credits — ${product.credits} zeroing targets.`,
+          },
+          relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iapId } } },
         },
-        relationships: { inAppPurchaseV2: { data: { type: 'inAppPurchases', id: iapId } } },
-      },
-    });
-    log(`  ✓ created ${product.productId} (${iapId}) + ${PRIMARY_LOCALE} localization`);
+      });
+      log(`  ✓ created ${product.productId} (${iapId}) + ${PRIMARY_LOCALE} localization`);
+    }
+    // Set the price (idempotent).
+    await ensurePrice(api, iapId, product.usd);
   }
 
   log('\n✓ Done.');
-  log('  Note: set each IAP\'s price tier and (if required) an IAP review screenshot');
-  log('  in App Store Connect before submitting — pricing is not set by this script.');
+  log('  Note: if an IAP review screenshot is required, add it in ASC before submitting.');
 }
 
 main().catch((e) => {

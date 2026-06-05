@@ -65,8 +65,9 @@ The scope-math tests reproduce the worked example in `Legacy/algo.pdf` exactly.
   regenerates the project on every build.
 - **Local archive** — `../_shared/local-ci-archive.sh` (config in `.local-ci.conf`).
 - **Screenshots** — `Tools/capture_screenshots.sh` + `../_shared/update-screenshots.sh`
-  (config in `.local-screenshots.conf`). Demo state is seeded via launch
-  arguments (`-SQDemo 1 -SQRoute <screen>`); no real user data is shown.
+  (config in `.local-screenshots.conf`). iPhone-only (6.9″). Demo state is
+  seeded via launch arguments (`-SQDemo 1 -SQRoute <screen>`); no real user data
+  is shown.
 - **App Store Connect bootstrap** — `Scripts/asc_bootstrap.sh` registers the
   bundle ID, app record, and consumable IAP products via the ASC API.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Captures App Store-ready PNGs of SightQuick from iPhone 17 Pro Max and
-# iPad Pro 13-inch simulators. Demo state (credits + sample sessions) is seeded
+# Captures App Store-ready PNGs of SightQuick from the iPhone 17 Pro Max
+# simulator (the app is iPhone-only). Demo state (credits + sample sessions) is seeded
 # via launch defaults; deep-link routes drive each screen. No real user data is
 # shown. Output goes to screenshots/<device>/ at native resolution.
 #
@@ -24,9 +24,9 @@ SCHEME="SightQuick"
 PROJECT="SightQuick.xcodeproj"
 ROUTE_FLAG="SQRoute"
 
+# SightQuick is iPhone-only by design — no iPad capture.
 DEVICES=(
     "iPhone 17 Pro Max:iphone-6.9"
-    "iPad Pro 13-inch (M4):ipad-13"
 )
 
 OUT_DIR="$PROJECT_ROOT/screenshots"
