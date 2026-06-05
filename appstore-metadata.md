@@ -42,10 +42,36 @@ Print a target, shoot a group, snap a photo — SightQuick reads your shots and 
 Initial release. Generate coded targets, scan your groups, and get precise scope-adjustment clicks with smart two-group calibration.
 
 ## marketing_url
-https://blaineam.github.io/SightQuick/
+https://wemiller.com/apps/sightquick/
 
 ## support_url
-https://blaineam.github.io/SightQuick/
+https://wemiller.com/apps/sightquick/
 
 ## privacy_policy_url
-https://blaineam.github.io/SightQuick/privacy.html
+https://wemiller.com/privacy/
+
+## review_notes
+SightQuick helps shooters zero a rifle scope: you print a uniquely-coded target, fire a 3-shot group, photograph it, and the app uses on-device Vision to find the bullet holes and tell you how many scope clicks to dial.
+
+To review the full flow WITHOUT a firearm or a printed target, use the built-in sample:
+1. On the Home screen tap "New Target", then "Generate Free Target" (the first target is free — no purchase needed).
+2. On the target's detail screen tap "Scan Next Group", then "Try a Sample".
+3. The app analyzes a bundled sample target photo, shows the detected shots (which you can tap to adjust), and then displays the windage/elevation click adjustments.
+
+Notes:
+- No account or login is required. Everything runs on-device; no data leaves the phone.
+- Camera access is only used to photograph a printed target; the "Try a Sample" path needs no camera.
+- The in-app purchases are consumable "print credits" used to generate additional targets. The first target is free, so the entire experience is testable without any purchase.
+- iPhone only.
+
+## review_first_name
+Blaine
+
+## review_last_name
+Miller
+
+## review_phone
++16616177188
+
+## review_email
+blaine@wemiller.com
