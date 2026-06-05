@@ -1,0 +1,371 @@
+//
+//  ViewController.swift
+//  Sight Quick
+//
+//  Created by Blaine Miller on 3/16/19.
+//  Copyright © 2019 Blaine Miller. All rights reserved.
+//
+
+import UIKit
+import WeScan
+import Vision
+
+class ViewController: UIViewController, ImageScannerControllerDelegate {
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        setupVision();
+        // Do any additional setup after loading the view, typically from a nib.
+    }
+    
+    var StoredTargetImage:UIImage?
+    
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        if segue.identifier == "ViewLastShotSegue" {
+            let dvc = segue.destination as! ViewLastShotViewController
+            dvc.newImage = StoredTargetImage
+        }
+    }
+    
+    @IBAction func scanTargetBtn(_ sender: Any) {
+        let scannerViewController = ImageScannerController()
+        scannerViewController.imageScannerDelegate = self
+        present(scannerViewController, animated: false)
+    
+    }
+    
+    
+    func parseTargetImage(_ targetImage: UIImage?) throws {
+        //AUTHENITICATE THE TARGET IS LICENSED
+        print(try checkTargetAuth(targetImage));
+        //PREPARE THE TARGET FOR COMPARISON
+        //let shunkTargetImage = targetImage?.resizedImage(newSize: CGSize(width: 200, height: 259))
+        //print(shunkTargetImage?.cgImage?.width);
+        //print(shunkTargetImage?.cgImage?.height);
+        //print(UIImage(named: "SightQuick Target 8.5x11shrunk.png")?.cgImage?.width)
+        //print(UIImage(named: "SightQuick Target 8.5x11shrunk.png")?.cgImage?.height)
+        //COMPARE TARGET AGAINST REFERENCE TARGET TO GET LOCATION OF SHOTS
+        //let newShots = try compare(tolerance: 35, expected: (UIImage(named: "SightQuick Target 8.5x11shrunk.png")?.pngData())!, observed: shunkTargetImage!.pngData()!);
+        findShots(targetImage: targetImage!)
+        
+        StoredTargetImage = targetImage;
+        
+        //TODO: run algorithm to get sight adjustments;
+        //print(newShots);
+        
+    }
+    
+    func checkTargetAuth(_ targetImage: UIImage?) throws -> Bool {
+        var testResult = true;
+        
+        let qrCodeValue = try readQRCode(targetImage);
+        print(qrCodeValue);
+        //TODO: phone home and validate target;
+        
+        let phoneHomeResponse = true;
+        
+        if !phoneHomeResponse {
+            testResult = false;
+        };
+        if (!testResult) {
+            throw "Unauthorized copy of a target please use a new target";
+        }
+        return true;
+    }
+    
+    
+    func readQRCode(_ image: UIImage?) throws -> String {
+        var codeOutput = "";
+        if let features = detectQRCode(image), !features.isEmpty{
+            for case let row as CIQRCodeFeature in features{
+                codeOutput += row.messageString ?? "";
+            }
+        }else{
+            throw "Empty QR Code";
+        }
+        return codeOutput;
+    }
+    
+    func detectQRCode(_ image: UIImage?) -> [CIFeature]? {
+        if let image = image, let ciImage = CIImage.init(image: image){
+            var options: [String: Any]
+            let context = CIContext()
+            options = [CIDetectorAccuracy: CIDetectorAccuracyHigh]
+            let qrDetector = CIDetector(ofType: CIDetectorTypeQRCode, context: context, options: options)
+            if ciImage.properties.keys.contains((kCGImagePropertyOrientation as String)){
+                options = [CIDetectorImageOrientation: ciImage.properties[(kCGImagePropertyOrientation as String)] ?? 1]
+            }else {
+                options = [CIDetectorImageOrientation: 1]
+            }
+            let features = qrDetector?.features(in: ciImage, options: options)
+            return features
+            
+        }
+        return nil
+    }
+    
+var targetImageWidth = 0;
+var targetImageHeight = 0;
+var shots: [CGPoint] = [];
+    
+    
+    // Vision parts
+    private var requests = [VNRequest]()
+    
+    @discardableResult
+    func setupVision() -> NSError? {
+        // Setup Vision parts
+        let error: NSError! = nil
+        do {
+            let visionModel = try VNCoreMLModel(for: SightQuickMockup().model)
+            let objectRecognition = VNCoreMLRequest(model: visionModel, completionHandler: { (request, error) in
+                DispatchQueue.main.async(execute: {
+                    // perform all the UI updates on the main queue
+                    if let results = request.results {
+                        self.drawVisionRequestResults(results)
+                    }
+                })
+            })
+            objectRecognition.imageCropAndScaleOption = .scaleFill
+            self.requests = [objectRecognition]
+        } catch let error as NSError {
+            print("Model loading went wrong: \(error)")
+        }
+        
+        return error
+    }
+    
+    func drawVisionRequestResults(_ results: [Any]) {
+        var shotBounds: [CGRect] = [];
+        var shotCenters: [CGPoint] = [];
+        //print(results)
+        //CATransaction.begin()
+        //CATransaction.setValue(kCFBooleanTrue, forKey: kCATransactionDisableActions)
+        for observation in results where observation is VNRecognizedObjectObservation {
+            guard let objectObservation = observation as? VNRecognizedObjectObservation else {
+                continue
+            }
+            
+            let transform = CGAffineTransform(scaleX: 1, y: -1).translatedBy(x: 0, y: CGFloat(-targetImageHeight))
+            
+            let scale = CGAffineTransform.identity.scaledBy(x: CGFloat(targetImageWidth), y: CGFloat(targetImageHeight))
+            
+            let objectBounds = objectObservation.boundingBox.applying(scale).applying(transform)
+            //let objectBounds = VNImageRectForNormalizedRect(objectObservation.boundingBox, Int(targetImageWidth), Int(targetImageHeight))
+            let center = CGPoint(x: objectBounds.origin.x + (objectBounds.size.width / 2), y: objectBounds.origin.y + (objectBounds.size.height / 2))
+            print(targetImageHeight);
+            print(center);
+            
+            shotBounds.append(objectBounds);
+            shotCenters.append(center);
+        }
+        storeShots(shotBounds: shotBounds, shotCenters: shotCenters);
+        //CATransaction.commit()
+    }
+    
+    func findShots(targetImage: UIImage) {
+        targetImageWidth = Int(targetImage.size.width);
+        targetImageHeight = Int(targetImage.size.height);
+        
+       // let exifOrientation = exifOrientationFromDeviceOrientation()
+        let imageRequestHandler = VNImageRequestHandler(cgImage: targetImage.cgImage!, options: [:])
+        do {
+            try imageRequestHandler.perform(self.requests)
+        } catch {
+            print(error)
+        }
+        
+       // updateClassifications(for: targetImage)
+    }
+    
+    func storeShots(shotBounds: [CGRect], shotCenters: [CGPoint] ) {
+        do {
+            let convertedShots = try NSKeyedArchiver.archivedData(withRootObject: shotBounds, requiringSecureCoding: true);
+        
+            UserDefaults.standard.set(convertedShots, forKey: "storedShotBounds");
+        //UserDefaults.standard.set(shotCenters, forKey: "storedShotCenters");
+        }catch{
+            print("couldn't store shots");
+        }
+    }
+    
+    
+//    func buffer(from image: UIImage) -> CVPixelBuffer? {
+//        let attrs = [kCVPixelBufferCGImageCompatibilityKey: kCFBooleanTrue, kCVPixelBufferCGBitmapContextCompatibilityKey: kCFBooleanTrue] as CFDictionary
+//        var pixelBuffer : CVPixelBuffer?
+//        let status = CVPixelBufferCreate(kCFAllocatorDefault, Int(image.size.width), Int(image.size.height), kCVPixelFormatType_32ARGB, attrs, &pixelBuffer)
+//        guard (status == kCVReturnSuccess) else {
+//            return nil
+//        }
+//
+//        CVPixelBufferLockBaseAddress(pixelBuffer!, CVPixelBufferLockFlags(rawValue: 0))
+//        let pixelData = CVPixelBufferGetBaseAddress(pixelBuffer!)
+//
+//        let rgbColorSpace = CGColorSpaceCreateDeviceRGB()
+//        let context = CGContext(data: pixelData, width: Int(image.size.width), height: Int(image.size.height), bitsPerComponent: 8, bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer!), space: rgbColorSpace, bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue)
+//
+//        context?.translateBy(x: 0, y: image.size.height)
+//        context?.scaleBy(x: 1.0, y: -1.0)
+//
+//        UIGraphicsPushContext(context!)
+//        image.draw(in: CGRect(x: 0, y: 0, width: image.size.width, height: image.size.height))
+//        UIGraphicsPopContext()
+//        CVPixelBufferUnlockBaseAddress(pixelBuffer!, CVPixelBufferLockFlags(rawValue: 0))
+//
+//        return pixelBuffer
+//    }
+    
+    
+    public func exifOrientationFromDeviceOrientation() -> CGImagePropertyOrientation {
+        let curDeviceOrientation = UIDevice.current.orientation
+        let exifOrientation: CGImagePropertyOrientation
+        
+        switch curDeviceOrientation {
+        case UIDeviceOrientation.portraitUpsideDown:  // Device oriented vertically, home button on the top
+            exifOrientation = .left
+        case UIDeviceOrientation.landscapeLeft:       // Device oriented horizontally, home button on the right
+            exifOrientation = .upMirrored
+        case UIDeviceOrientation.landscapeRight:      // Device oriented horizontally, home button on the left
+            exifOrientation = .down
+        case UIDeviceOrientation.portrait:            // Device oriented vertically, home button on the bottom
+            exifOrientation = .up
+        default:
+            exifOrientation = .up
+        }
+        return exifOrientation
+    }
+
+
+//    /// Value in range 0...100 %
+//    typealias Percentage = Float
+//
+//    // See: https://github.com/facebookarchive/ios-snapshot-test-case/blob/master/FBSnapshotTestCase/Categories/UIImage%2BCompare.m
+//    private func compare(tolerance: Percentage, expected: Data, observed: Data) throws -> Bool {
+//        guard let expectedUIImage = UIImage(data: expected), let observedUIImage = UIImage(data: observed) else {
+//            throw "unableToGetUIImageFromData"
+//        }
+//        guard let expectedCGImage = expectedUIImage.cgImage, let observedCGImage = observedUIImage.cgImage else {
+//            throw "unableToGetCGImageFromData"
+//        }
+//        guard let expectedColorSpace = expectedCGImage.colorSpace, let observedColorSpace = observedCGImage.colorSpace else {
+//            throw "unableToGetColorSpaceFromCGImage"
+//        }
+//        if expectedCGImage.width != observedCGImage.width || expectedCGImage.height != observedCGImage.height {
+//            throw "imagesHasDifferentSizes"
+//        }
+//        let imageSize = CGSize(width: expectedCGImage.width, height: expectedCGImage.height)
+//        let numberOfPixels = Int(imageSize.width * imageSize.height)
+//
+//        // Checking that our `UInt32` buffer has same number of bytes as image has.
+//        let bytesPerRow = min(expectedCGImage.bytesPerRow, observedCGImage.bytesPerRow)
+//        assert(MemoryLayout<UInt32>.stride == bytesPerRow / Int(imageSize.width))
+//
+//        let expectedPixels = UnsafeMutablePointer<UInt32>.allocate(capacity: numberOfPixels)
+//        let observedPixels = UnsafeMutablePointer<UInt32>.allocate(capacity: numberOfPixels)
+//
+//        let expectedPixelsRaw = UnsafeMutableRawPointer(expectedPixels)
+//        let observedPixelsRaw = UnsafeMutableRawPointer(observedPixels)
+//
+//        let bitmapInfo = CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue)
+//        guard let expectedContext = CGContext(data: expectedPixelsRaw, width: Int(imageSize.width), height: Int(imageSize.height),
+//                                              bitsPerComponent: expectedCGImage.bitsPerComponent, bytesPerRow: bytesPerRow,
+//                                              space: expectedColorSpace, bitmapInfo: bitmapInfo.rawValue) else {
+//                                                expectedPixels.deallocate()
+//                                                observedPixels.deallocate()
+//                                                throw "unableToInitializeContext"
+//        }
+//        guard let observedContext = CGContext(data: observedPixelsRaw, width: Int(imageSize.width), height: Int(imageSize.height),
+//                                              bitsPerComponent: observedCGImage.bitsPerComponent, bytesPerRow: bytesPerRow,
+//                                              space: observedColorSpace, bitmapInfo: bitmapInfo.rawValue) else {
+//                                                expectedPixels.deallocate()
+//                                                observedPixels.deallocate()
+//                                                throw "unableToInitializeContext"
+//        }
+//
+//        expectedContext.draw(expectedCGImage, in: CGRect(origin: .zero, size: imageSize))
+//        observedContext.draw(observedCGImage, in: CGRect(origin: .zero, size: imageSize))
+//
+//        let expectedBuffer = UnsafeBufferPointer(start: expectedPixels, count: numberOfPixels)
+//        let observedBuffer = UnsafeBufferPointer(start: observedPixels, count: numberOfPixels)
+//
+//        var isEqual = true
+//        if tolerance == 0 {
+//            isEqual = expectedBuffer.elementsEqual(observedBuffer)
+//        } else {
+//            // Go through each pixel in turn and see if it is different
+//            var numDiffPixels = 0
+//            for pixel in 0 ..< numberOfPixels where expectedBuffer[pixel] != observedBuffer[pixel] {
+//                // If this pixel is different, increment the pixel diff count and see if we have hit our limit.
+//                numDiffPixels += 1
+//                let percentage = 100 * Float(numDiffPixels) / Float(numberOfPixels)
+//                if percentage > tolerance {
+//                    isEqual = false
+//                    break
+//                }
+//            }
+//        }
+//
+//        expectedPixels.deallocate()
+//        observedPixels.deallocate()
+//
+//        return isEqual
+//    }
+    
+    
+    func imageScannerController(_ scanner: ImageScannerController, didFailWithError error: Error) {
+        // You are responsible for carefully handling the error
+        print(error)
+    }
+    
+    func imageScannerController(_ scanner: ImageScannerController, didFinishScanningWithResults results: ImageScannerResults) {
+        // The user successfully scanned an image, which is available in the ImageScannerResults
+        // You are responsible for dismissing the ImageScannerController
+        scanner.dismiss(animated: true)
+        do {
+            try parseTargetImage(results.scannedImage);
+        } catch {
+            print(error);
+        };
+    }
+    
+    func imageScannerControllerDidCancel(_ scanner: ImageScannerController) {
+        // The user tapped 'Cancel' on the scanner
+        // You are responsible for dismissing the ImageScannerController
+        scanner.dismiss(animated: true)
+    }
+
+}
+
+extension String: Error {}
+
+//extension UIImage {
+//    
+//    /// Returns a image that fills in newSize
+//    func resizedImage(newSize: CGSize) -> UIImage {
+//        // Guard newSize is different
+//        guard self.size != newSize else { return self }
+//        
+//        UIGraphicsBeginImageContextWithOptions(newSize, false, 0.0);
+//        self.draw(in: CGRect(x: 0, y: 0, width: newSize.width, height: newSize.height))
+//        let newImage: UIImage = UIGraphicsGetImageFromCurrentImageContext()!
+//        UIGraphicsEndImageContext()
+//        return newImage
+//    }
+//    
+//    /// Returns a resized image that fits in rectSize, keeping it's aspect ratio
+//    /// Note that the new image size is not rectSize, but within it.
+//    func resizedImageWithinRect(rectSize: CGSize) -> UIImage {
+//        let widthFactor = size.width / rectSize.width
+//        let heightFactor = size.height / rectSize.height
+//        
+//        var resizeFactor = widthFactor
+//        if size.height > size.width {
+//            resizeFactor = heightFactor
+//        }
+//        
+//        let newSize = CGSize(width: size.width/resizeFactor, height: size.height/resizeFactor)
+//        let resized = resizedImage(newSize: newSize)
+//        return resized
+//    }
+//    
+//}

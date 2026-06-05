@@ -1,0 +1,141 @@
+import SwiftUI
+import SightKit
+
+struct SessionDetailView: View {
+    let sessionID: UUID
+
+    @Environment(Router.self) private var router
+    @Environment(SessionStore.self) private var sessions
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var share: SharePayload?
+    @State private var confirmDelete = false
+
+    private var session: ZeroingSession? { sessions.session(id: sessionID) }
+
+    var body: some View {
+        Group {
+            if let session {
+                content(session)
+            } else {
+                ContentUnavailableView("Session not found", systemImage: "questionmark.folder")
+            }
+        }
+        .navigationTitle(session?.title ?? "Target")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(role: .destructive) { confirmDelete = true } label: {
+                    Image(systemName: "trash")
+                }
+            }
+        }
+        .sheet(item: $share) { payload in
+            ShareSheet(items: [payload.url])
+        }
+        .confirmationDialog("Delete this target?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                if let session { sessions.delete(session); dismiss() }
+            }
+        }
+    }
+
+    private func content(_ session: ZeroingSession) -> some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                AdjustmentCard(session: session)
+
+                Button {
+                    router.scanRequest = ScanRequest(sessionID: sessionID)
+                } label: {
+                    Label(session.groups.isEmpty ? "Scan Your First Group" : "Scan Next Group",
+                          systemImage: "camera.viewfinder")
+                        .bold()
+                        .frame(maxWidth: .infinity)
+                        .padding()
+                        .background(.sqOrange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+
+                targetCard(session)
+
+                if !session.groups.isEmpty {
+                    groupsSection(session)
+                }
+            }
+            .padding()
+        }
+    }
+
+    private func targetCard(_ session: ZeroingSession) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Your target", systemImage: "doc.text")
+                    .font(.subheadline.bold())
+                Spacer()
+                Text("SN \(session.shortSerial)")
+                    .font(.caption.monospaced()).foregroundStyle(.secondary)
+            }
+            if let image = try? TargetGenerator.makePreviewImage(spec: session.targetSpec, pixelsPerInch: 80) {
+                Image(cgImage: image)
+                    .resizable().aspectRatio(contentMode: .fit)
+                    .frame(maxHeight: 220)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
+            }
+            HStack(spacing: 12) {
+                Button {
+                    TargetExport.print(spec: session.targetSpec)
+                } label: {
+                    Label("Print", systemImage: "printer")
+                        .frame(maxWidth: .infinity).padding(.vertical, 10)
+                        .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(.sqOrange)
+                }
+                .buttonStyle(.plain)
+                Button {
+                    if let url = TargetExport.pdfURL(for: session.targetSpec) {
+                        share = SharePayload(url: url)
+                    }
+                } label: {
+                    Label("Share PDF", systemImage: "square.and.arrow.up")
+                        .frame(maxWidth: .infinity).padding(.vertical, 10)
+                        .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+                        .foregroundStyle(.sqOrange)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sqCard()
+    }
+
+    private func groupsSection(_ session: ZeroingSession) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Groups").font(.headline)
+            ForEach(Array(session.groups.enumerated()), id: \.offset) { index, group in
+                let c = group.centroidInches()
+                HStack {
+                    ZStack {
+                        Circle().fill(.sqOrange.opacity(0.15))
+                        Text("\(index + 1)").font(.subheadline.bold()).foregroundStyle(.sqOrange)
+                    }.frame(width: 36, height: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(group.shots.count) shots").font(.subheadline.bold())
+                        Text("Center \(c.x, format: .number.precision(.fractionLength(2)))\", \(c.y, format: .number.precision(.fractionLength(2)))\" · spread \(group.extremeSpreadInches, format: .number.precision(.fractionLength(2)))\"")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                }
+                .sqCard()
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct SharePayload: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
+}

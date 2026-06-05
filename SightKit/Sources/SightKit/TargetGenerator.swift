@@ -1,0 +1,206 @@
+import Foundation
+import CoreGraphics
+import CoreText
+import CoreImage
+
+public enum TargetGeneratorError: Error {
+    case pdfContextFailed
+    case bitmapContextFailed
+}
+
+/// Renders a printable SightQuick target — bold black border (the scanner's
+/// rectification fiducial), a light-gray ¼" grid, an orange aim dot (the
+/// origin), four corner registration squares, a signed QR code, and human
+/// instructions. Pure CoreGraphics so it renders identically to PDF and raster.
+public enum TargetGenerator {
+
+    private static let accent = CGColor(red: 0.93, green: 0.42, blue: 0.10, alpha: 1) // SightQuick orange
+    private static let gridColor = CGColor(red: 0.80, green: 0.80, blue: 0.82, alpha: 1)
+    private static let ink = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+
+    // MARK: - PDF
+
+    /// A print-ready, vector PDF of the target.
+    public static func makePDF(spec: TargetSpec) throws -> Data {
+        let pageSize = spec.paperSize.sizePoints
+        let data = NSMutableData()
+        guard let consumer = CGDataConsumer(data: data as CFMutableData) else {
+            throw TargetGeneratorError.pdfContextFailed
+        }
+        var mediaBox = CGRect(origin: .zero, size: pageSize)
+        guard let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
+            throw TargetGeneratorError.pdfContextFailed
+        }
+        ctx.beginPDFPage(nil)
+        draw(spec: spec, in: ctx, pageSize: pageSize)
+        ctx.endPDFPage()
+        ctx.closePDF()
+        return data as Data
+    }
+
+    // MARK: - Raster preview
+
+    /// A raster render for on-screen preview / screenshots.
+    public static func makePreviewImage(spec: TargetSpec, pixelsPerInch: CGFloat = 144) throws -> CGImage {
+        let pageSize = spec.paperSize.sizePoints
+        let scale = pixelsPerInch / 72.0
+        let pxW = Int((pageSize.width * scale).rounded())
+        let pxH = Int((pageSize.height * scale).rounded())
+        guard let ctx = CGContext(
+            data: nil, width: pxW, height: pxH,
+            bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            throw TargetGeneratorError.bitmapContextFailed
+        }
+        ctx.scaleBy(x: scale, y: scale)
+        draw(spec: spec, in: ctx, pageSize: pageSize)
+        guard let image = ctx.makeImage() else { throw TargetGeneratorError.bitmapContextFailed }
+        return image
+    }
+
+    // MARK: - Drawing
+
+    /// Draws the full target. `ctx` origin is bottom-left (PDF/CG convention);
+    /// `pageSize` is in points.
+    static func draw(spec: TargetSpec, in ctx: CGContext, pageSize: CGSize) {
+        let pt: (Double) -> CGFloat = { CGFloat($0 * 72.0) } // inches → points
+        let h = pageSize.height
+        // Convert an inches-from-top-left point to CG (bottom-left) points.
+        let cg: (CGFloat, CGFloat) -> CGPoint = { xIn, yIn in
+            CGPoint(x: pt(xIn), y: h - pt(yIn))
+        }
+
+        // White background.
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+        ctx.fill(CGRect(origin: .zero, size: pageSize))
+
+        let margin = CGFloat(spec.marginInches)
+        let pageW = spec.paperSize.sizeInches.width
+        let pageH = spec.paperSize.sizeInches.height
+        let inner = CGRect(
+            x: pt(margin), y: pt(margin),
+            width: pt(pageW - 2 * margin), height: pt(pageH - 2 * margin)
+        )
+
+        // Light-gray ¼" grid inside the printable area.
+        ctx.saveGState()
+        ctx.clip(to: inner)
+        ctx.setStrokeColor(gridColor)
+        ctx.setLineWidth(0.4)
+        let step = spec.gridSpacingInches
+        var x = margin
+        while x <= pageW - margin + 0.001 {
+            ctx.move(to: cg(x, margin))
+            ctx.addLine(to: cg(x, pageH - margin))
+            x += step
+        }
+        var y = margin
+        while y <= pageH - margin + 0.001 {
+            ctx.move(to: cg(margin, y))
+            ctx.addLine(to: cg(pageW - margin, y))
+            y += step
+        }
+        ctx.strokePath()
+        ctx.restoreGState()
+
+        // Bold black border — the scanner's primary rectification fiducial.
+        ctx.setStrokeColor(ink)
+        ctx.setLineWidth(pt(0.06))
+        ctx.stroke(inner)
+
+        // Four solid corner registration squares.
+        let fid = pt(0.22)
+        for corner in [
+            CGPoint(x: inner.minX, y: inner.minY),
+            CGPoint(x: inner.maxX - fid, y: inner.minY),
+            CGPoint(x: inner.minX, y: inner.maxY - fid),
+            CGPoint(x: inner.maxX - fid, y: inner.maxY - fid),
+        ] {
+            ctx.setFillColor(ink)
+            ctx.fill(CGRect(x: corner.x, y: corner.y, width: fid, height: fid))
+        }
+
+        // Orange aim dot (the origin).
+        let aim = cg(CGFloat(spec.aimPointInches.x), CGFloat(spec.aimPointInches.y))
+        let aimR = pt(0.32)
+        ctx.setFillColor(accent)
+        ctx.fillEllipse(in: CGRect(x: aim.x - aimR, y: aim.y - aimR, width: aimR * 2, height: aimR * 2))
+        // Thin crosshair through the aim dot for fine aiming.
+        ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.9))
+        ctx.setLineWidth(0.8)
+        ctx.move(to: CGPoint(x: aim.x - aimR, y: aim.y)); ctx.addLine(to: CGPoint(x: aim.x + aimR, y: aim.y))
+        ctx.move(to: CGPoint(x: aim.x, y: aim.y - aimR)); ctx.addLine(to: CGPoint(x: aim.x, y: aim.y + aimR))
+        ctx.strokePath()
+
+        // Header.
+        drawText("SightQuick", at: cg(pageW / 2, margin + 0.5), in: ctx,
+                 fontSize: pt(0.34), color: ink, align: .center, weight: .bold)
+        drawText("The Faster, Smarter Target", at: cg(pageW / 2, margin + 0.92), in: ctx,
+                 fontSize: pt(0.16), color: accent, align: .center, weight: .medium)
+
+        // QR code (signed spec) bottom-left inside the margin.
+        if let token = try? TargetSerial.encode(spec), let qr = qrImage(from: token) {
+            let qrSize = pt(1.3)
+            let qrRect = CGRect(x: inner.minX + pt(0.15), y: inner.minY + pt(0.15), width: qrSize, height: qrSize)
+            ctx.interpolationQuality = .none
+            ctx.draw(qr, in: qrRect)
+            ctx.interpolationQuality = .default
+            drawText("SN \(spec.shortSerial)", at: cg(margin + 0.15, pageH - margin - 0.18), in: ctx,
+                     fontSize: pt(0.10), color: ink, align: .left, weight: .regular)
+        }
+
+        // Footer instructions bottom-center.
+        drawText("Shoot 3+ shots at the orange dot, then scan with SightQuick.",
+                 at: cg(pageW / 2, pageH - margin - 0.22), in: ctx,
+                 fontSize: pt(0.13), color: ink, align: .center, weight: .regular)
+    }
+
+    // MARK: - Text
+
+    private enum TextAlign { case left, center, right }
+    private enum Weight { case regular, medium, bold }
+
+    private static func drawText(
+        _ string: String, at point: CGPoint, in ctx: CGContext,
+        fontSize: CGFloat, color: CGColor, align: TextAlign, weight: Weight
+    ) {
+        let fontName: CFString
+        switch weight {
+        case .regular: fontName = "Helvetica" as CFString
+        case .medium: fontName = "Helvetica-Bold" as CFString
+        case .bold: fontName = "Helvetica-Bold" as CFString
+        }
+        let font = CTFontCreateWithName(fontName, fontSize, nil)
+        let attrs: [CFString: Any] = [
+            kCTFontAttributeName: font,
+            kCTForegroundColorAttributeName: color,
+        ]
+        let attr = CFAttributedStringCreate(nil, string as CFString, attrs as CFDictionary)!
+        let line = CTLineCreateWithAttributedString(attr)
+        let bounds = CTLineGetBoundsWithOptions(line, .useOpticalBounds)
+        var tx = point.x
+        switch align {
+        case .left: break
+        case .center: tx -= bounds.width / 2
+        case .right: tx -= bounds.width
+        }
+        ctx.saveGState()
+        ctx.textMatrix = .identity
+        ctx.textPosition = CGPoint(x: tx, y: point.y)
+        CTLineDraw(line, ctx)
+        ctx.restoreGState()
+    }
+
+    // MARK: - QR
+
+    static func qrImage(from string: String) -> CGImage? {
+        guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
+        filter.setValue(Data(string.utf8), forKey: "inputMessage")
+        filter.setValue("M", forKey: "inputCorrectionLevel")
+        guard let output = filter.outputImage else { return nil }
+        let context = CIContext(options: nil)
+        return context.createCGImage(output, from: output.extent)
+    }
+}

@@ -1,0 +1,60 @@
+{
+  "identifier" : "5C7A1F20-0001-4A00-9C00-5147475157A1",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "1000000001",
+      "localizations" : [
+        {
+          "description" : "5 print credits — 5 zeroing targets.",
+          "displayName" : "5 Target Credits",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.blainemiller.SightQuick.credits5",
+      "referenceName" : "5 Credits",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "5.99",
+      "familyShareable" : false,
+      "internalID" : "1000000002",
+      "localizations" : [
+        {
+          "description" : "20 print credits — 20 zeroing targets.",
+          "displayName" : "20 Target Credits",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.blainemiller.SightQuick.credits20",
+      "referenceName" : "20 Credits",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "12.99",
+      "familyShareable" : false,
+      "internalID" : "1000000003",
+      "localizations" : [
+        {
+          "description" : "50 print credits — 50 zeroing targets.",
+          "displayName" : "50 Target Credits",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "com.blainemiller.SightQuick.credits50",
+      "referenceName" : "50 Credits",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_failTransactionsEnabled" : false,
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

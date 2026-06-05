@@ -1,0 +1,44 @@
+import SwiftUI
+
+/// Owns the app's long-lived stores and seeds demo state for screenshots.
+@MainActor
+@Observable
+final class AppEnvironment {
+    let ledger: CreditLedger
+    let store: CreditStore
+    let sessions: SessionStore
+    let profiles: ProfileStore
+    let router = Router()
+
+    init() {
+        let ledger = CreditLedger()
+        let sessions = SessionStore()
+        self.ledger = ledger
+        self.sessions = sessions
+        self.profiles = ProfileStore()
+        self.store = CreditStore(ledger: ledger)
+
+        if LaunchConfig.isDemo {
+            ledger.seed(balance: LaunchConfig.demoCredits)
+            sessions.seed(DemoData.sessions())
+        }
+    }
+}
+
+@main
+@MainActor
+struct SightQuickApp: App {
+    @State private var env = AppEnvironment()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(env.ledger)
+                .environment(env.store)
+                .environment(env.sessions)
+                .environment(env.profiles)
+                .environment(env.router)
+                .tint(.sqOrange)
+        }
+    }
+}

@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Xcode user-specific
+xcuserdata/
+*.xcuserstate
+
+# Generated Xcode project (XcodeGen is the source of truth — project.yml)
+*.xcodeproj/
+
+# Build / archive output
+build/
+.build-device/
+DerivedData/
+*.xcarchive
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Screenshot capture scratch dirs (raw simulator captures)
+.build-screenshots-*/
+screenshots/*/raw/
+
+# Local log/scratch
+*.log
+
+# Swift PM
+.swiftpm/
+.build/
+Package.resolved

@@ -1,0 +1,189 @@
+import SwiftUI
+import SightKit
+
+struct ReviewView: View {
+    let sessionID: UUID
+    let result: DetectionResult
+    let onDone: () -> Void
+
+    @Environment(SessionStore.self) private var sessions
+
+    @State private var shots: [Shot]
+    @State private var selectedID: UUID?
+
+    private let canvasSpace = "reviewCanvas"
+
+    init(sessionID: UUID, result: DetectionResult, onDone: @escaping () -> Void) {
+        self.sessionID = sessionID
+        self.result = result
+        self.onDone = onDone
+        _shots = State(initialValue: result.shots)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            canvas
+            footer
+        }
+        .navigationTitle("Confirm Shots")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if selectedID != nil {
+                    Button(role: .destructive) { deleteSelected() } label: {
+                        Image(systemName: "trash")
+                    }
+                }
+            }
+        }
+    }
+
+    private var header: some View {
+        VStack(spacing: 4) {
+            Text("\(shots.count) shot\(shots.count == 1 ? "" : "s") detected")
+                .font(.headline)
+            Text("Tap to add • drag to move • select then delete")
+                .font(.caption).foregroundStyle(.secondary)
+            if let warning = result.warnings.first {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption2)
+                    .foregroundStyle(.orange)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 2)
+            }
+        }
+        .padding(.vertical, 8)
+    }
+
+    private var canvas: some View {
+        GeometryReader { geo in
+            let fit = Fit(imageSize: result.imageSize, container: geo.size)
+            ZStack(alignment: .topLeading) {
+                if let cg = result.rectifiedImage {
+                    Image(cgImage: cg)
+                        .resizable()
+                        .frame(width: fit.drawn.width, height: fit.drawn.height)
+                        .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                }
+                // Aim crosshair.
+                crosshair(at: fit.view(result.aimPixel))
+                // Shot markers.
+                ForEach(shots) { shot in
+                    marker(for: shot, fit: fit)
+                }
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                SpatialTapGesture(coordinateSpace: .named(canvasSpace))
+                    .onEnded { value in addShot(at: value.location, fit: fit) }
+            )
+        }
+        .coordinateSpace(name: canvasSpace)
+        .background(Color(white: 0.12))
+        .clipped()
+    }
+
+    private func crosshair(at point: CGPoint) -> some View {
+        Image(systemName: "plus")
+            .font(.title3.bold())
+            .foregroundStyle(.sqOrange)
+            .position(point)
+            .allowsHitTesting(false)
+    }
+
+    private func marker(for shot: Shot, fit: Fit) -> some View {
+        let point = fit.view(result.pixel(for: shot.offsetInches))
+        let isSelected = shot.id == selectedID
+        return Circle()
+            .stroke(isSelected ? Color.yellow : Color.green, lineWidth: 2.5)
+            .background(Circle().fill(Color.green.opacity(0.25)))
+            .frame(width: 26, height: 26)
+            .position(point)
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .named(canvasSpace))
+                    .onChanged { value in
+                        selectedID = shot.id
+                        moveShot(shot.id, to: value.location, fit: fit)
+                    }
+            )
+    }
+
+    private var footer: some View {
+        VStack(spacing: 10) {
+            Button {
+                confirm()
+            } label: {
+                Text("Confirm \(shots.count) Shot\(shots.count == 1 ? "" : "s")")
+                    .bold()
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(shots.isEmpty ? Color.gray : Color.sqOrange,
+                                in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .foregroundStyle(.white)
+            }
+            .buttonStyle(.plain)
+            .disabled(shots.isEmpty)
+        }
+        .padding()
+    }
+
+    // MARK: - Editing
+
+    private func addShot(at viewPoint: CGPoint, fit: Fit) {
+        guard let pixel = fit.pixel(viewPoint) else { return }
+        let offset = result.offset(for: pixel)
+        let shot = Shot(offsetInches: offset, confidence: 1)
+        shots.append(shot)
+        selectedID = shot.id
+    }
+
+    private func moveShot(_ id: UUID, to viewPoint: CGPoint, fit: Fit) {
+        guard let pixel = fit.pixel(viewPoint),
+              let i = shots.firstIndex(where: { $0.id == id }) else { return }
+        shots[i].offsetInches = result.offset(for: pixel)
+    }
+
+    private func deleteSelected() {
+        guard let id = selectedID else { return }
+        shots.removeAll { $0.id == id }
+        selectedID = nil
+    }
+
+    private func confirm() {
+        guard var session = sessions.session(id: sessionID) else { onDone(); return }
+        session.groups.append(ShotGroup(shots: shots))
+        sessions.upsert(session)
+        onDone()
+    }
+}
+
+/// Aspect-fit transform between image pixels and view points.
+private struct Fit {
+    let scale: CGFloat
+    let origin: CGPoint
+    let drawn: CGSize
+    let imageSize: CGSize
+    let container: CGSize
+
+    init(imageSize: CGSize, container: CGSize) {
+        self.imageSize = imageSize
+        self.container = container
+        let s = imageSize.width > 0 && imageSize.height > 0
+            ? min(container.width / imageSize.width, container.height / imageSize.height)
+            : 1
+        scale = s
+        drawn = CGSize(width: imageSize.width * s, height: imageSize.height * s)
+        origin = CGPoint(x: (container.width - drawn.width) / 2,
+                         y: (container.height - drawn.height) / 2)
+    }
+
+    func view(_ pixel: CGPoint) -> CGPoint {
+        CGPoint(x: origin.x + pixel.x * scale, y: origin.y + pixel.y * scale)
+    }
+
+    func pixel(_ view: CGPoint) -> CGPoint? {
+        guard scale > 0 else { return nil }
+        return CGPoint(x: (view.x - origin.x) / scale, y: (view.y - origin.y) / scale)
+    }
+}

@@ -1,0 +1,160 @@
+import SwiftUI
+import SightKit
+
+struct HomeView: View {
+    @Environment(Router.self) private var router
+    @Environment(SessionStore.self) private var sessions
+    @Environment(CreditLedger.self) private var ledger
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                hero
+                newTargetButton
+                if sessions.sessions.isEmpty {
+                    howItWorks
+                } else {
+                    sessionList
+                }
+            }
+            .padding()
+        }
+        .background(backdrop)
+        .navigationTitle("SightQuick")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { creditChip }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { router.push(.settings) } label: {
+                    Image(systemName: "gearshape")
+                }
+                .accessibilityLabel("Settings")
+            }
+        }
+    }
+
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "scope")
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(.sqOrange)
+                Text("Zero your scope in minutes")
+                    .font(.title2.bold())
+            }
+            Text("Print a target, shoot a group, snap a photo. SightQuick reads your shots and tells you exactly how many clicks to dial.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var newTargetButton: some View {
+        Button {
+            router.push(.generate)
+        } label: {
+            HStack {
+                Image(systemName: "target")
+                Text("New Target").bold()
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.bold()).opacity(0.7)
+            }
+            .padding()
+            .frame(maxWidth: .infinity)
+            .background(.sqOrange, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .foregroundStyle(.white)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var creditChip: some View {
+        Button { router.push(.store) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "ticket.fill").font(.caption)
+                Text("\(ledger.balance)").font(.subheadline.bold())
+            }
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(.sqOrange.opacity(0.15), in: Capsule())
+            .foregroundStyle(.sqOrange)
+        }
+        .accessibilityLabel("\(ledger.balance) credits")
+    }
+
+    private var howItWorks: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("How it works").font(.headline)
+            step(1, "target", "Generate & print a target", "Each target is uniquely coded and good for one zeroing.")
+            step(2, "camera.viewfinder", "Shoot 3+ shots, then scan", "Photograph the target — even at an angle.")
+            step(3, "dial.medium", "Dial the clicks we calculate", "Fire another group to fine-tune to a perfect zero.")
+        }
+        .sqCard()
+    }
+
+    private func step(_ n: Int, _ icon: String, _ title: String, _ subtitle: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: icon)
+                .font(.title3)
+                .foregroundStyle(.sqOrange)
+                .frame(width: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.bold())
+                Text(subtitle).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var sessionList: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Recent targets").font(.headline)
+            ForEach(sessions.sessions) { session in
+                Button { router.push(.session(session.id)) } label: {
+                    SessionRow(session: session)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private var backdrop: some View {
+        LinearGradient(
+            colors: [Color.sqOrange.opacity(0.06), .clear],
+            startPoint: .top, endPoint: .center
+        )
+        .ignoresSafeArea()
+    }
+}
+
+struct SessionRow: View {
+    let session: ZeroingSession
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(session.isZeroed ? Color.green.opacity(0.15) : Color.sqOrange.opacity(0.15))
+                Image(systemName: session.isZeroed ? "checkmark.circle.fill" : "scope")
+                    .foregroundStyle(session.isZeroed ? .green : .sqOrange)
+            }
+            .frame(width: 44, height: 44)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(session.title).font(.subheadline.bold())
+                Text(session.createdAt, format: .dateTime.month().day().year())
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                if let adj = session.currentAdjustment {
+                    Text(adj.isZeroed ? "Zeroed" : adj.summary)
+                        .font(.caption.bold())
+                        .foregroundStyle(adj.isZeroed ? .green : .primary)
+                        .multilineTextAlignment(.trailing)
+                } else {
+                    Text("No shots yet").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: 130, alignment: .trailing)
+        }
+        .sqCard()
+    }
+}
