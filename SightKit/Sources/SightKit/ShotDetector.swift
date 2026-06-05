@@ -64,9 +64,17 @@ public enum ShotDetector {
     public static func detect(in cgImage: CGImage, hint hintSpec: TargetSpec? = nil) -> DetectionResult {
         var warnings: [String] = []
 
-        // 1. Decode the QR for the exact target geometry.
-        let spec = decodeSpec(in: cgImage) ?? hintSpec
-        if spec == nil { warnings.append("No SightQuick QR code found — assuming a US Letter target.") }
+        // 1. Decode the QR for the exact target geometry. The QR is only a
+        // convenience/anti-copy marker — when a hint spec is supplied (scanning
+        // a target generated in-app) we don't need it, so a torn or shot-through
+        // QR still scans fine.
+        let decoded = decodeSpec(in: cgImage)
+        let spec = decoded ?? hintSpec
+        if decoded == nil {
+            warnings.append(hintSpec != nil
+                ? "Couldn't read the QR code (it may be torn or shot through) — using this target's saved settings."
+                : "No SightQuick QR code found — assuming a US Letter target.")
+        }
         let paper = spec?.paperSize ?? .letter
         let margin = spec?.marginInches ?? 0.5
 
@@ -82,21 +90,36 @@ public enum ShotDetector {
         let pxPerInch = Double(buf.width) / physicalWidthInches
 
         // 4. Locate the orange aim dot (origin).
-        let aim: (x: Double, y: Double)
-        if let dot = buf.orangeCentroid() {
-            aim = dot
-        } else {
-            aim = (Double(buf.width) / 2, Double(buf.height) / 2)
+        let dot = buf.orangeCentroid()
+        let aimDetected = dot != nil
+        let aim = dot ?? (Double(buf.width) / 2, Double(buf.height) / 2)
+        if dot == nil {
             warnings.append("Couldn't find the orange aim dot — using the photo center.")
         }
-        let aimDetected = buf.orangeCentroid() != nil
 
-        // 5. Connected-components over the dark mask, excluding header/footer/border.
+        // 5. Build QR exclusion zones so the QR's dark modules aren't mistaken
+        // for bullet holes. Two layers:
+        //   • the QR's detected bounding box (precise, padded), and
+        //   • the bottom-left corner where the QR is always printed — a safety
+        //     net that still works if the QR is torn/shot through and Vision
+        //     can't resolve its box. The aim point is centered, so a real
+        //     grouping never lands in this corner.
+        var exclusions: [CGRect] = []
+        if let qr = detectQRBox(in: rect, bufWidth: buf.width, bufHeight: buf.height) {
+            let padX = 0.04 * Double(buf.width), padY = 0.02 * Double(buf.height)
+            exclusions.append(qr.insetBy(dx: -padX, dy: -padY))
+        }
+        exclusions.append(CGRect(
+            x: 0, y: 0.80 * Double(buf.height),
+            width: 0.25 * Double(buf.width), height: 0.20 * Double(buf.height)))
+
+        // 6. Connected-components over the dark mask, excluding header/footer/
+        // border bands and the QR zones.
         let minDiaPx = 0.05 * pxPerInch
         let maxDiaPx = 0.85 * pxPerInch
-        let blobs = buf.darkBlobs(minDiameterPx: minDiaPx, maxDiameterPx: maxDiaPx)
+        let blobs = buf.darkBlobs(minDiameterPx: minDiaPx, maxDiameterPx: maxDiaPx, exclusions: exclusions)
 
-        // 6. Merge ragged splits, convert to inch offsets from aim.
+        // 7. Merge ragged splits, convert to inch offsets from aim.
         let merged = mergeNearby(blobs, mergeDistPx: 0.14 * pxPerInch)
         var shots: [Shot] = merged.map { blob in
             let dx = (blob.cx - aim.x) / pxPerInch
@@ -130,6 +153,23 @@ public enum ShotDetector {
             }
         }
         return nil
+    }
+
+    /// The QR's bounding box in working-buffer (top-left origin) pixels, or nil
+    /// if no QR is found. Run on the rectified image so it lines up with blobs.
+    static func detectQRBox(in cgImage: CGImage, bufWidth: Int, bufHeight: Int) -> CGRect? {
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        try? handler.perform([request])
+        guard let obs = (request.results ?? []).first else { return nil }
+        let b = obs.boundingBox // normalized, bottom-left origin
+        return CGRect(
+            x: b.minX * Double(bufWidth),
+            y: (1 - b.maxY) * Double(bufHeight), // flip to top-left origin
+            width: b.width * Double(bufWidth),
+            height: b.height * Double(bufHeight)
+        )
     }
 
     // MARK: - Rectification
@@ -300,8 +340,9 @@ struct Bitmap {
     }
 
     /// Dark connected components within the central region (header/footer/border
-    /// excluded), filtered by hole-sized bounding boxes.
-    func darkBlobs(minDiameterPx: Double, maxDiameterPx: Double) -> [Blob] {
+    /// bands and any `exclusions` rects — e.g. the QR — excluded), filtered by
+    /// hole-sized bounding boxes.
+    func darkBlobs(minDiameterPx: Double, maxDiameterPx: Double, exclusions: [CGRect] = []) -> [Blob] {
         let threshold = 0.38
         // Exclusion bands (fractions of the image).
         let topBand = Int(0.12 * Double(height))
@@ -318,8 +359,12 @@ struct Bitmap {
             luma(x, y) < threshold && !isOrange(x, y)
         }
         @inline(__always) func allowed(_ x: Int, _ y: Int) -> Bool {
-            x >= borderX && x < width - borderX &&
-            y >= max(topBand, borderY) && y < min(bottomBand, height - borderY)
+            guard x >= borderX, x < width - borderX,
+                  y >= max(topBand, borderY), y < min(bottomBand, height - borderY)
+            else { return false }
+            let p = CGPoint(x: Double(x), y: Double(y))
+            for e in exclusions where e.contains(p) { return false }
+            return true
         }
 
         var stack: [Int] = []

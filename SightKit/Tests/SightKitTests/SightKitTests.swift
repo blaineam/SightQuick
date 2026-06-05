@@ -125,17 +125,30 @@ struct DetectionTests {
         return try #require(CGImageSourceCreateImageAtIndex(src, 0, nil))
     }
 
-    @Test("Finds the aim dot and several holes on the sample target")
+    @Test("Finds the aim dot and exactly the two 3-shot groups (QR excluded)")
     func shotTwice() throws {
         let result = ShotDetector.detect(in: try fixture("shot-twice"))
         #expect(result.aimDetected)
-        // The sample shows two 3-shot groups; detection should find several.
-        #expect(result.shots.count >= 3)
+        // Two 3-shot groups = 6 holes. The upper bound guards against the QR
+        // code's dark modules being miscounted as shots.
+        #expect((5...7).contains(result.shots.count))
     }
 
-    @Test("Detects holes on the outlier sample")
+    @Test("Detects the group plus flier on the outlier sample (QR excluded)")
     func withOutlier() throws {
         let result = ShotDetector.detect(in: try fixture("with-outlier"))
-        #expect(result.shots.count >= 3)
+        #expect((3...5).contains(result.shots.count))
+    }
+
+    @Test("No detected shot lands in the QR corner")
+    func ignoresQRCorner() throws {
+        // The QR is printed in the bottom-left; the aim dot is centered. Every
+        // real shot sits near the aim, so nothing should be a far bottom-left
+        // (negative-x, negative-y, large-magnitude) blob from the QR.
+        let result = ShotDetector.detect(in: try fixture("shot-twice"))
+        for shot in result.shots {
+            let s = shot.offsetInches
+            #expect(!(s.x < -2.5 && s.y < -2.5), "shot at \(s) looks like a QR-corner false positive")
+        }
     }
 }
