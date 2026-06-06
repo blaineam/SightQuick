@@ -24,15 +24,23 @@ struct ReviewView: View {
     private var profile: Profile { sessions.session(id: sessionID)?.profile ?? .default }
     private var system: MeasurementSystem { sessions.session(id: sessionID)?.system ?? .imperial }
 
-    /// Virtual grid choices, sized to the profile at scan time.
+    /// Virtual grid choices, sized to the profile at scan time. The profile's own
+    /// click value (e.g. ½ MOA) leads so one square = one click.
     private var gridOptions: [GridUnit] {
         let length: GridUnit = system == .metric ? .centimeters : .inches
-        return profile.discipline == .archery ? [.none, length] : [.none, .moa(1), .moa(0.5), .mil(1), .mil(0.5), length]
+        if profile.discipline == .archery { return [.none, length] }
+        let cv = profile.clickValue
+        var opts: [GridUnit] = [.none]
+        opts += profile.clickUnit == .mil ? [.mil(cv), .mil(0.5), .mil(1)] : [.moa(cv), .moa(0.5), .moa(1)]
+        opts.append(length)
+        var seen = Set<GridUnit>()
+        return opts.filter { seen.insert($0).inserted }
     }
+    /// Default grid = one square per click, matching the rifle profile.
     private var defaultGridUnit: GridUnit {
         switch profile.discipline {
         case .archery: return system == .metric ? .centimeters : .inches
-        case .rifle, .pistol: return profile.clickUnit == .mil ? .mil(0.5) : .moa(1)
+        case .rifle, .pistol: return profile.clickUnit == .mil ? .mil(profile.clickValue) : .moa(profile.clickValue)
         }
     }
 
