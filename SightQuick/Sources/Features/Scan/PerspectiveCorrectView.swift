@@ -2,6 +2,7 @@ import SwiftUI
 import Vision
 import CoreImage
 import UIKit
+import SightKit
 
 /// Manual perspective-correction stage shown after capturing a single target
 /// frame. Four draggable corner handles (auto-seeded from the detected page
@@ -119,33 +120,9 @@ struct PerspectiveCorrectView: View {
 
     private func confirm() {
         guard let cg = image.cgImage else { onCancel(); return }
-        let w = CGFloat(cg.width), h = CGFloat(cg.height)
-        func ci(_ n: CGPoint) -> CIVector { CIVector(x: n.x * w, y: h - n.y * h) } // top-left → CI bottom-left
-        guard let f = CIFilter(name: "CIPerspectiveCorrection") else { onConfirm(cg); return }
-        f.setValue(CIImage(cgImage: cg), forKey: kCIInputImageKey)
-        f.setValue(ci(corners[0]), forKey: "inputTopLeft")
-        f.setValue(ci(corners[1]), forKey: "inputTopRight")
-        f.setValue(ci(corners[2]), forKey: "inputBottomRight")
-        f.setValue(ci(corners[3]), forKey: "inputBottomLeft")
-        guard let out = f.outputImage,
-              let result = CIContext(options: nil).createCGImage(out, from: out.extent) else {
-            onConfirm(cg); return
-        }
-        // CIPerspectiveCorrection yields a vertically-mirrored result; the user
-        // dragged the corners in upright (TL/TR/BR/BL) order, so flipping it
-        // vertically lands the page upright (QR back to bottom-left).
-        onConfirm(flippedVertically(result) ?? result)
-    }
-
-    private func flippedVertically(_ image: CGImage) -> CGImage? {
-        let w = image.width, h = image.height
-        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        ctx.translateBy(x: 0, y: CGFloat(h))
-        ctx.scaleBy(x: 1, y: -1)
-        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-        return ctx.makeImage()
+        // SightKit owns the warp so it's unit-tested to land upright (QR
+        // bottom-left) regardless of the QR being legible.
+        onConfirm(ShotDetector.flattenToCorners(cg, corners: corners) ?? cg)
     }
 }
 

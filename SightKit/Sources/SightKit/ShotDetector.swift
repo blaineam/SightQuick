@@ -273,8 +273,33 @@ public enum ShotDetector {
         if let qr = detectQRBox(in: cgImage, bufWidth: bufWidth, bufHeight: bufHeight) {
             return [qr.insetBy(dx: -0.04 * Double(bufWidth), dy: -0.02 * Double(bufHeight))]
         }
-        return [CGRect(x: 0, y: 0.80 * Double(bufHeight),
-                       width: 0.25 * Double(bufWidth), height: 0.20 * Double(bufHeight))]
+        // Fallback when the QR can't be read: blank the bottom-left band where the
+        // (upright) QR lives. Sized to cover the code even though it's inset right
+        // of the corner marker.
+        return [CGRect(x: 0, y: 0.78 * Double(bufHeight),
+                       width: 0.34 * Double(bufWidth), height: 0.22 * Double(bufHeight))]
+    }
+
+    /// Warps an image flat from four user-dragged corners (normalized, top-left
+    /// origin, in TL, TR, BR, BL order). Produces an UPRIGHT result so the page
+    /// reads right-side-up regardless of whether the QR is legible. Used by the
+    /// manual perspective-correction stage.
+    public static func flattenToCorners(_ cgImage: CGImage, corners: [CGPoint]) -> CGImage? {
+        guard corners.count == 4 else { return nil }
+        let w = CGFloat(cgImage.width), h = CGFloat(cgImage.height)
+        // CIPerspectiveCorrection uses a bottom-left origin and renders the result
+        // vertically mirrored relative to the (top-left) input points, so map each
+        // top-left corner to the OPPOSITE vertical CI corner to land upright.
+        func ci(_ n: CGPoint) -> CIVector { CIVector(x: n.x * w, y: h - n.y * h) }
+        guard let f = CIFilter(name: "CIPerspectiveCorrection") else { return nil }
+        f.setValue(CIImage(cgImage: cgImage), forKey: kCIInputImageKey)
+        f.setValue(ci(corners[0]), forKey: "inputTopLeft")     // TL
+        f.setValue(ci(corners[1]), forKey: "inputTopRight")    // TR
+        f.setValue(ci(corners[2]), forKey: "inputBottomRight") // BR
+        f.setValue(ci(corners[3]), forKey: "inputBottomLeft")  // BL
+        guard let out = f.outputImage,
+              let result = CIContext(options: nil).createCGImage(out, from: out.extent) else { return nil }
+        return result
     }
 
     /// Best-available rectification: prefer the AR-style 4-corner-fiducial

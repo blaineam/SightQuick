@@ -366,6 +366,26 @@ struct DetectionTests {
         #expect(fired == Set([0, 2, 5, 7]))
     }
 
+    @Test("Manual corner warp keeps an upright target upright (QR bottom-left)")
+    func manualWarpUpright() throws {
+        let spec = TargetSpec.mint(paperSize: .letter)
+        let img = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 200)
+        let pageW = spec.paperSize.sizeInches.width, pageH = spec.paperSize.sizeInches.height
+        let m = spec.marginInches
+        // Border corners in normalized top-left coords: TL, TR, BR, BL.
+        let corners = [
+            CGPoint(x: m / pageW, y: m / pageH),
+            CGPoint(x: (pageW - m) / pageW, y: m / pageH),
+            CGPoint(x: (pageW - m) / pageW, y: (pageH - m) / pageH),
+            CGPoint(x: m / pageW, y: (pageH - m) / pageH),
+        ]
+        let warped = try #require(ShotDetector.flattenToCorners(img, corners: corners))
+        let box = try #require(ShotDetector.detectQRBox(in: warped, bufWidth: warped.width, bufHeight: warped.height))
+        // Upright ⇒ QR sits in the bottom-left: left half, lower half.
+        #expect(box.midX < Double(warped.width) / 2, "QR x \(box.midX) of \(warped.width)")
+        #expect(box.midY > Double(warped.height) / 2, "QR y \(box.midY) of \(warped.height)")
+    }
+
     @Test("Corner-fiducial homography flattens a perspective-warped target, aim centered")
     func fiducialPerspective() throws {
         let spec = TargetSpec.mint(paperSize: .letter)
