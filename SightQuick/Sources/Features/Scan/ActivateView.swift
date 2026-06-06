@@ -149,7 +149,8 @@ struct ActivateView: View {
         let vendorName = spec.vendorID.map { "Range target · \($0)" } ?? "Range target"
         let session = ZeroingSession(
             serial: spec.serial, paperSize: spec.paperSize, system: spec.system,
-            createdAt: Date(), profile: profiles.selected, title: vendorName)
+            createdAt: Date(), profile: profiles.selected, title: vendorName,
+            origin: .vendor, vendorID: spec.vendorID)
         sessions.upsert(session)
         dismiss(); router.push(.session(session.id))
     }

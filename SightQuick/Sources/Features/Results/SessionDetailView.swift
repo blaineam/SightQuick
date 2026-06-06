@@ -83,34 +83,43 @@ struct SessionDetailView: View {
                 Text("SN \(session.shortSerial)")
                     .font(.caption.monospaced()).foregroundStyle(.secondary)
             }
-            if let image = try? TargetGenerator.makePreviewImage(spec: session.targetSpec, pixelsPerInch: 80) {
-                Image(cgImage: image)
-                    .resizable().aspectRatio(contentMode: .fit)
-                    .frame(maxHeight: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
-            }
-            HStack(spacing: 12) {
-                Button {
-                    TargetExport.print(spec: session.targetSpec)
-                } label: {
-                    Label("Print", systemImage: "printer")
-                        .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(.sqOrange)
+            if session.isRangeTarget {
+                // A range target belongs to a vendor and is single-use on this
+                // device — the user can't reprint it or share its PDF.
+                Label("Range target — activated to this device. Reprinting and sharing are disabled.",
+                      systemImage: "lock.fill")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                if let image = try? TargetGenerator.makePreviewImage(spec: session.targetSpec, pixelsPerInch: 80) {
+                    Image(cgImage: image)
+                        .resizable().aspectRatio(contentMode: .fit)
+                        .frame(maxHeight: 220)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
                 }
-                .buttonStyle(.plain)
-                Button {
-                    if let url = TargetExport.pdfURL(for: session.targetSpec) {
-                        share = SharePayload(url: url)
+                HStack(spacing: 12) {
+                    Button {
+                        TargetExport.print(spec: session.targetSpec)
+                    } label: {
+                        Label("Print", systemImage: "printer")
+                            .frame(maxWidth: .infinity).padding(.vertical, 10)
+                            .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(.sqOrange)
                     }
-                } label: {
-                    Label("Share PDF", systemImage: "square.and.arrow.up")
-                        .frame(maxWidth: .infinity).padding(.vertical, 10)
-                        .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
-                        .foregroundStyle(.sqOrange)
+                    .buttonStyle(.plain)
+                    Button {
+                        if let url = TargetExport.pdfURL(for: session.targetSpec) {
+                            share = SharePayload(url: url)
+                        }
+                    } label: {
+                        Label("Share PDF", systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity).padding(.vertical, 10)
+                            .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(.sqOrange)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

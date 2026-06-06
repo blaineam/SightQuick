@@ -7,6 +7,18 @@ All notable changes to SightQuick are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- **Scan orientation**: the perspective-corrected image was vertically mirrored
+  (upside down), which threw off the virtual-grid overlay and inverted elevation.
+  Detection now canonicalizes orientation from the QR corner so the flattened
+  image is always upright — for both zeroing and ladder scans.
+- **QR no longer counted as bullet holes**: QR detection/exclusion runs on a
+  clean re-render (Vision was unreliable on raw Core Image output), and the
+  bottom-left exclusion now lands correctly on the upright image.
+- **Printed targets are truly gridless**: a saved zeroing session was
+  reconstructing its target with a ¼″ grid; the printed/shared PDF is now
+  gridless (the grid is virtual-only, sized to your profile at scan time).
+- **Range targets are single-use**: an activated vendor/range target can no
+  longer be reprinted or have its PDF shared from the app.
 - **Sighting profiles no longer vanish on reinstall**: profiles persist in the
   Keychain (like credits) and decode tolerantly, so neither an app reinstall nor
   a model change wipes them.

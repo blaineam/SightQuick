@@ -78,9 +78,10 @@ public enum ShotDetector {
         let paper = spec?.paperSize ?? .letter
         let margin = spec?.marginInches ?? 0.5
 
-        // 2. Rectify off the page border. Returns the image plus the physical
-        // width (inches) that it spans.
-        let (rect, physicalWidthInches) = rectify(cgImage, paper: paper, margin: margin)
+        // 2. Rectify off the page border AND canonicalize orientation (QR →
+        // bottom-left) so the flattened image is upright. Returns the image plus
+        // the physical width (inches) that it spans.
+        let (rect, physicalWidthInches) = orientedRectified(cgImage, paper: paper, margin: margin)
 
         // 3. Pull a top-origin RGBA buffer at working resolution.
         guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
@@ -88,6 +89,8 @@ public enum ShotDetector {
                                    warnings: warnings + ["Could not read the photo."])
         }
         let pxPerInch = Double(buf.width) / physicalWidthInches
+        // Clean re-render for reliable Vision QR detection (used by exclusions).
+        let clean = buf.makeCGImage() ?? rect
 
         // 4. Locate the orange aim dot (origin).
         let dot = buf.orangeCentroid()
@@ -99,7 +102,7 @@ public enum ShotDetector {
 
         // 5. Build QR exclusion zones so the QR's dark modules aren't mistaken
         // for bullet holes (detected box + the bottom-left corner safety net).
-        let exclusions = qrExclusions(in: rect, bufWidth: buf.width, bufHeight: buf.height)
+        let exclusions = qrExclusions(in: clean, bufWidth: buf.width, bufHeight: buf.height)
 
         // 6. Connected-components over the dark mask, excluding header/footer/
         // border bands and the QR zones.
@@ -139,13 +142,13 @@ public enum ShotDetector {
         let spec = decodeSpec(in: cgImage) ?? hint
         let paper = spec?.paperSize ?? .letter
         let margin = spec?.marginInches ?? 0.5
-        let (rect, physicalWidthInches) = rectify(cgImage, paper: paper, margin: margin)
+        // Rectify + canonicalize orientation (QR → bottom-left) so the sheet is
+        // upright and dots come out in printed reading order.
+        let (rect, physicalWidthInches) = orientedRectified(cgImage, paper: paper, margin: margin)
         guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
             return LadderDetection(spec: spec, warnings: warnings + ["Could not read the photo."])
         }
         let pxPerInch = Double(buf.width) / physicalWidthInches
-        // Vision's barcode/rectangle requests are unreliable on the raw Core Image
-        // output; a clean re-render of the working buffer reads consistently.
         let clean = buf.makeCGImage() ?? rect
 
         let rows = spec?.ladderRows ?? 0, cols = spec?.ladderCols ?? 0
@@ -160,7 +163,6 @@ public enum ShotDetector {
             .map { CGPoint(x: $0.cx, y: $0.cy) }
         if rows * cols > 0 && dots.count > rows * cols { dots = Array(dots.prefix(rows * cols)) }
 
-        let qrBox = detectQRBox(in: clean, bufWidth: buf.width, bufHeight: buf.height)
         let exclusions = qrExclusions(in: clean, bufWidth: buf.width, bufHeight: buf.height)
         // Ladder dots sit near the page edges, so the header/footer bands used for
         // single targets would clip edge-row groups. Skip the bands (the QR is
@@ -186,31 +188,18 @@ public enum ShotDetector {
         let nearDot: [Blob] = inBox.filter { (b: Blob) -> Bool in
             dotsD.contains { hypot($0.x - b.cx, $0.y - b.cy) <= maxHoleDistPx }
         }
-        var holes: [CGPoint] = nearDot.map { CGPoint(x: $0.cx, y: $0.cy) }
+        let holes: [CGPoint] = nearDot.map { CGPoint(x: $0.cx, y: $0.cy) }
 
-        // Canonicalize orientation. Rectification can land the sheet mirrored or
-        // rotated; the QR is always printed bottom-left, so flip coordinates (and
-        // the display image) until the QR sits bottom-left. That makes the dots
-        // come out in printed reading order and the review overlay upright.
-        let w = Double(buf.width), h = Double(buf.height)
-        let flipX = qrBox.map { $0.midX > w / 2 } ?? false
-        let flipY = qrBox.map { $0.midY < h / 2 } ?? false   // bottom-left ⇒ large y
-        func orient(_ p: CGPoint) -> CGPoint {
-            CGPoint(x: flipX ? w - p.x : p.x, y: flipY ? h - p.y : p.y)
-        }
-        if flipX || flipY {
-            dots = dots.map(orient)
-            holes = holes.map(orient)
-        }
+        // The image is already upright (orientedRectified), so dots are in printed
+        // reading order after this sort.
         dots = orderDots(dots, rows: rows, cols: cols)
         if rows * cols > 0 && dots.count != rows * cols {
             warnings.append("Found \(dots.count) of \(rows * cols) aim dots — check lighting and that the whole sheet is in frame.")
         }
         if dots.isEmpty { warnings.append("No aim dots found.") }
 
-        let display = (flipX || flipY) ? (flippedImage(clean, flipX: flipX, flipY: flipY) ?? clean) : clean
         return LadderDetection(
-            rectifiedImage: display,
+            rectifiedImage: clean,
             imageSize: CGSize(width: buf.width, height: buf.height),
             pixelsPerInch: pxPerInch, dotPixels: dots, holePixels: holes,
             spec: spec, warnings: warnings
@@ -256,6 +245,27 @@ public enum ShotDetector {
         ex.append(CGRect(x: 0, y: 0.80 * Double(bufHeight),
                          width: 0.25 * Double(bufWidth), height: 0.20 * Double(bufHeight)))
         return ex
+    }
+
+    /// Rectifies AND canonicalizes orientation: the QR is always printed in the
+    /// bottom-left, so the image is flipped until the QR lands there. Without this
+    /// the perspective-corrected image comes out vertically mirrored (upside down),
+    /// which flips the overlay, the virtual grid, and the elevation sign. Returns
+    /// a clean, upright raster plus the physical width (inches) it spans.
+    static func orientedRectified(_ cgImage: CGImage, paper: PaperSize, margin: Double) -> (CGImage, Double) {
+        let (rect, widthInches) = rectify(cgImage, paper: paper, margin: margin)
+        // Re-render to a plain bitmap so Vision reads the QR reliably (it is
+        // flaky on raw Core Image output).
+        guard let buf0 = Bitmap(cgImage: rect, maxWidth: workingWidth),
+              let clean = buf0.makeCGImage() else { return (rect, widthInches) }
+        let w = Double(clean.width), h = Double(clean.height)
+        guard let qr = detectQRBox(in: clean, bufWidth: clean.width, bufHeight: clean.height) else {
+            return (clean, widthInches) // no QR symbol found — leave as-is
+        }
+        let flipX = qr.midX > w / 2          // QR should be on the left
+        let flipY = qr.midY < h / 2          // QR should be at the bottom (large y)
+        guard flipX || flipY else { return (clean, widthInches) }
+        return (flippedImage(clean, flipX: flipX, flipY: flipY) ?? clean, widthInches)
     }
 
     // MARK: - QR

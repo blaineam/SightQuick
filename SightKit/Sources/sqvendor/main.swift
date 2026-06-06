@@ -108,7 +108,7 @@ case "samplepng":
                           origin: .vendor, vendorID: "DemoRange", packID: "SAMPLE")
     do {
         let token = try TargetSerial.vendorEncode(spec, privateKey: key)
-        let image = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 200, token: token)
+        let image = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 300, token: token)
         let url = URL(fileURLWithPath: out)
         guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
             fail("Couldn't create PNG destination")

@@ -14,6 +14,13 @@ struct ZeroingSession: Identifiable, Codable, Hashable {
     var profile: Profile
     var groups: [ShotGroup]
     var title: String
+    /// Optional (nil for legacy data) — a vendor/range target the user activated
+    /// rather than generated. Range targets can't be reprinted or shared.
+    var origin: TargetOrigin?
+    var vendorID: String?
+
+    /// A range target activated from a vendor — the user must not reprint/share it.
+    var isRangeTarget: Bool { origin == .vendor }
 
     init(
         id: UUID = UUID(),
@@ -25,18 +32,24 @@ struct ZeroingSession: Identifiable, Codable, Hashable {
         createdAt: Date = Date(),
         profile: Profile,
         groups: [ShotGroup] = [],
-        title: String? = nil
+        title: String? = nil,
+        origin: TargetOrigin? = nil,
+        vendorID: String? = nil
     ) {
         self.id = id
         self.serial = serial
         self.paperSize = paperSize
         self.system = system
-        self.gridSpacingInches = gridSpacingInches ?? system.gridSpacingInches
-        self.gridLabel = gridLabel ?? (system == .metric ? "1 cm grid" : "¼ in grid")
+        // Printed targets are gridless by design — the grid is shown virtually at
+        // scan time, perspective-corrected and sized to the shooter's profile.
+        self.gridSpacingInches = gridSpacingInches ?? 0
+        self.gridLabel = gridLabel ?? ""
         self.createdAt = createdAt
         self.profile = profile
         self.groups = groups
         self.title = title ?? "\(profile.name) · \(profile.distanceText)"
+        self.origin = origin
+        self.vendorID = vendorID
     }
 
     var shortSerial: String { String(serial.prefix(8)).uppercased() }

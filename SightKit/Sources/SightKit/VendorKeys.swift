@@ -10,7 +10,7 @@ import CryptoKit
 public enum VendorKeys {
     /// Base64 of the 32-byte Curve25519 signing public key. Empty = vendor
     /// targets disabled (verification always fails).
-    public static let publicKeyBase64 = "uqroY+3XIcQnVX1qPPwdPykhBSPpnStkB2WcnlREG5c="
+    public static let publicKeyBase64 = "rMx78fjI2RO+brkhdlvH8yWobG4CMZrxsvAulQs4Jbs="
 
     public static var publicKey: Curve25519.Signing.PublicKey? {
         guard let data = Data(base64Encoded: publicKeyBase64), !data.isEmpty else { return nil }
