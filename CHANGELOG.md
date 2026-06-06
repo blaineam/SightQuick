@@ -6,6 +6,14 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **Sighting profiles no longer vanish on reinstall**: profiles persist in the
+  Keychain (like credits) and decode tolerantly, so neither an app reinstall nor
+  a model change wipes them.
+- **Vendor/range targets now scan reliably**: the signed QR payload is encoded
+  compactly (defaults omitted, floats rounded) and printed a touch larger, so a
+  phone photo of the code reads on the first try.
+
 ### Added
 - **Group size at a glance**: every scanned group reports extreme spread and
   mean radius in both linear (in/cm) and angular (MOA/MIL) units.
