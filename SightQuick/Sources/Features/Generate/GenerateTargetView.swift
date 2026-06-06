@@ -16,7 +16,20 @@ struct GenerateTargetView: View {
     @State private var ladderDots = 10           // 6 (2×3) or 10 (2×5)
     @State private var chargeStart = 43.0
     @State private var chargeStep = 0.2
+    @State private var customLabels: [String]?   // manual override of auto labels
+    @State private var editingLabels = false
     @State private var previewSpec = TargetSpec.mint(paperSize: .letter)
+
+    /// A ladder is one sheet but many groups, so it costs a little more.
+    private let ladderCost = 2
+    private var cost: Int { type == .ladder ? ladderCost : 1 }
+
+    /// Effective dot labels — manual override if set for this dot count, else the
+    /// auto charge-ladder fill.
+    private func ladderLabels() -> [String] {
+        if let c = customLabels, c.count == ladderDots { return c }
+        return LadderSession.chargeLabels(count: ladderDots, start: chargeStart, step: chargeStep)
+    }
 
     var body: some View {
         ScrollView {
@@ -35,8 +48,13 @@ struct GenerateTargetView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: paperSize) { previewSpec = makeSpec() }
         .onChange(of: type) { previewSpec = makeSpec() }
-        .onChange(of: ladderDots) { previewSpec = makeSpec() }
+        .onChange(of: ladderDots) { customLabels = nil; previewSpec = makeSpec() }
+        .onChange(of: chargeStart) { customLabels = nil }
+        .onChange(of: chargeStep) { customLabels = nil }
         .onAppear { previewSpec = makeSpec() }
+        .sheet(isPresented: $editingLabels) {
+            GenerateLabelEditor(labels: ladderLabels()) { customLabels = $0 }
+        }
     }
 
     // Printed targets are gridless (works at any distance); the grid is shown
@@ -70,9 +88,19 @@ struct GenerateTargetView: View {
                     value: $chargeStart, in: 1...200, step: 0.1)
             Stepper("Step: +\(chargeStep, format: .number.precision(.fractionLength(1)))",
                     value: $chargeStep, in: 0.1...5, step: 0.1)
-            Text("Labels: " + LadderSession.chargeLabels(count: ladderDots, start: chargeStart, step: chargeStep)
-                .prefix(4).joined(separator: ", ") + " …")
-                .font(.caption).foregroundStyle(.secondary)
+            HStack(alignment: .firstTextBaseline) {
+                Text((customLabels != nil ? "Custom: " : "Labels: ")
+                     + ladderLabels().prefix(4).joined(separator: ", ")
+                     + (ladderDots > 4 ? " …" : ""))
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("Edit") { editingLabels = true }
+                    .font(.caption.bold()).foregroundStyle(.sqOrange)
+            }
+            if customLabels != nil {
+                Text("Manual labels — charge stepper changes will reset them.")
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sqCard()
@@ -186,12 +214,13 @@ struct GenerateTargetView: View {
     private var costRow: some View {
         HStack {
             Image(systemName: "ticket.fill").foregroundStyle(.sqOrange)
-            if ledger.canGenerate {
-                Text("Uses 1 credit").font(.subheadline)
+            if ledger.canAfford(cost) {
+                Text(cost == 1 ? "Uses 1 credit" : "Uses \(cost) credits").font(.subheadline)
                 Spacer()
                 Text("Balance: \(ledger.balance)").font(.subheadline).foregroundStyle(.secondary)
             } else {
-                Text("You're out of credits").font(.subheadline)
+                Text(cost > ledger.balance ? "Needs \(cost) credits" : "You're out of credits")
+                    .font(.subheadline)
                 Spacer()
                 Button("Buy credits") { router.push(.store) }
                     .font(.subheadline.bold())
@@ -202,11 +231,16 @@ struct GenerateTargetView: View {
     }
 
     private var generateButton: some View {
-        let blocked = !ledger.canGenerate || forgeryGuard.isLocked
+        let blocked = !ledger.canAfford(cost) || forgeryGuard.isLocked
+        let title: String = {
+            if forgeryGuard.isLocked { return "Locked \(forgeryGuard.lockoutText)" }
+            if cost == 1 && ledger.balance == 1 { return "Generate Free Target" }
+            return type == .ladder ? "Generate Ladder (\(cost) credits)" : "Generate Target"
+        }()
         return Button {
             generate()
         } label: {
-            Text(forgeryGuard.isLocked ? "Locked \(forgeryGuard.lockoutText)" : (ledger.balance == 1 ? "Generate Free Target" : "Generate Target"))
+            Text(title)
                 .bold()
                 .frame(maxWidth: .infinity)
                 .padding()
@@ -219,11 +253,11 @@ struct GenerateTargetView: View {
 
     private func generate() {
         let spec = makeSpec()
-        guard ledger.spend(for: spec.serial) else { return }
+        guard ledger.spend(for: spec.serial, cost: cost) else { return }
         router.path.removeLast() // drop Generate
         if type == .ladder {
             let count = ladderDots
-            let labels = LadderSession.chargeLabels(count: count, start: chargeStart, step: chargeStep)
+            let labels = ladderLabels()
             let dots = (0..<count).map { LadderDot(index: $0, label: labels[$0]) }
             let ladder = LadderSession(
                 serial: spec.serial, paperSize: paperSize, system: settings.system,
@@ -237,6 +271,42 @@ struct GenerateTargetView: View {
                 createdAt: spec.createdAt, profile: profiles.selected)
             sessions.upsert(session)
             router.push(.session(session.id))
+        }
+    }
+}
+
+/// Manual override of ladder dot labels at generation time. Seeded from the
+/// auto charge-ladder fill; the user can type anything (ammo names, lots, …).
+private struct GenerateLabelEditor: View {
+    @State private var labels: [String]
+    let onSave: ([String]) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    init(labels: [String], onSave: @escaping ([String]) -> Void) {
+        _labels = State(initialValue: labels)
+        self.onSave = onSave
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Dot labels") {
+                    ForEach(labels.indices, id: \.self) { i in
+                        HStack {
+                            Text("Dot \(i + 1)").foregroundStyle(.secondary)
+                            TextField("Label", text: $labels[i]).multilineTextAlignment(.trailing)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Edit Labels")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { onSave(labels); dismiss() }
+                }
+            }
         }
     }
 }

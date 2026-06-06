@@ -13,9 +13,11 @@ All notable changes to SightQuick are documented here. The format follows
   dots), shoot one group per dot, and scan the whole sheet in one photo.
   SightQuick finds every dot, clusters shots to the nearest dot, and ranks the
   groups smallest-first — highlighting the accuracy node. Dots auto-label as a
-  charge ladder (start + step), and labels are editable per dot. Multi-dot
+  charge ladder (start + step) with a **manual override** — edit every label
+  (charge, ammo name, lot, …) both when generating and afterward. Multi-dot
   detection canonicalizes page orientation from the QR corner, so the dots come
   out in printed reading order regardless of how the sheet was photographed.
+  A ladder packs many groups onto one sheet, so it costs **2 credits**.
 - **Gridless targets + virtual grid**: printed targets carry no grid (so one
   sheet works at any distance); at scan time SightQuick overlays a MOA/MIL/length
   grid sized to your profile on the rectified (flattened) photo. `TargetSpec`

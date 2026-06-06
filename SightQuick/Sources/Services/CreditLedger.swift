@@ -40,16 +40,19 @@ final class CreditLedger {
 
     var canGenerate: Bool { balance > 0 }
 
+    /// Whether the balance covers a given credit cost (ladders cost more).
+    func canAfford(_ cost: Int) -> Bool { balance >= cost }
+
     func grant(_ count: Int) {
         balance += count
         persist()
     }
 
-    /// Spends one credit to open a new target serial. Returns false if broke.
+    /// Spends `cost` credits to open a new target serial. Returns false if broke.
     @discardableResult
-    func spend(for serial: String) -> Bool {
-        guard balance > 0 else { return false }
-        balance -= 1
+    func spend(for serial: String, cost: Int = 1) -> Bool {
+        guard balance >= cost else { return false }
+        balance -= cost
         openedSerials.insert(serial)
         persist()
         return true
