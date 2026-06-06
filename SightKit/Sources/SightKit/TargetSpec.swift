@@ -28,6 +28,9 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     public var system: MeasurementSystem
     /// Grid spacing in inches.
     public var gridSpacingInches: Double
+    /// Caption describing the grid (e.g. "1 MOA grid · 100 yd"), printed on the
+    /// target. The grid is a visual ruler only — detection measures inches.
+    public var gridLabel: String
     /// Printable margin in inches.
     public var marginInches: Double
     /// Aim-point location measured from the page's top-left corner, in inches.
@@ -44,6 +47,7 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         packID: String? = nil,
         system: MeasurementSystem = .imperial,
         gridSpacingInches: Double? = nil,
+        gridLabel: String? = nil,
         marginInches: Double = 0.5,
         aimPointInches: CGPoint? = nil,
         createdAt: Date = Date()
@@ -55,13 +59,39 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         self.vendorID = vendorID
         self.packID = packID
         self.system = system
-        self.gridSpacingInches = gridSpacingInches ?? system.gridSpacingInches
+        // Printed targets are gridless by default — the grid is shown virtually
+        // at scan time, sized to the shooter's profile. A positive spacing still
+        // prints a physical grid for anyone who wants one.
+        self.gridSpacingInches = gridSpacingInches ?? 0
+        self.gridLabel = gridLabel ?? ""
         self.marginInches = marginInches
         let size = paperSize.sizeInches
         // Default aim point: horizontally centered, vertically a touch above
         // center to leave room for the header.
         self.aimPointInches = aimPointInches ?? CGPoint(x: size.width / 2, y: size.height * 0.52)
         self.createdAt = createdAt
+    }
+
+    /// Tolerant decoding: only `serial` is required; every other field falls
+    /// back to a default if absent. This lets already-printed targets keep
+    /// decoding after app updates add new fields. (Encodable stays synthesized.)
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? TargetSpec.currentVersion
+        serial = try c.decode(String.self, forKey: .serial)
+        let paper = try c.decodeIfPresent(PaperSize.self, forKey: .paperSize) ?? .letter
+        paperSize = paper
+        origin = try c.decodeIfPresent(TargetOrigin.self, forKey: .origin) ?? .consumer
+        vendorID = try c.decodeIfPresent(String.self, forKey: .vendorID)
+        packID = try c.decodeIfPresent(String.self, forKey: .packID)
+        let sys = try c.decodeIfPresent(MeasurementSystem.self, forKey: .system) ?? .imperial
+        system = sys
+        gridSpacingInches = try c.decodeIfPresent(Double.self, forKey: .gridSpacingInches) ?? 0
+        gridLabel = try c.decodeIfPresent(String.self, forKey: .gridLabel) ?? ""
+        marginInches = try c.decodeIfPresent(Double.self, forKey: .marginInches) ?? 0.5
+        aimPointInches = try c.decodeIfPresent(CGPoint.self, forKey: .aimPointInches)
+            ?? CGPoint(x: paper.sizeInches.width / 2, y: paper.sizeInches.height * 0.52)
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
     }
 
     /// Mints a brand-new, uniquely-serialized target for a paper size.
@@ -85,6 +115,7 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         case packID = "pk"
         case system = "u"
         case gridSpacingInches = "g"
+        case gridLabel = "gl"
         case marginInches = "m"
         case aimPointInches = "a"
         case createdAt = "t"

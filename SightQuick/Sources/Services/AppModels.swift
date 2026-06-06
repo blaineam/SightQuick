@@ -8,6 +8,8 @@ struct ZeroingSession: Identifiable, Codable, Hashable {
     var serial: String
     var paperSize: PaperSize
     var system: MeasurementSystem
+    var gridSpacingInches: Double
+    var gridLabel: String
     var createdAt: Date
     var profile: Profile
     var groups: [ShotGroup]
@@ -18,6 +20,8 @@ struct ZeroingSession: Identifiable, Codable, Hashable {
         serial: String,
         paperSize: PaperSize,
         system: MeasurementSystem = .imperial,
+        gridSpacingInches: Double? = nil,
+        gridLabel: String? = nil,
         createdAt: Date = Date(),
         profile: Profile,
         groups: [ShotGroup] = [],
@@ -27,6 +31,8 @@ struct ZeroingSession: Identifiable, Codable, Hashable {
         self.serial = serial
         self.paperSize = paperSize
         self.system = system
+        self.gridSpacingInches = gridSpacingInches ?? system.gridSpacingInches
+        self.gridLabel = gridLabel ?? (system == .metric ? "1 cm grid" : "¼ in grid")
         self.createdAt = createdAt
         self.profile = profile
         self.groups = groups
@@ -51,7 +57,8 @@ struct ZeroingSession: Identifiable, Codable, Hashable {
 
     /// Deterministically reconstructs the printable spec from stored fields.
     var targetSpec: TargetSpec {
-        TargetSpec(serial: serial, paperSize: paperSize, system: system, createdAt: createdAt)
+        TargetSpec(serial: serial, paperSize: paperSize, system: system,
+                   gridSpacingInches: gridSpacingInches, gridLabel: gridLabel, createdAt: createdAt)
     }
 }
 

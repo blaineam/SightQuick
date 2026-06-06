@@ -10,12 +10,14 @@ small consumable in-app purchase, good for one complete zeroing session.
 
 ## How it works
 
-1. **Generate & print** a target (US Letter, A4, or Tabloid). Each carries a
-   ¼″ grid, an orange aim point, corner registration marks, and a signed QR code
-   that encodes its exact geometry.
+1. **Generate & print** a target (US Letter, A4, … up to ARCH D / A2). It's
+   **gridless** — an orange aim point, corner registration marks, and a signed QR
+   code — so one printout works at any distance.
 2. **Shoot 3+ shots** at the orange dot from a steady rest.
 3. **Scan it** — photograph the page (angled is fine). SightQuick straightens
-   the image off the border, finds the bullet holes, and measures them against
+   the image off the border, **overlays a virtual MOA/MIL grid sized to your
+   profile** (the rectified image is flat, so the grid sits square on the page),
+   finds the bullet holes, and measures them against
    the aim point.
 4. **Dial the clicks.** Fire another group and scan again; SightQuick calibrates
    to your scope's real-world click value for a precise zero.

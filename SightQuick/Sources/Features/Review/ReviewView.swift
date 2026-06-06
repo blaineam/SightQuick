@@ -10,6 +10,7 @@ struct ReviewView: View {
 
     @State private var shots: [Shot]
     @State private var selectedID: UUID?
+    @State private var gridUnit: GridUnit = .none
 
     private let canvasSpace = "reviewCanvas"
 
@@ -18,6 +19,21 @@ struct ReviewView: View {
         self.result = result
         self.onDone = onDone
         _shots = State(initialValue: result.shots)
+    }
+
+    private var profile: Profile { sessions.session(id: sessionID)?.profile ?? .default }
+    private var system: MeasurementSystem { sessions.session(id: sessionID)?.system ?? .imperial }
+
+    /// Virtual grid choices, sized to the profile at scan time.
+    private var gridOptions: [GridUnit] {
+        let length: GridUnit = system == .metric ? .centimeters : .inches
+        return profile.discipline == .archery ? [.none, length] : [.none, .moa(1), .moa(0.5), .mil(1), .mil(0.5), length]
+    }
+    private var defaultGridUnit: GridUnit {
+        switch profile.discipline {
+        case .archery: return system == .metric ? .centimeters : .inches
+        case .rifle, .pistol: return profile.clickUnit == .mil ? .mil(0.5) : .moa(1)
+        }
     }
 
     var body: some View {
@@ -34,8 +50,29 @@ struct ReviewView: View {
                     Button(role: .destructive) { deleteSelected() } label: {
                         Image(systemName: "trash")
                     }
+                } else {
+                    gridMenu
                 }
             }
+        }
+        .onAppear { if gridUnit == .none { gridUnit = defaultGridUnit } }
+    }
+
+    private var gridMenu: some View {
+        Menu {
+            ForEach(gridOptions, id: \.self) { unit in
+                Button {
+                    gridUnit = unit
+                } label: {
+                    if unit == gridUnit {
+                        Label(unit.menuName, systemImage: "checkmark")
+                    } else {
+                        Text(unit.menuName)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "grid")
         }
     }
 
@@ -45,6 +82,10 @@ struct ReviewView: View {
                 .font(.headline)
             Text("Tap to add • drag to move • select then delete")
                 .font(.caption).foregroundStyle(.secondary)
+            if gridUnit != .none {
+                Text(gridUnit.label(distanceText: profile.distanceText) + " · virtual grid")
+                    .font(.caption2).foregroundStyle(.sqOrange)
+            }
             if let warning = result.warnings.first {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption2)
@@ -66,6 +107,11 @@ struct ReviewView: View {
                         .frame(width: fit.drawn.width, height: fit.drawn.height)
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
                 }
+                // Virtual grid (sized to the profile; drawn on the already
+                // rectified/flattened target so it sits square on the page).
+                gridPath(fit: fit)
+                    .stroke(Color.sqOrange.opacity(0.32), lineWidth: 1)
+                    .allowsHitTesting(false)
                 // Aim crosshair.
                 crosshair(at: fit.view(result.aimPixel))
                 // Shot markers.
@@ -93,6 +139,32 @@ struct ReviewView: View {
         .coordinateSpace(name: canvasSpace)
         .background(Color(white: 0.12))
         .clipped()
+    }
+
+    /// Grid lines in view space, anchored at the aim point and spaced per the
+    /// chosen unit at the profile's distance. The image is already rectified, so
+    /// straight lines land square on the target.
+    private func gridPath(fit: Fit) -> Path {
+        var path = Path()
+        guard gridUnit != .none else { return path }
+        let spacing = gridUnit.spacingInches(distanceInches: profile.distanceInches) * result.pixelsPerInch
+        guard spacing > 2 else { return path }
+        let w = result.imageSize.width, h = result.imageSize.height
+        let aim = result.aimPixel
+
+        var x = aim.x - (aim.x / spacing).rounded(.down) * spacing
+        while x <= w {
+            path.move(to: fit.view(CGPoint(x: x, y: 0)))
+            path.addLine(to: fit.view(CGPoint(x: x, y: h)))
+            x += spacing
+        }
+        var y = aim.y - (aim.y / spacing).rounded(.down) * spacing
+        while y <= h {
+            path.move(to: fit.view(CGPoint(x: 0, y: y)))
+            path.addLine(to: fit.view(CGPoint(x: w, y: y)))
+            y += spacing
+        }
+        return path
     }
 
     private func crosshair(at point: CGPoint) -> some View {

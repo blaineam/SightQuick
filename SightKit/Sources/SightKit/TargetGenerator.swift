@@ -117,31 +117,32 @@ public enum TargetGenerator {
             width: pt(pageW - 2 * margin), height: pt(pageH - 2 * margin)
         )
 
-        // Light-gray grid (¼" / 1 cm), anchored to the aim point so a line runs
-        // through the dot's center and every square is a clean unit from center.
-        ctx.saveGState()
-        ctx.clip(to: inner)
-        ctx.setStrokeColor(gridColor)
-        ctx.setLineWidth(0.4)
+        // Optional light-gray grid, anchored to the aim point. Printed targets
+        // are gridless by default (grid is virtual at scan); a positive spacing
+        // still prints a physical grid.
         let step = spec.gridSpacingInches
-        let aimX = CGFloat(spec.aimPointInches.x)
-        let aimY = CGFloat(spec.aimPointInches.y)
-        // Leftmost / topmost gridline ≥ margin that's an exact multiple of `step`
-        // away from the aim point.
-        var x = aimX - (((aimX - margin) / step).rounded(.down)) * step
-        while x <= pageW - margin + 0.001 {
-            ctx.move(to: cg(x, margin))
-            ctx.addLine(to: cg(x, pageH - margin))
-            x += step
+        if step > 0 {
+            ctx.saveGState()
+            ctx.clip(to: inner)
+            ctx.setStrokeColor(gridColor)
+            ctx.setLineWidth(0.4)
+            let aimX = CGFloat(spec.aimPointInches.x)
+            let aimY = CGFloat(spec.aimPointInches.y)
+            var x = aimX - (((aimX - margin) / step).rounded(.down)) * step
+            while x <= pageW - margin + 0.001 {
+                ctx.move(to: cg(x, margin))
+                ctx.addLine(to: cg(x, pageH - margin))
+                x += step
+            }
+            var y = aimY - (((aimY - margin) / step).rounded(.down)) * step
+            while y <= pageH - margin + 0.001 {
+                ctx.move(to: cg(margin, y))
+                ctx.addLine(to: cg(pageW - margin, y))
+                y += step
+            }
+            ctx.strokePath()
+            ctx.restoreGState()
         }
-        var y = aimY - (((aimY - margin) / step).rounded(.down)) * step
-        while y <= pageH - margin + 0.001 {
-            ctx.move(to: cg(margin, y))
-            ctx.addLine(to: cg(pageW - margin, y))
-            y += step
-        }
-        ctx.strokePath()
-        ctx.restoreGState()
 
         // Bold black border — the scanner's primary rectification fiducial.
         ctx.setStrokeColor(ink)
@@ -177,6 +178,11 @@ public enum TargetGenerator {
                  fontSize: pt(0.34 * s), color: ink, align: .center, weight: .bold)
         drawText("The Faster, Smarter Target", at: cg(pageW / 2, margin + 0.92 * s), in: ctx,
                  fontSize: pt(0.16 * s), color: accent, align: .center, weight: .medium)
+        if !spec.gridLabel.isEmpty {
+            drawText(spec.gridLabel, at: cg(pageW / 2, margin + 1.18 * s), in: ctx,
+                     fontSize: pt(0.12 * s), color: CGColor(red: 0.45, green: 0.45, blue: 0.47, alpha: 1),
+                     align: .center, weight: .regular)
+        }
 
         // QR code (signed spec) bottom-left inside the margin. Vendor packs pass
         // a precomputed Ed25519 token; consumer targets fall back to HMAC.

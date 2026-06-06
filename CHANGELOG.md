@@ -7,6 +7,10 @@ All notable changes to SightQuick are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Gridless targets + virtual grid**: printed targets carry no grid (so one
+  sheet works at any distance); at scan time SightQuick overlays a MOA/MIL/length
+  grid sized to your profile on the rectified (flattened) photo. `TargetSpec`
+  decoding is forward-compatible so already-printed targets survive app updates.
 - **Disciplines**: rifle, pistol/red-dot, and archery. Unified angle math
   (`radiansPerClick · distanceInches`) supporting MOA + MIL and yards + meters,
   down to close range; archery reports sight movement ("chase the arrow").

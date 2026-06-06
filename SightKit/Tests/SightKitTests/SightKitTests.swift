@@ -177,6 +177,18 @@ struct UnitsTests {
         #expect(adj.horizontalMoveText == "2.00 in")
     }
 
+    @Test("Grid units size squares by angle (MOA/MIL) or length")
+    func gridUnits() {
+        // 100 yd = 3600 inches.
+        #expect(GridUnit.none.spacingInches(distanceInches: 3600) == 0)
+        #expect(GridUnit.none.label(distanceText: "100 yd") == "No grid")
+        #expect(abs(GridUnit.inches.spacingInches(distanceInches: 3600) - 0.25) < 1e-9)
+        #expect(abs(GridUnit.moa(1).spacingInches(distanceInches: 3600) - 1.047) < 0.002)
+        #expect(abs(GridUnit.mil(1).spacingInches(distanceInches: 3600) - 3.6) < 0.01)
+        #expect(GridUnit.moa(0.5).label(distanceText: "100 yd") == "0.5 MOA grid · 100 yd")
+        #expect(GridUnit.mil(1).menuName == "1 mil")
+    }
+
     @Test("Rifle click adjustment is the reverse of the impact")
     func rifleReverse() {
         let p = Profile.default // ¼ MOA @ 100 yd

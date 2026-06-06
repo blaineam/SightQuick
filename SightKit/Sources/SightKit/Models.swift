@@ -93,6 +93,55 @@ public enum ClickUnit: String, CaseIterable, Sendable, Codable, Identifiable {
     }
 }
 
+/// How the printed grid squares are sized. Length grids are distance-agnostic;
+/// MOA/MIL grids subtend a fixed angle at the target's zero distance, turning the
+/// grid into an adjustment ruler (count squares from the dot = MOA/MIL of error).
+/// Detection always measures inches from the orange dot — the grid is a visual aid.
+public enum GridUnit: Sendable, Hashable {
+    case none              // no grid lines — works at any distance
+    case inches            // ¼"
+    case centimeters       // 1 cm
+    case moa(Double)       // N MOA per square
+    case mil(Double)       // N mil per square
+
+    /// Spacing in inches (0 = no grid); angular grids need the zero distance.
+    public func spacingInches(distanceInches: Double) -> Double {
+        switch self {
+        case .none: 0
+        case .inches: 0.25
+        case .centimeters: 1.0 / 2.54
+        case .moa(let n): n * ClickUnit.moa.radiansPerUnit * distanceInches
+        case .mil(let n): n * ClickUnit.mil.radiansPerUnit * distanceInches
+        }
+    }
+
+    /// Caption printed on the target, e.g. "1 MOA grid · 100 yd".
+    public func label(distanceText: String) -> String {
+        switch self {
+        case .none: "No grid"
+        case .inches: "¼ in grid"
+        case .centimeters: "1 cm grid"
+        case .moa(let n): "\(GridUnit.fmt(n)) MOA grid · \(distanceText)"
+        case .mil(let n): "\(GridUnit.fmt(n)) mil grid · \(distanceText)"
+        }
+    }
+
+    /// Short menu name, e.g. "1 MOA".
+    public var menuName: String {
+        switch self {
+        case .none: "No grid"
+        case .inches: "¼ inch"
+        case .centimeters: "1 cm"
+        case .moa(let n): "\(GridUnit.fmt(n)) MOA"
+        case .mil(let n): "\(GridUnit.fmt(n)) mil"
+        }
+    }
+
+    private static func fmt(_ n: Double) -> String {
+        n == n.rounded() ? String(Int(n)) : String(format: "%g", n)
+    }
+}
+
 // MARK: - Paper
 
 public enum PaperSize: String, CaseIterable, Sendable, Codable, Identifiable {

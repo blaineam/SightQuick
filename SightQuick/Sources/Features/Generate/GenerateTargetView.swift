@@ -18,6 +18,7 @@ struct GenerateTargetView: View {
                 preview
                 paperPicker
                 profilePicker
+                gridNote
                 costRow
                 generateButton
             }
@@ -25,12 +26,22 @@ struct GenerateTargetView: View {
         }
         .navigationTitle("New Target")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: paperSize) { _, newValue in
-            previewSpec = TargetSpec.mint(paperSize: newValue, system: settings.system)
-        }
-        .onAppear {
-            previewSpec = TargetSpec.mint(paperSize: paperSize, system: settings.system)
-        }
+        .onChange(of: paperSize) { previewSpec = makeSpec() }
+        .onAppear { previewSpec = makeSpec() }
+    }
+
+    // Printed targets are gridless (works at any distance); the grid is shown
+    // virtually over the photo at scan time, sized to the rifle profile.
+    private func makeSpec(serial: String = TargetSerial.mintSerial()) -> TargetSpec {
+        TargetSpec(serial: serial, paperSize: paperSize, system: settings.system)
+    }
+
+    private var gridNote: some View {
+        Label("No grid is printed — SightQuick overlays a MOA/MIL grid on your photo when you scan, sized to your profile.",
+              systemImage: "grid")
+            .font(.caption).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .sqCard()
     }
 
     private var preview: some View {
@@ -165,15 +176,14 @@ struct GenerateTargetView: View {
     }
 
     private func generate() {
-        let spec = TargetSpec.mint(paperSize: paperSize, system: settings.system)
+        let spec = makeSpec()
         guard ledger.spend(for: spec.serial) else { return }
-        let profile = profiles.selected
         let session = ZeroingSession(
             serial: spec.serial,
             paperSize: paperSize,
             system: settings.system,
             createdAt: spec.createdAt,
-            profile: profile
+            profile: profiles.selected
         )
         sessions.upsert(session)
         router.path.removeLast() // drop Generate
