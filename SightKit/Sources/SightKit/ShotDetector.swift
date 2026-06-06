@@ -119,9 +119,17 @@ public enum ShotDetector {
             warnings.append("Couldn't find the orange aim dot — using the photo center.")
         }
 
-        // 5. Build QR exclusion zones so the QR's dark modules aren't mistaken
-        // for bullet holes (detected box + the bottom-left corner safety net).
-        let exclusions = qrExclusions(in: clean, bufWidth: buf.width, bufHeight: buf.height)
+        // 5. Build exclusion zones: the QR plus the four corner fiducial markers
+        // (so a marker near the page edge isn't mistaken for a bullet hole).
+        var exclusions = qrExclusions(in: clean, bufWidth: buf.width, bufHeight: buf.height)
+        let cw = 0.11 * Double(buf.width), ch = 0.10 * Double(buf.height)
+        let fw = Double(buf.width), fh = Double(buf.height)
+        exclusions += [
+            CGRect(x: 0, y: 0, width: cw, height: ch),
+            CGRect(x: fw - cw, y: 0, width: cw, height: ch),
+            CGRect(x: 0, y: fh - ch, width: cw, height: ch),
+            CGRect(x: fw - cw, y: fh - ch, width: cw, height: ch),
+        ]
 
         // 6. Connected-components over the dark mask, excluding header/footer/
         // border bands and the QR zones.

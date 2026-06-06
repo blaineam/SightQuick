@@ -131,7 +131,21 @@ struct PerspectiveCorrectView: View {
               let result = CIContext(options: nil).createCGImage(out, from: out.extent) else {
             onConfirm(cg); return
         }
-        onConfirm(result)
+        // CIPerspectiveCorrection yields a vertically-mirrored result; the user
+        // dragged the corners in upright (TL/TR/BR/BL) order, so flipping it
+        // vertically lands the page upright (QR back to bottom-left).
+        onConfirm(flippedVertically(result) ?? result)
+    }
+
+    private func flippedVertically(_ image: CGImage) -> CGImage? {
+        let w = image.width, h = image.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.translateBy(x: 0, y: CGFloat(h))
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage()
     }
 }
 
