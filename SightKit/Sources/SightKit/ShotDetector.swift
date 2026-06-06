@@ -149,9 +149,10 @@ public enum ShotDetector {
         let spec = decodeSpec(in: cgImage) ?? hint
         let paper = spec?.paperSize ?? .letter
         let margin = spec?.marginInches ?? 0.5
-        // Ladders use the border-rectangle rectify (its hole/QR tuning is
-        // calibrated to the full border-to-border crop); pass spec: nil to skip
-        // the fiducial crop. Orientation is still canonicalized via the QR.
+        // Ladders flatten off the page border (the full crop keeps the bottom-left
+        // dot clear of the QR, which the tighter fiducial crop does not). Still
+        // gets the clean-image QR + orientation canonicalization. Pass spec: nil
+        // to use the border path.
         let (rect, physicalWidthInches) = correctedRectified(cgImage, spec: nil, paper: paper, margin: margin)
         guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
             return LadderDetection(spec: spec, warnings: warnings + ["Could not read the photo."])
@@ -181,7 +182,7 @@ public enum ShotDetector {
         // sits above/below the dot rows but happens to be within a dot's radius.
         // Work in Double throughout (Blob centers are Double; CGPoint is CGFloat)
         // so the type-checker doesn't choke on implicit CGFloat↔Double mixing.
-        let clearPx = 0.6 * pxPerInch
+        let clearPx = 1.0 * pxPerInch   // keep wide edge groups; header/footer are far in the fiducial crop
         let gx: [Double] = dots.map { Double($0.x) }
         let gy: [Double] = dots.map { Double($0.y) }
         let minX = (gx.min() ?? 0) - clearPx, maxX = (gx.max() ?? 0) + clearPx
@@ -244,15 +245,16 @@ public enum ShotDetector {
         return dots.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
     }
 
-    /// QR exclusion zones (detected box + bottom-left corner safety net).
+    /// QR exclusion zone. Prefer the precisely-detected QR box (padded). Only
+    /// fall back to the broad bottom-left safety net when the box isn't found —
+    /// the net is otherwise too greedy (it would swallow a ladder's bottom-left
+    /// dot and its group).
     static func qrExclusions(in cgImage: CGImage, bufWidth: Int, bufHeight: Int) -> [CGRect] {
-        var ex: [CGRect] = []
         if let qr = detectQRBox(in: cgImage, bufWidth: bufWidth, bufHeight: bufHeight) {
-            ex.append(qr.insetBy(dx: -0.04 * Double(bufWidth), dy: -0.02 * Double(bufHeight)))
+            return [qr.insetBy(dx: -0.04 * Double(bufWidth), dy: -0.02 * Double(bufHeight))]
         }
-        ex.append(CGRect(x: 0, y: 0.80 * Double(bufHeight),
-                         width: 0.25 * Double(bufWidth), height: 0.20 * Double(bufHeight)))
-        return ex
+        return [CGRect(x: 0, y: 0.80 * Double(bufHeight),
+                       width: 0.25 * Double(bufWidth), height: 0.20 * Double(bufHeight))]
     }
 
     /// Best-available rectification: prefer the AR-style 4-corner-fiducial

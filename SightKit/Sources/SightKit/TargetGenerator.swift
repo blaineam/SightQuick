@@ -199,15 +199,16 @@ public enum TargetGenerator {
         // Vendor packs pass a precomputed Ed25519 token; consumers fall back to HMAC.
         let qrToken = token ?? (try? TargetSerial.encode(spec))
         if let qrToken, let qr = qrImage(from: qrToken) {
-            let qrSize = pt(1.8 * s)
-            let qrLeft = pt(margin + 0.13 * s + spec.fiducialSizeInches + 0.25 * s)
-            let qrRect = CGRect(x: qrLeft, y: inner.minY + pt(0.15 * s), width: qrSize, height: qrSize)
+            let qrSize = pt(1.2 * s)   // compact binary payload keeps it small
+            let qrLeft = pt(margin + 0.13 * s + spec.fiducialSizeInches + 0.2 * s)
+            let qrBottom = inner.minY + pt(0.15 * s)
             ctx.interpolationQuality = .none
-            ctx.draw(qr, in: qrRect)
+            ctx.draw(qr, in: CGRect(x: qrLeft, y: qrBottom, width: qrSize, height: qrSize))
             ctx.interpolationQuality = .default
+            // Serial just above the QR (clear of the footer and the corner marker).
             drawText("SN \(spec.shortSerial)",
-                     at: CGPoint(x: qrLeft, y: inner.minY + pt(0.15 * s) - pt(0.16 * s)),
-                     in: ctx, fontSize: pt(0.10 * s), color: ink, align: .left, weight: .regular)
+                     at: CGPoint(x: qrLeft, y: qrBottom + qrSize + pt(0.05 * s)),
+                     in: ctx, fontSize: pt(0.09 * s), color: numeral, align: .left, weight: .regular)
         }
 
         // Footer instructions bottom-center.
@@ -257,7 +258,7 @@ public enum TargetGenerator {
     static func qrImage(from string: String) -> CGImage? {
         guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
         filter.setValue(Data(string.utf8), forKey: "inputMessage")
-        filter.setValue("M", forKey: "inputCorrectionLevel")
+        filter.setValue("L", forKey: "inputCorrectionLevel") // clean print → low EC, fewer modules
         guard let output = filter.outputImage else { return nil }
         let context = CIContext(options: nil)
         return context.createCGImage(output, from: output.extent)

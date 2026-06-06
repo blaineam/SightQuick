@@ -141,7 +141,7 @@ case "laddersample":
         ctx.setFillColor(CGColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1))
         // Three-shot groups of varying tightness on a subset of dots.
         let dots = spec.dotsInches
-        let spreads: [Int: Double] = [0: 0.45, 2: 0.20, 5: 0.65, 7: 0.30]
+        let spreads: [Int: Double] = [0: 0.30, 2: 0.16, 5: 0.36, 7: 0.24]
         let triad: [(Double, Double)] = [(-1, 0.4), (1, 0.2), (0, -0.6)]
         for (idx, spread) in spreads where idx < dots.count {
             let c = dots[idx]

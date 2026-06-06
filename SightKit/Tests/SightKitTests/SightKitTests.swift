@@ -16,7 +16,7 @@ struct VendorTests {
         let spec = TargetSpec(serial: UUID().uuidString, paperSize: .letter,
                               origin: .vendor, vendorID: "RidgeRange", packID: "P1")
         let token = try TargetSerial.vendorEncode(spec, privateKey: priv)
-        #expect(token.hasPrefix("SQV1."))
+        #expect(token.hasPrefix("SQV2."))
         let decoded = try TargetSerial.decode(token, vendorPublicKey: priv.publicKey)
         #expect(decoded.origin == .vendor)
         #expect(decoded.vendorID == "RidgeRange")
@@ -69,7 +69,7 @@ struct VendorTests {
         let src = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
         let image = try #require(CGImageSourceCreateImageAtIndex(src, 0, nil))
         let token = try #require(ShotDetector.readQRToken(in: image))
-        #expect(token.hasPrefix("SQV1."))
+        #expect(token.hasPrefix("SQV2."))
         // No override key → uses the embedded VendorKeys.publicKey.
         let spec = try TargetSerial.decode(token)
         #expect(spec.origin == .vendor)

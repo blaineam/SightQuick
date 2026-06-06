@@ -23,44 +23,137 @@ public enum TargetSerial {
         UUID().uuidString
     }
 
-    /// Vendor tokens are prefixed so `decode` can tell them from consumer tokens.
+    // v1 (legacy) prefix: Ed25519 over base64url(JSON). v2 prefixes: signature
+    // over a compact BINARY payload (≈half the bytes → a much smaller QR).
     private static let vendorPrefix = "SQV1."
+    private static let vendorPrefixV2 = "SQV2."
+    private static let consumerPrefixV2 = "SQC2."
 
-    /// Encodes + HMAC-signs a **consumer** spec into the QR payload string.
+    /// Encodes + HMAC-signs a **consumer** spec — compact binary payload (v2).
     public static func encode(_ spec: TargetSpec) throws -> String {
-        let json = try JSONEncoder.sortedKeys.encode(spec)
-        let payload = base64url(json)
-        let mac = HMAC<SHA256>.authenticationCode(for: Data(payload.utf8), using: key)
-        return payload + "." + base64url(Data(mac))
+        let bin = binEncode(spec)
+        let mac = HMAC<SHA256>.authenticationCode(for: bin, using: key)
+        return consumerPrefixV2 + base64url(bin) + "." + base64url(Data(mac))
     }
 
-    /// Encodes + Ed25519-signs a **vendor** spec. Only the offline `sqvendor`
-    /// tool (which holds the private key) can produce these.
+    /// Encodes + Ed25519-signs a **vendor** spec (compact binary payload, v2).
+    /// Only the offline `sqvendor` tool (which holds the private key) makes these.
     public static func vendorEncode(_ spec: TargetSpec, privateKey: Curve25519.Signing.PrivateKey) throws -> String {
         var s = spec
         s.origin = .vendor
-        let json = try JSONEncoder.sortedKeys.encode(s)
-        let payload = base64url(json)
-        let sig = try privateKey.signature(for: Data(payload.utf8))
-        return vendorPrefix + payload + "." + base64url(sig)
+        let bin = binEncode(s)
+        let sig = try privateKey.signature(for: bin)
+        return vendorPrefixV2 + base64url(bin) + "." + base64url(sig)
     }
 
     /// Verifies the signature and decodes a spec from a QR payload string.
-    /// Dispatches on the token format: vendor (Ed25519) vs consumer (HMAC).
+    /// Dispatches on the token format (v2 binary / v1 JSON; vendor / consumer).
     /// `vendorPublicKey` overrides the embedded key (used by tests).
     public static func decode(_ token: String, vendorPublicKey: Curve25519.Signing.PublicKey? = nil) throws -> TargetSpec {
+        // v2 vendor — Ed25519 over binary payload.
+        if token.hasPrefix(vendorPrefixV2) {
+            let (payload, sig) = try splitParts(String(token.dropFirst(vendorPrefixV2.count)))
+            guard let pub = vendorPublicKey ?? VendorKeys.publicKey,
+                  pub.isValidSignature(sig, for: payload) else { throw SerialError.badSignature }
+            return try binDecode(payload)
+        }
+        // v2 consumer — HMAC over binary payload.
+        if token.hasPrefix(consumerPrefixV2) {
+            let (payload, mac) = try splitParts(String(token.dropFirst(consumerPrefixV2.count)))
+            let expected = HMAC<SHA256>.authenticationCode(for: payload, using: key)
+            guard Data(expected) == mac else { throw SerialError.badSignature }
+            return try binDecode(payload)
+        }
+        // v1 vendor (legacy) — Ed25519 over base64url(JSON).
         if token.hasPrefix(vendorPrefix) {
             return try decodeVendor(String(token.dropFirst(vendorPrefix.count)), publicKey: vendorPublicKey)
         }
+        // v1 consumer (legacy) — HMAC over base64url(JSON).
         let parts = token.split(separator: ".", maxSplits: 1)
         guard parts.count == 2,
               let payloadData = base64urlDecode(String(parts[0])),
               let signature = base64urlDecode(String(parts[1]))
         else { throw SerialError.malformed }
-
         let expected = HMAC<SHA256>.authenticationCode(for: Data(parts[0].utf8), using: key)
         guard Data(expected) == signature else { throw SerialError.badSignature }
         return try decodeSpec(payloadData)
+    }
+
+    /// Splits a `payload.signature` v2 body into raw bytes.
+    private static func splitParts(_ body: String) throws -> (payload: Data, sig: Data) {
+        let parts = body.split(separator: ".", maxSplits: 1)
+        guard parts.count == 2,
+              let payload = base64urlDecode(String(parts[0])),
+              let sig = base64urlDecode(String(parts[1])) else { throw SerialError.malformed }
+        return (payload, sig)
+    }
+
+    // MARK: - Compact binary payload (v2)
+
+    /// Packs the QR-relevant spec fields into a minimal byte layout. Fields not
+    /// carried (margin, aim point, grid, packID, timestamp) fall back to defaults
+    /// on decode — they aren't needed to scan or trust a target.
+    static func binEncode(_ spec: TargetSpec) -> Data {
+        var d = Data()
+        d.append(UInt8(truncatingIfNeeded: spec.version))
+        let serialUUID = UUID(uuidString: spec.serial)
+        var flags: UInt8 = 0
+        if spec.origin == .vendor { flags |= 1 }
+        if spec.system == .metric { flags |= 2 }
+        if serialUUID != nil { flags |= 4 }
+        if spec.vendorID != nil { flags |= 8 }
+        d.append(flags)
+        d.append(UInt8(PaperSize.allCases.firstIndex(of: spec.paperSize) ?? 0))
+        d.append(UInt8(truncatingIfNeeded: spec.ladderRows))
+        d.append(UInt8(truncatingIfNeeded: spec.ladderCols))
+        if let u = serialUUID {
+            withUnsafeBytes(of: u.uuid) { d.append(contentsOf: $0) }   // 16 bytes
+        } else {
+            appendString(spec.serial, to: &d)
+        }
+        if let v = spec.vendorID { appendString(v, to: &d) }
+        return d
+    }
+
+    static func binDecode(_ data: Data) throws -> TargetSpec {
+        let b = [UInt8](data)
+        guard b.count >= 5 else { throw SerialError.malformed }
+        let version = Int(b[0]), flags = b[1]
+        let origin: TargetOrigin = (flags & 1 != 0) ? .vendor : .consumer
+        let system: MeasurementSystem = (flags & 2 != 0) ? .metric : .imperial
+        let paper = Int(b[2]) < PaperSize.allCases.count ? PaperSize.allCases[Int(b[2])] : .letter
+        let rows = Int(b[3]), cols = Int(b[4])
+        var i = 5
+        let serial: String
+        if flags & 4 != 0 {
+            guard b.count >= i + 16 else { throw SerialError.malformed }
+            let s = Array(b[i..<i + 16])
+            let u: uuid_t = (s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7],
+                             s[8], s[9], s[10], s[11], s[12], s[13], s[14], s[15])
+            serial = UUID(uuid: u).uuidString
+            i += 16
+        } else {
+            serial = try readString(b, &i)
+        }
+        var vendorID: String?
+        if flags & 8 != 0 { vendorID = try readString(b, &i) }
+        return TargetSpec(version: version, serial: serial, paperSize: paper,
+                          origin: origin, vendorID: vendorID, system: system,
+                          ladderRows: rows, ladderCols: cols)
+    }
+
+    private static func appendString(_ s: String, to d: inout Data) {
+        let bytes = Data(s.utf8).prefix(255)
+        d.append(UInt8(bytes.count)); d.append(bytes)
+    }
+
+    private static func readString(_ b: [UInt8], _ i: inout Int) throws -> String {
+        guard i < b.count else { throw SerialError.malformed }
+        let len = Int(b[i]); i += 1
+        guard i + len <= b.count else { throw SerialError.malformed }
+        let s = String(bytes: b[i..<i + len], encoding: .utf8) ?? ""
+        i += len
+        return s
     }
 
     private static func decodeVendor(_ body: String, publicKey override: Curve25519.Signing.PublicKey?) throws -> TargetSpec {

@@ -6,6 +6,15 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Much smaller QR code**: the signed payload is now a compact binary format
+  (raw UUID bytes + bit-packed flags; packID/timestamp dropped from the code)
+  instead of base64-of-JSON — roughly half the bytes — with error-correction at
+  level L. The printed QR shrank from 1.8″ to 1.2″ and still scans easily. Older
+  targets keep working (the decoder still reads the v1 format).
+- **Cleaner bottom-left layout**: the serial sits above the QR and the footer to
+  its right, so neither collides with the QR or the corner fiducial.
+
 ### Added
 - **AR-style marker perspective correction**: the four corner squares are now
   isolated fiducial markers spanning the page; the scanner detects all four and

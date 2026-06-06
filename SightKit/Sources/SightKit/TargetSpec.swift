@@ -181,10 +181,13 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         let size = paperSize.sizeInches
         // Cosmetic scale matches TargetGenerator (header/QR grow on large sheets).
         let s = min(3.0, max(1.0, size.width / 8.5))
+        // Keep all dots (and their groups) well inside the corner-fiducial
+        // rectangle so the fiducial-to-fiducial perspective crop never clips an
+        // edge group. The left/right inset clears the fiducial centers + a group's
+        // worth of spread.
         let topInset = marginInches + 1.7 * s    // header room (clear of title)
-        let side = marginInches + 0.9            // side room for groups + labels
-        // Bottom band reserves the QR (≈1.6·s) + footer so no dot collides with it.
-        let bottomInset = marginInches + 2.4 * s
+        let side = marginInches + 1.2 * s        // clear of side fiducials + groups
+        let bottomInset = marginInches + 2.4 * s // QR + footer band
         let left = side, right = size.width - side
         let top = topInset, bottom = size.height - bottomInset
         var dots: [CGPoint] = []
