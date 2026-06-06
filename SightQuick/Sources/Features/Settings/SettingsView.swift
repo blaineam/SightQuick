@@ -4,6 +4,7 @@ import SightKit
 struct SettingsView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(AppSettings.self) private var settings
+    @Environment(ForgeryGuard.self) private var forgeryGuard
     @State private var editing: Profile?
     @State private var isNew = false
 
@@ -57,6 +58,21 @@ struct SettingsView: View {
                 Text("Sighting Profiles")
             } footer: {
                 Text("Pick the discipline, your optic's click value, and the zero distance so SightQuick can turn a group into exact clicks (or sight movement for archery).")
+            }
+
+            Section {
+                if forgeryGuard.isLocked {
+                    LabeledContent("Status", value: "Locked \(forgeryGuard.lockoutText)")
+                        .foregroundStyle(.red)
+                }
+                Button(role: .destructive) { forgeryGuard.reset() } label: {
+                    Label("Reset anti-abuse lock", systemImage: "lock.open")
+                }
+                .disabled(!forgeryGuard.isLocked && forgeryGuard.forgeryCount == 0)
+            } header: {
+                Text("Troubleshooting")
+            } footer: {
+                Text("Clears the forgery lockout on this device. Use if a valid target was wrongly flagged.")
             }
 
             Section("About") {

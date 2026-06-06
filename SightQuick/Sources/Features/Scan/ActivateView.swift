@@ -85,19 +85,23 @@ struct ActivateView: View {
     private func loadSample() {
         if let url = Bundle.main.url(forResource: "vendor-sample", withExtension: "png"),
            let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
-            Task { await handle(image) }
+            Task { await handle(image, isSample: true) }
         }
     }
 
     // MARK: - Activation logic
 
-    private func handle(_ image: UIImage) async {
+    /// `isSample` is the bundled demo target — it must never claim, hit CloudKit,
+    /// or record a forgery; it just shows the activation flow working.
+    private func handle(_ image: UIImage, isSample: Bool = false) async {
         guard let cg = image.cgImage else { return }
         busy = true
         defer { busy = false }
 
         let token = ShotDetector.readQRToken(in: cg)
-        guard let token, token.hasPrefix("SQV1.") else {
+        // Accept both the legacy (SQV1) and compact (SQV2) vendor token formats.
+        let looksVendor = token.map { $0.hasPrefix("SQV1.") || $0.hasPrefix("SQV2.") } ?? false
+        guard let token, looksVendor else {
             alert = ActivateAlert(title: "Not a Range Target",
                                   message: "No SightQuick range-target code found. Use a target purchased from a SightQuick vendor.")
             return
@@ -108,9 +112,21 @@ struct ActivateView: View {
         do {
             spec = try TargetSerial.decode(token)
         } catch {
-            // Counterfeit — bad signature. Can't be attributed to a vendor.
-            let n = forgeryGuard.recordForgery()
-            alert = forgeryAlert(.counterfeit, count: n)
+            // A SightQuick vendor token that fails verification. The bundled demo
+            // should never be a forgery — only real scans are penalized.
+            if isSample {
+                alert = ActivateAlert(title: "Sample Unavailable",
+                                      message: "Couldn't read the demo target on this build.")
+            } else {
+                let n = forgeryGuard.recordForgery()
+                alert = forgeryAlert(.counterfeit, count: n)
+            }
+            return
+        }
+
+        // The demo sample: show it works, but don't claim or hit CloudKit.
+        if isSample {
+            openOrCreateSession(from: spec)
             return
         }
 
