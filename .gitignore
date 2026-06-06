@@ -28,3 +28,4 @@ screenshots/*/raw/
 .swiftpm/
 .build/
 Package.resolved
+SightQuick/SightQuick.entitlements
