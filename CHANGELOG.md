@@ -6,6 +6,17 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **"Try a Sample" works again**: the sample PNGs weren't actually being bundled
+  (they were under a `resources:` key XcodeGen ignores) so the button did nothing.
+  They're now bundled, and the zeroing sample was regenerated with the new markers.
+
+### Added
+- **Manual perspective correction**: scanning a target now takes one photo and
+  shows a corner-alignment stage — drag the four handles onto the target's border
+  (auto-seeded from edge detection) to flatten it precisely before detection.
+  Replaces the multi-page document scanner with a single-frame capture.
+
 ### Changed
 - **Much smaller QR code**: the signed payload is now a compact binary format
   (raw UUID bytes + bit-packed flags; packID/timestamp dropped from the code)

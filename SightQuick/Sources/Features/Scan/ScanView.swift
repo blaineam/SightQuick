@@ -11,9 +11,12 @@ struct ScanView: View {
 
     @State private var showCamera = false
     @State private var photoItem: PhotosPickerItem?
+    @State private var captured: CapturedImage?
     @State private var isDetecting = false
     @State private var result: DetectionResult?
     @State private var showReview = false
+
+    private var cameraAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
 
     var body: some View {
         NavigationStack {
@@ -23,8 +26,8 @@ struct ScanView: View {
                         instructions
                         captureButton(
                             "Scan with Camera", "camera.viewfinder",
-                            "Best results — auto-crops the page.",
-                            disabled: !VNDocumentCameraViewController.isSupported
+                            "Take one photo, then line up the corners.",
+                            disabled: !cameraAvailable
                         ) { showCamera = true }
 
                         PhotosPicker(selection: $photoItem, matching: .images) {
@@ -62,11 +65,19 @@ struct ScanView: View {
             }
         }
         .fullScreenCover(isPresented: $showCamera) {
-            DocumentScanner { image in
+            CameraPicker { image in
                 showCamera = false
-                if let image { detect(image) }
+                if let image { captured = CapturedImage(image: image) }
             }
             .ignoresSafeArea()
+        }
+        .fullScreenCover(item: $captured) { item in
+            PerspectiveCorrectView(image: item.image) { flat in
+                captured = nil
+                detect(flat, preFlattened: true)
+            } onCancel: {
+                captured = nil
+            }
         }
         .onChange(of: photoItem) { _, item in
             guard let item else { return }
@@ -77,7 +88,7 @@ struct ScanView: View {
     private var instructions: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Photograph your target").font(.headline)
-            Text("Fill the frame with the page and keep all four corners visible. Angled shots are fine — SightQuick straightens it automatically.")
+            Text("Snap one photo with all four corners in frame. Next you'll drag the corners onto the target's border so SightQuick can flatten it precisely.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -95,12 +106,13 @@ struct ScanView: View {
 
     // MARK: - Detection
 
-    private func detect(_ image: UIImage) {
-        guard let cg = image.cgImage else { return }
+    /// `preFlattened`: the image already came through the manual corner-correction
+    /// stage; the sample (flat) goes through auto-rectification instead.
+    private func detect(_ cg: CGImage, preFlattened: Bool) {
         let spec = sessions.session(id: sessionID)?.targetSpec
         isDetecting = true
         Task.detached(priority: .userInitiated) {
-            let detection = ShotDetector.detect(in: cg, hint: spec)
+            let detection = ShotDetector.detect(in: cg, hint: spec, preFlattened: preFlattened)
             await MainActor.run {
                 isDetecting = false
                 result = detection
@@ -112,7 +124,7 @@ struct ScanView: View {
     private func loadPicked(_ item: PhotosPickerItem) async {
         if let data = try? await item.loadTransferable(type: Data.self),
            let image = UIImage(data: data) {
-            detect(image)
+            captured = CapturedImage(image: image.uprightCGImageWrapped())
         }
         photoItem = nil
     }
@@ -120,10 +132,16 @@ struct ScanView: View {
     private func loadSample() {
         if let url = Bundle.main.url(forResource: "sample-target", withExtension: "png"),
            let data = try? Data(contentsOf: url),
-           let image = UIImage(data: data) {
-            detect(image)
+           let image = UIImage(data: data), let cg = image.cgImage {
+            detect(cg, preFlattened: false) // sample is already flat
         }
     }
+}
+
+/// Identifiable wrapper so a captured frame can drive a `fullScreenCover(item:)`.
+struct CapturedImage: Identifiable {
+    let id = UUID()
+    let image: UIImage
 }
 
 /// A tappable capture-option row.

@@ -165,6 +165,45 @@ case "laddersample":
         fail("Ladder sample render failed: \(error.localizedDescription)")
     }
 
+case "targetsample":
+    // Render a consumer ZEROING target as a PNG with a synthetic shot group
+    // offset from the aim (so the app's "Try a Sample" produces a real
+    // adjustment). New geometry: corner fiducials + compact QR.
+    let out = option("--out") ?? "sample-target.png"
+    let ppi = 300.0
+    let spec = TargetSpec(serial: UUID().uuidString, paperSize: .letter)
+    do {
+        let token = try TargetSerial.encode(spec)
+        let base = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: ppi, token: token)
+        let w = base.width, h = base.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            fail("Couldn't create bitmap context")
+        }
+        ctx.draw(base, in: CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.setFillColor(CGColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1))
+        // A 4-shot group ~1.1" up and 0.8" right of the aim point.
+        let aim = spec.aimPointInches
+        let gx = Double(aim.x) + 0.8, gy = Double(aim.y) - 1.1   // up = smaller y
+        let group: [(Double, Double)] = [(-0.25, 0.2), (0.3, 0.25), (0.15, -0.3), (-0.2, -0.15)]
+        for (dx, dy) in group {
+            let px = (gx + dx) * ppi, py = (gy + dy) * ppi
+            let r = 0.085 * ppi
+            ctx.fillEllipse(in: CGRect(x: px - r, y: Double(h) - py - r, width: 2 * r, height: 2 * r))
+        }
+        guard let image = ctx.makeImage() else { fail("Couldn't render sample") }
+        let url = URL(fileURLWithPath: out)
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            fail("Couldn't create PNG destination")
+        }
+        CGImageDestinationAddImage(dest, image, nil)
+        guard CGImageDestinationFinalize(dest) else { fail("Couldn't write PNG") }
+        print("✓ wrote \(out) (zeroing target, 4-shot group)")
+    } catch {
+        fail("Target sample render failed: \(error.localizedDescription)")
+    }
+
 case "help", "--help", "-h", .none:
     print(usage)
 

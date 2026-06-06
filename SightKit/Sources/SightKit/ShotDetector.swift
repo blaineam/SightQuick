@@ -61,7 +61,11 @@ public enum ShotDetector {
     /// Working resolution for the rectified image (long edge stays ≥ this).
     private static let workingWidth = 1000
 
-    public static func detect(in cgImage: CGImage, hint hintSpec: TargetSpec? = nil) -> DetectionResult {
+    /// `preFlattened`: the image has already been flattened to the target border
+    /// by the manual perspective-correction stage, so skip auto-rectification and
+    /// span the inner printable area directly.
+    public static func detect(in cgImage: CGImage, hint hintSpec: TargetSpec? = nil,
+                              preFlattened: Bool = false) -> DetectionResult {
         var warnings: [String] = []
 
         // 1. Decode the QR for the exact target geometry. The QR is only a
@@ -78,10 +82,18 @@ public enum ShotDetector {
         let paper = spec?.paperSize ?? .letter
         let margin = spec?.marginInches ?? 0.5
 
-        // 2. Flatten the page from the 4 corner fiducials (falling back to the
-        // border) AND canonicalize orientation (QR → bottom-left) so the image is
-        // upright. Returns the image plus the physical width (inches) it spans.
-        let (rect, physicalWidthInches) = correctedRectified(cgImage, spec: spec, paper: paper, margin: margin)
+        // 2. Flatten the page. Either trust the manual corner correction (already
+        // flat to the border → just normalize orientation) or auto-flatten from
+        // the 4 corner fiducials (falling back to the page border).
+        let rect: CGImage
+        let physicalWidthInches: Double
+        if preFlattened {
+            let base = Bitmap(cgImage: cgImage, maxWidth: workingWidth)?.makeCGImage() ?? cgImage
+            rect = canonicalizeByQR(base)
+            physicalWidthInches = paper.sizeInches.width - 2 * margin
+        } else {
+            (rect, physicalWidthInches) = correctedRectified(cgImage, spec: spec, paper: paper, margin: margin)
+        }
 
         // 3. Pull a top-origin RGBA buffer at working resolution.
         guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
