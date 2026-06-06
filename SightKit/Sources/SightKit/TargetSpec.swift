@@ -71,9 +71,8 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         self.gridLabel = gridLabel ?? ""
         self.marginInches = marginInches
         let size = paperSize.sizeInches
-        // Default aim point: horizontally centered, vertically a touch above
-        // center to leave room for the header.
-        self.aimPointInches = aimPointInches ?? CGPoint(x: size.width / 2, y: size.height * 0.52)
+        // Default aim point: dead center of the page.
+        self.aimPointInches = aimPointInches ?? CGPoint(x: size.width / 2, y: size.height * 0.5)
         self.ladderRows = ladderRows
         self.ladderCols = ladderCols
         self.createdAt = createdAt
@@ -97,7 +96,7 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         gridLabel = try c.decodeIfPresent(String.self, forKey: .gridLabel) ?? ""
         marginInches = try c.decodeIfPresent(Double.self, forKey: .marginInches) ?? 0.5
         aimPointInches = try c.decodeIfPresent(CGPoint.self, forKey: .aimPointInches)
-            ?? CGPoint(x: paper.sizeInches.width / 2, y: paper.sizeInches.height * 0.52)
+            ?? CGPoint(x: paper.sizeInches.width / 2, y: paper.sizeInches.height * 0.5)
         ladderRows = try c.decodeIfPresent(Int.self, forKey: .ladderRows) ?? 0
         ladderCols = try c.decodeIfPresent(Int.self, forKey: .ladderCols) ?? 0
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
@@ -120,7 +119,7 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         if gridSpacingInches != 0 { try c.encode(r2(gridSpacingInches), forKey: .gridSpacingInches) }
         if !gridLabel.isEmpty { try c.encode(gridLabel, forKey: .gridLabel) }
         if marginInches != 0.5 { try c.encode(r2(marginInches), forKey: .marginInches) }
-        let dft = CGPoint(x: paperSize.sizeInches.width / 2, y: paperSize.sizeInches.height * 0.52)
+        let dft = CGPoint(x: paperSize.sizeInches.width / 2, y: paperSize.sizeInches.height * 0.5)
         if abs(Double(aimPointInches.x) - Double(dft.x)) > 0.01
             || abs(Double(aimPointInches.y) - Double(dft.y)) > 0.01 {
             try c.encode(CGPoint(x: r2(Double(aimPointInches.x)), y: r2(Double(aimPointInches.y))),

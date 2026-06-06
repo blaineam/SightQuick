@@ -30,8 +30,11 @@ struct ReviewView: View {
         let length: GridUnit = system == .metric ? .centimeters : .inches
         if profile.discipline == .archery { return [.none, length] }
         let cv = profile.clickValue
+        // Lead with the profile's own unit + click value, but offer BOTH MOA and
+        // MIL so either can be overlaid regardless of the scope's turret unit.
         var opts: [GridUnit] = [.none]
-        opts += profile.clickUnit == .mil ? [.mil(cv), .mil(0.5), .mil(1)] : [.moa(cv), .moa(0.5), .moa(1)]
+        opts.append(profile.clickUnit == .mil ? .mil(cv) : .moa(cv))
+        opts += [.moa(1), .moa(0.5), .moa(0.25), .mil(1), .mil(0.5), .mil(0.1)]
         opts.append(length)
         var seen = Set<GridUnit>()
         return opts.filter { seen.insert($0).inserted }
