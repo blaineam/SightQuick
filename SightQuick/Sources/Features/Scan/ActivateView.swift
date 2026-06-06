@@ -14,7 +14,6 @@ struct ActivateView: View {
     @Environment(VendorLedger.self) private var vendorLedger
     @Environment(ForgeryGuard.self) private var forgeryGuard
     @Environment(CloudKitTrust.self) private var cloudTrust
-    @Environment(AppSettings.self) private var settings
 
     @State private var showCamera = false
     @State private var photoItem: PhotosPickerItem?
@@ -94,7 +93,6 @@ struct ActivateView: View {
 
     private func handle(_ image: UIImage) async {
         guard let cg = image.cgImage else { return }
-        cloudTrust.enabled = settings.verifyOnline
         busy = true
         defer { busy = false }
 
@@ -133,8 +131,13 @@ struct ActivateView: View {
             let n = forgeryGuard.recordForgery()
             await cloudTrust.recordAbuse(serial: spec.serial, vendorID: spec.vendorID, reason: ForgeryReason.duplicate.rawValue)
             alert = forgeryAlert(.duplicate, count: n)
-        case .ok, .unknown:
+        case .ok:
             vendorLedger.claim(spec.serial)
+            openOrCreateSession(from: spec)
+        case .unknown:
+            // Offline (or CloudKit not yet deployed): activate now, verify later.
+            vendorLedger.claim(spec.serial)
+            cloudTrust.enqueue(serial: spec.serial, vendorID: spec.vendorID)
             openOrCreateSession(from: spec)
         }
     }

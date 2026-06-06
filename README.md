@@ -101,14 +101,20 @@ Ranges can print and sell SightQuick targets that any customer activates for
 - **Anti-abuse.** A forged (bad-signature), voided, or duplicate target triggers
   an escalating per-device lockout (warn → 1h → 6h → 24h → ×4 → 30d). Valid-sig
   abuse is attributed to the vendor; repeat offenders are blocked from minting.
-- **Online layer (opt-in).** Remote void + cross-device duplicate detection run
-  through the CloudKit public DB when the device has signal. Dormant until the
-  iCloud container entitlement is added — flip `CloudKitTrust.containerEnabled`
-  after enabling the capability. The offline core works without it.
+- **Online layer (required, store-and-forward).** Remote void + cross-device
+  duplicate detection run through the CloudKit public DB — not user-toggleable. A
+  scan is always allowed **offline** and queued (`CloudKitTrust` outbox); when the
+  device next gets online (`NWPathMonitor` / app foreground) the queue reconciles,
+  and a queued target that turns out **voided/duplicate** triggers a *retroactive*
+  forgery + lockout. The container (`iCloud.com.blainemiller.SightQuick`) is
+  provisioned via the entitlement; CloudKit writes need the user signed into iCloud.
 
 ### Honest limits
-- Revocation/duplicate detection only bite **online**; offline a target is
-  single-use *per device* (forgery is always blocked).
+- Revocation/duplicate detection only resolve **once online** (store-and-forward);
+  at the moment of an offline scan a target is single-use *per device* (forgery via
+  bad signature is always blocked, instantly, offline).
+- CloudKit record types auto-create in the **Development** environment; deploy the
+  schema to **Production** in the CloudKit dashboard before an App Store release.
 - A counterfeit's `vendorID` is untrusted, so only valid-signature abuse can be
   blamed on a vendor.
 - Time-based lockouts resist clock-rollback but a forward clock jump is the gap.

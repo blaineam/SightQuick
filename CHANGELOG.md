@@ -18,8 +18,11 @@ All notable changes to SightQuick are documented here. The format follows
   free, work fully offline, and lock to one device. Minted by the `sqvendor`
   CLI / the `mint-targets` GitHub Action (private key via secret).
 - **Anti-abuse**: forgery detection (counterfeit / voided / duplicate) with an
-  escalating per-device lockout, vendor abuse attribution, and an opt-in CloudKit
-  trust layer (remote void + cross-device duplicate detection).
+  escalating per-device lockout and vendor abuse attribution. The CloudKit trust
+  layer (remote void + cross-device duplicate detection) is **required and
+  store-and-forward**: offline scans are queued and reconciled when the device
+  next gets online, with retroactive forgery penalties. iCloud container
+  entitlement provisioned.
 
 ## [1.0.0] — 2026-06-05
 

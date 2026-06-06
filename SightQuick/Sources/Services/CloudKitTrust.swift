@@ -1,52 +1,74 @@
 import Foundation
 import CloudKit
 import UIKit
+import Network
 import Observation
+import SightKit
 
-/// Optional online trust layer over the CloudKit **public** database:
-/// remote-void checks, first-claim-wins duplicate detection, and abuse logging
-/// attributed to a (trusted, valid-signature) vendor.
+/// A queued claim awaiting online verification (store-and-forward).
+struct PendingClaim: Codable, Identifiable, Sendable, Equatable {
+    var id: String { serial }
+    let serial: String
+    let vendorID: String?
+    let queuedAt: Date
+}
+
+/// Always-on online trust layer over the CloudKit **public** database:
+/// remote-void checks, first-claim-wins duplicate detection, and abuse logging.
 ///
-/// Best-effort by design: offline, iCloud-signed-out, or before the CloudKit
-/// container is enabled, every call returns `.unknown` and the caller falls back
-/// to the offline single-use-per-device behavior. Nothing here is required for a
-/// target to work at a dead-zone range.
+/// Required (not user-toggleable), but offline-first: a scan at a dead-zone range
+/// is allowed immediately and **queued**; when the device next gets online the
+/// queue is reconciled, and any target that turns out voided/duplicate triggers a
+/// retroactive forgery + lockout. The only deployment gate is `containerEnabled`
+/// (the iCloud container entitlement) — without it `CKContainer` would crash, so
+/// the layer stays dormant and scans simply remain single-use-per-device.
 @MainActor
 @Observable
 final class CloudKitTrust {
     enum Verdict { case ok, voided, duplicate, unknown }
 
-    /// Driven by the Settings toggle.
-    var enabled: Bool
-
-    /// Flip to `true` only after the iCloud/CloudKit container entitlement is
-    /// added (the one-time Xcode/portal step). Until then we must never touch
-    /// `CKContainer` — instantiating it without the entitlement hard-crashes.
-    static let containerEnabled = false
+    /// Flip to `true` once the iCloud/CloudKit container entitlement is added.
+    static let containerEnabled = true
 
     @ObservationIgnored private lazy var container = CKContainer(identifier: "iCloud.com.blainemiller.SightQuick")
-    private static let deviceID = UIDevice.current.identifierForVendor?.uuidString ?? "unknown"
+    @ObservationIgnored private static let deviceID = UIDevice.current.identifierForVendor?.uuidString ?? "unknown"
+    @ObservationIgnored private let monitor = NWPathMonitor()
+    private let outboxKey = "sq.vendor.outbox"
 
-    init(enabled: Bool) { self.enabled = enabled }
+    /// Pending claims still awaiting online verification.
+    private(set) var pending: [PendingClaim]
+    /// A user-facing warning produced by reconciliation (shown next foreground).
+    var pendingWarning: String?
+    /// Applies the lockout for a retroactively-detected forgery. Wired by the app.
+    @ObservationIgnored var onRetroactiveForgery: ((ForgeryReason) -> Void)?
 
-    private var active: Bool { enabled && Self.containerEnabled }
+    /// CloudKit is deployed (entitlement present). When false the whole layer is
+    /// a graceful no-op and the offline single-use-per-device guarantee stands.
+    var available: Bool { Self.containerEnabled }
 
-    /// Checks void status and claims the serial (first device wins). Returns a
-    /// verdict the caller maps to allow / forgery.
+    init() {
+        if let data = UserDefaults.standard.data(forKey: outboxKey),
+           let decoded = try? JSONDecoder().decode([PendingClaim].self, from: data) {
+            pending = decoded
+        } else {
+            pending = []
+        }
+        startMonitoring()
+    }
+
+    // MARK: - Online verification
+
     func verifyAndClaim(serial: String, vendorID: String?) async -> Verdict {
-        guard active else { return .unknown }
+        guard available else { return .unknown }
         let db = container.publicCloudDatabase
         do {
-            // Remotely voided?
             if (try? await db.record(for: CKRecord.ID(recordName: "void_\(serial)"))) != nil {
                 return .voided
             }
-            // Already claimed?
             let claimID = CKRecord.ID(recordName: "claim_\(serial)")
             if let existing = try? await db.record(for: claimID) {
                 return (existing["deviceID"] as? String) == Self.deviceID ? .ok : .duplicate
             }
-            // Claim it.
             let record = CKRecord(recordType: "Claim", recordID: claimID)
             record["deviceID"] = Self.deviceID as CKRecordValue
             if let vendorID { record["vendorID"] = vendorID as CKRecordValue }
@@ -54,23 +76,69 @@ final class CloudKitTrust {
                 _ = try await db.save(record)
                 return .ok
             } catch let error as CKError where error.code == .serverRecordChanged {
-                return .duplicate // lost the race → claimed elsewhere
+                return .duplicate
             }
         } catch {
-            return .unknown // offline / not entitled
+            return .unknown
         }
     }
 
-    /// Logs an abuse event so a trusted vendor can be flagged (and, later,
-    /// notified). Counterfeits have no trustworthy vendor, so they're skipped.
     func recordAbuse(serial: String, vendorID: String?, reason: String) async {
-        guard active, let vendorID else { return }
-        let db = container.publicCloudDatabase
+        guard available, let vendorID else { return }
         let record = CKRecord(recordType: "Abuse")
         record["serial"] = serial as CKRecordValue
         record["vendorID"] = vendorID as CKRecordValue
         record["reason"] = reason as CKRecordValue
         record["deviceID"] = Self.deviceID as CKRecordValue
-        _ = try? await db.save(record)
+        _ = try? await container.publicCloudDatabase.save(record)
+    }
+
+    // MARK: - Store-and-forward
+
+    /// Queues a serial activated while offline, for later verification.
+    func enqueue(serial: String, vendorID: String?) {
+        guard available, !pending.contains(where: { $0.serial == serial }) else { return }
+        pending.append(PendingClaim(serial: serial, vendorID: vendorID, queuedAt: Date()))
+        persist()
+    }
+
+    /// Verifies all queued claims. Confirmed ones are dropped; voided/duplicate
+    /// ones trigger a retroactive forgery; still-offline ones stay queued.
+    func reconcile() async {
+        guard available, !pending.isEmpty else { return }
+        var remaining: [PendingClaim] = []
+        for item in pending {
+            switch await verifyAndClaim(serial: item.serial, vendorID: item.vendorID) {
+            case .ok:
+                break // confirmed → drop
+            case .voided:
+                pendingWarning = ForgeryReason.voided.message
+                onRetroactiveForgery?(.voided)
+                await recordAbuse(serial: item.serial, vendorID: item.vendorID, reason: ForgeryReason.voided.rawValue)
+            case .duplicate:
+                pendingWarning = ForgeryReason.duplicate.message
+                onRetroactiveForgery?(.duplicate)
+                await recordAbuse(serial: item.serial, vendorID: item.vendorID, reason: ForgeryReason.duplicate.rawValue)
+            case .unknown:
+                remaining.append(item) // still offline → retry later
+            }
+        }
+        pending = remaining
+        persist()
+    }
+
+    private func persist() {
+        if let data = try? JSONEncoder().encode(pending) {
+            UserDefaults.standard.set(data, forKey: outboxKey)
+        }
+    }
+
+    private func startMonitoring() {
+        guard available else { return }
+        monitor.pathUpdateHandler = { path in
+            guard path.status == .satisfied else { return }
+            Task { @MainActor [weak self] in await self?.reconcile() }
+        }
+        monitor.start(queue: DispatchQueue(label: "com.blainemiller.SightQuick.netmonitor"))
     }
 }

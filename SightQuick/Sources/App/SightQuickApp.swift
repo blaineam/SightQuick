@@ -21,12 +21,17 @@ final class AppEnvironment {
         self.sessions = sessions
         self.profiles = ProfileStore()
         self.store = CreditStore(ledger: ledger)
-        self.cloudTrust = CloudKitTrust(enabled: settings.verifyOnline)
+        self.cloudTrust = CloudKitTrust()
 
         if LaunchConfig.isDemo {
             ledger.seed(balance: LaunchConfig.demoCredits)
             sessions.seed(DemoData.sessions())
         }
+
+        // A queued claim that reconciles to voided/duplicate retroactively
+        // penalizes the device.
+        let guardRef = forgeryGuard
+        cloudTrust.onRetroactiveForgery = { _ in guardRef.recordForgery() }
     }
 }
 

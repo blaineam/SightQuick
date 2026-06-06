@@ -3,10 +3,13 @@ import SwiftUI
 struct RootView: View {
     @Environment(Router.self) private var router
     @Environment(SessionStore.self) private var sessions
+    @Environment(CloudKitTrust.self) private var cloudTrust
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var router = router
-        NavigationStack(path: $router.path) {
+        @Bindable var cloudTrust = cloudTrust
+        return NavigationStack(path: $router.path) {
             HomeView()
                 .navigationDestination(for: Route.self) { route in
                     switch route {
@@ -23,7 +26,21 @@ struct RootView: View {
         .fullScreenCover(item: $router.activateRequest) { _ in
             ActivateView()
         }
-        .task { handleLaunchRoute() }
+        .task {
+            handleLaunchRoute()
+            await cloudTrust.reconcile()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await cloudTrust.reconcile() } }
+        }
+        .alert("Range Target Problem", isPresented: Binding(
+            get: { cloudTrust.pendingWarning != nil },
+            set: { if !$0 { cloudTrust.pendingWarning = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(cloudTrust.pendingWarning ?? "")
+        }
     }
 
     private func handleLaunchRoute() {
