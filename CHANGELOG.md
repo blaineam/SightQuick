@@ -7,6 +7,11 @@ All notable changes to SightQuick are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- **Grid now centers on the aim dot**: the aim point was found as the centroid
+  of *all* orange — which the orange subtitle text pulled upward, offsetting the
+  grid origin and skewing the elevation clicks. The aim is now the largest orange
+  blob (the dot itself), and the virtual grid draws bold center axes through it so
+  the measurement origin sits exactly on the target center.
 - **Scan orientation**: the perspective-corrected image was vertically mirrored
   (upside down), which threw off the virtual-grid overlay and inverted elevation.
   Detection now canonicalizes orientation from the QR corner so the flattened

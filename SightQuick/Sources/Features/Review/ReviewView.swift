@@ -110,7 +110,12 @@ struct ReviewView: View {
                 // Virtual grid (sized to the profile; drawn on the already
                 // rectified/flattened target so it sits square on the page).
                 gridPath(fit: fit)
-                    .stroke(Color.sqOrange.opacity(0.32), lineWidth: 1)
+                    .stroke(Color.sqOrange.opacity(0.22), lineWidth: 1)
+                    .allowsHitTesting(false)
+                // Bold center axes through the aim — the measurement origin. Makes
+                // it unmistakable that the grid is centered on the target center.
+                centerAxesPath(fit: fit)
+                    .stroke(Color.sqOrange.opacity(0.85), lineWidth: 1.6)
                     .allowsHitTesting(false)
                 // Aim crosshair.
                 crosshair(at: fit.view(result.aimPixel))
@@ -164,6 +169,19 @@ struct ReviewView: View {
             path.addLine(to: fit.view(CGPoint(x: w, y: y)))
             y += spacing
         }
+        return path
+    }
+
+    /// The two grid axes that pass exactly through the aim point (origin).
+    private func centerAxesPath(fit: Fit) -> Path {
+        var path = Path()
+        guard gridUnit != .none else { return path }
+        let aim = result.aimPixel
+        let w = result.imageSize.width, h = result.imageSize.height
+        path.move(to: fit.view(CGPoint(x: aim.x, y: 0)))
+        path.addLine(to: fit.view(CGPoint(x: aim.x, y: h)))
+        path.move(to: fit.view(CGPoint(x: 0, y: aim.y)))
+        path.addLine(to: fit.view(CGPoint(x: w, y: aim.y)))
         return path
     }
 

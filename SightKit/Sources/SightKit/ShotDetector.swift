@@ -92,11 +92,18 @@ public enum ShotDetector {
         // Clean re-render for reliable Vision QR detection (used by exclusions).
         let clean = buf.makeCGImage() ?? rect
 
-        // 4. Locate the orange aim dot (origin).
-        let dot = buf.orangeCentroid()
-        let aimDetected = dot != nil
-        let aim = dot ?? (Double(buf.width) / 2, Double(buf.height) / 2)
-        if dot == nil {
+        // 4. Locate the orange aim dot (origin) as the LARGEST orange blob — not
+        // the centroid of all orange, which the orange subtitle text would bias
+        // upward (throwing off the grid origin and the elevation clicks). Merge
+        // the crosshair-split quadrants back into one disc first.
+        let dotBlobs = mergeNearby(
+            buf.orangeBlobs(minDiameterPx: 0.10 * pxPerInch, maxDiameterPx: 2.0 * pxPerInch),
+            mergeDistPx: 0.7 * pxPerInch)
+        let aimBlob = dotBlobs.max { $0.area < $1.area }
+        let aimDetected = aimBlob != nil
+        let aim: (x: Double, y: Double) = aimBlob.map { (x: $0.cx, y: $0.cy) }
+            ?? (x: Double(buf.width) / 2, y: Double(buf.height) / 2)
+        if !aimDetected {
             warnings.append("Couldn't find the orange aim dot — using the photo center.")
         }
 
