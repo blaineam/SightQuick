@@ -116,7 +116,7 @@ public enum ShotDetector {
         // 6. Connected-components over the dark mask, excluding header/footer/
         // border bands and the QR zones.
         let minDiaPx = 0.05 * pxPerInch
-        let maxDiaPx = 0.85 * pxPerInch
+        let maxDiaPx = 1.0 * pxPerInch // up to torn arrow holes
         let blobs = buf.darkBlobs(minDiameterPx: minDiaPx, maxDiameterPx: maxDiaPx, exclusions: exclusions)
 
         // 7. Merge ragged splits, convert to inch offsets from aim.

@@ -23,10 +23,13 @@ const PRIMARY_LOCALE = 'en-US';
 const DRY = process.env.DRY_RUN === '1';
 
 const PRODUCTS = [
-  { productId: 'com.blainemiller.SightQuick.credits5', name: '5 Target Credits', credits: 5, usd: '1.99' },
-  { productId: 'com.blainemiller.SightQuick.credits20', name: '20 Target Credits', credits: 20, usd: '5.99' },
-  { productId: 'com.blainemiller.SightQuick.credits50', name: '50 Target Credits', credits: 50, usd: '12.99' },
+  { productId: 'com.blainemiller.SightQuick.credits1', name: '1 Target Credit', credits: 1, usd: '1.99' },
+  { productId: 'com.blainemiller.SightQuick.credits5', name: '5 Target Credits', credits: 5, usd: '8.99' },
+  { productId: 'com.blainemiller.SightQuick.credits20', name: '20 Target Credits', credits: 20, usd: '29.99' },
 ];
+
+// Products to remove (deactivate) if they still exist from an earlier pricing.
+const OBSOLETE = ['com.blainemiller.SightQuick.credits50'];
 
 const BASE_TERRITORY = 'USA';
 
@@ -55,11 +58,22 @@ async function getAll(api, path, max = 4000) {
   return out;
 }
 
-// Set a single permanent USD price for an IAP via a manual price schedule.
-// Idempotent: skips if a schedule already exists.
+// The IAP's current USD customer price, or null if unpriced.
+async function currentPrice(api, iapId) {
+  const sched = await api.get(`/v2/inAppPurchases/${iapId}/iapPriceSchedule`).catch(() => null);
+  if (!sched?.data) return null;
+  const prices = await api.get(
+    `/v1/inAppPurchasePriceSchedules/${sched.data.id}/manualPrices?include=inAppPurchasePricePoint&limit=50&fields[inAppPurchasePricePoints]=customerPrice`
+  ).catch(() => null);
+  const point = (prices?.included || []).find((i) => i.type === 'inAppPurchasePricePoints');
+  return point?.attributes?.customerPrice ?? null;
+}
+
+// Set a permanent USD price for an IAP via a manual price schedule.
+// Idempotent: re-prices only when the current price differs from the target.
 async function ensurePrice(api, iapId, usd) {
-  const existing = await api.get(`/v2/inAppPurchases/${iapId}/iapPriceSchedule`).catch(() => null);
-  if (existing?.data) { log(`    price already scheduled`); return; }
+  const now = await currentPrice(api, iapId);
+  if (now === usd) { log(`    price already $${usd}`); return; }
 
   const points = await getAll(
     api,
@@ -188,6 +202,19 @@ async function main() {
     }
     // Set the price (idempotent).
     await ensurePrice(api, iapId, product.usd);
+  }
+
+  // Remove products from an earlier pricing scheme.
+  for (const obsolete of OBSOLETE) {
+    const ex = byProductId.get(obsolete);
+    if (!ex) continue;
+    if (DRY) { log(`  would remove ${obsolete}`); continue; }
+    try {
+      await api.del(`/v2/inAppPurchases/${ex.id}`);
+      log(`  ✓ removed ${obsolete}`);
+    } catch (e) {
+      log(`  ⚠ couldn't remove ${obsolete}: ${e.message}`);
+    }
   }
 
   log('\n✓ Done.');

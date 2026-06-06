@@ -3,11 +3,23 @@ import SightKit
 
 struct SettingsView: View {
     @Environment(ProfileStore.self) private var profiles
-    @State private var editing: RifleProfile?
+    @Environment(AppSettings.self) private var settings
+    @State private var editing: Profile?
     @State private var isNew = false
 
     var body: some View {
-        List {
+        @Bindable var settings = settings
+        return List {
+            Section {
+                Picker("Units", selection: $settings.system) {
+                    ForEach(MeasurementSystem.allCases) { Text($0.displayName).tag($0) }
+                }
+            } header: {
+                Text("Units")
+            } footer: {
+                Text("Defaults to your region. Sets on-screen measurements and the grid (¼\u{2033} or 1 cm) on new targets.")
+            }
+
             Section {
                 ForEach(profiles.profiles) { profile in
                     Button {
@@ -16,8 +28,7 @@ struct SettingsView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(profile.name).foregroundStyle(.primary)
-                                Text("\(clickLabel(profile.clickValueMOA)) MOA/click · \(Int(profile.distanceYards)) yd")
-                                    .font(.caption).foregroundStyle(.secondary)
+                                Text(summary(profile)).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             if profile.id == profiles.selectedID {
@@ -38,41 +49,47 @@ struct SettingsView: View {
                 }
                 Button {
                     isNew = true
-                    editing = RifleProfile(name: "New Rifle")
+                    editing = Profile(name: "New Profile")
                 } label: {
-                    Label("Add Rifle Profile", systemImage: "plus")
+                    Label("Add Profile", systemImage: "plus")
                 }
             } header: {
-                Text("Rifle Profiles")
+                Text("Sighting Profiles")
             } footer: {
-                Text("Click value and distance let SightQuick convert your group's offset into exact turret clicks.")
+                Text("Pick the discipline, your optic's click value, and the zero distance so SightQuick can turn a group into exact clicks (or sight movement for archery).")
             }
 
             Section("About") {
                 LabeledContent("Version", value: appVersion)
-                NavigationLink {
-                    HowItWorksView()
-                } label: {
+                NavigationLink { HowItWorksView() } label: {
                     Label("How SightQuick works", systemImage: "questionmark.circle")
                 }
             }
         }
         .navigationTitle("Settings")
         .sheet(item: $editing) { profile in
-            ProfileEditor(profile: profile, isNew: isNew) { saved in
-                profiles.upsert(saved)
-            }
+            ProfileEditor(profile: profile, isNew: isNew) { profiles.upsert($0) }
         }
     }
 
-    private func clickLabel(_ value: Double) -> String {
-        switch value {
-        case 0.125: "⅛"
-        case 0.25: "¼"
-        case 0.5: "½"
-        case 1.0: "1"
-        default: String(format: "%.3g", value)
+    private func summary(_ p: Profile) -> String {
+        switch p.discipline {
+        case .archery: "Archery · \(p.distanceText)"
+        case .rifle, .pistol:
+            "\(p.discipline.displayName) · \(clickLabel(p)) · \(p.distanceText)"
         }
+    }
+
+    private func clickLabel(_ p: Profile) -> String {
+        let v: String
+        switch (p.clickUnit, p.clickValue) {
+        case (.moa, 0.125): v = "⅛"
+        case (.moa, 0.25): v = "¼"
+        case (.moa, 0.5): v = "½"
+        case (.moa, 1.0): v = "1"
+        default: v = String(format: "%g", p.clickValue)
+        }
+        return "\(v) \(p.clickUnit.displayName)/click"
     }
 
     private var appVersion: String {
@@ -83,45 +100,68 @@ struct SettingsView: View {
 }
 
 private struct ProfileEditor: View {
-    @State var profile: RifleProfile
+    @State var profile: Profile
     let isNew: Bool
-    let onSave: (RifleProfile) -> Void
+    let onSave: (Profile) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    private let clickOptions: [Double] = [0.125, 0.25, 0.5, 1.0]
+    private func clickValues(_ unit: ClickUnit) -> [Double] {
+        unit == .moa ? [0.125, 0.25, 0.5, 1.0] : [0.05, 0.1, 0.2, 0.25]
+    }
+    private func clickValueLabel(_ unit: ClickUnit, _ v: Double) -> String {
+        if unit == .moa {
+            switch v { case 0.125: return "⅛"; case 0.25: return "¼"; case 0.5: return "½"; case 1.0: return "1"; default: return String(format: "%g", v) }
+        }
+        return String(format: "%g", v)
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Name") {
-                    TextField("Rifle name", text: $profile.name)
+                    TextField("Profile name", text: $profile.name)
                 }
-                Section("Click value (MOA)") {
-                    Picker("MOA per click", selection: $profile.clickValueMOA) {
-                        Text("⅛").tag(0.125)
-                        Text("¼").tag(0.25)
-                        Text("½").tag(0.5)
-                        Text("1").tag(1.0)
+                Section("Discipline") {
+                    Picker("Discipline", selection: $profile.discipline) {
+                        ForEach(Discipline.allCases) { Text($0.displayName).tag($0) }
                     }
                     .pickerStyle(.segmented)
                 }
+
+                if profile.discipline.usesClicks {
+                    Section("Optic adjustment") {
+                        Picker("Click unit", selection: $profile.clickUnit) {
+                            ForEach(ClickUnit.allCases) { Text($0.displayName).tag($0) }
+                        }
+                        .pickerStyle(.segmented)
+                        .onChange(of: profile.clickUnit) { _, newUnit in
+                            // Snap to a sensible default for the unit.
+                            profile.clickValue = newUnit == .moa ? 0.25 : 0.1
+                        }
+                        Picker("Per click", selection: $profile.clickValue) {
+                            ForEach(clickValues(profile.clickUnit), id: \.self) { v in
+                                Text("\(clickValueLabel(profile.clickUnit, v)) \(profile.clickUnit.displayName)").tag(v)
+                            }
+                        }
+                    }
+                }
+
                 Section("Zero distance") {
-                    Stepper("\(Int(profile.distanceYards)) yards",
-                            value: $profile.distanceYards, in: 10...500, step: 5)
+                    Stepper("\(Int(profile.distanceValue)) \(profile.distanceUnit.short)",
+                            value: $profile.distanceValue, in: 5...1000, step: 5)
+                    Picker("Distance unit", selection: $profile.distanceUnit) {
+                        ForEach(DistanceUnit.allCases) { Text($0.short).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                 }
             }
             .navigationTitle(isNew ? "New Profile" : "Edit Profile")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        onSave(profile)
-                        dismiss()
-                    }
-                    .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("Save") { onSave(profile); dismiss() }
+                        .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
         }
@@ -135,7 +175,7 @@ private struct HowItWorksView: View {
                 step("1", "Generate & print", "Each target is uniquely coded with a QR so the app knows its exact size and grid — and so each printout is good for one zeroing.")
                 step("2", "Shoot a group", "Fire three or more shots at the orange dot from a steady rest.")
                 step("3", "Scan it", "Photograph the page. SightQuick straightens it, finds your holes, and measures them against the aim point.")
-                step("4", "Dial the clicks", "Adjust your turrets the exact number of clicks shown. Fire another group and scan again — SightQuick calibrates to your scope's real-world click value for a perfect zero.")
+                step("4", "Dial it in", "Rifle/pistol: adjust your turrets the exact clicks shown, then fire another group to calibrate. Archery: move your sight toward the group and re-scan. Repeat until centered.")
             }
             .padding()
         }

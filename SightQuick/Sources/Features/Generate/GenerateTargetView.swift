@@ -6,6 +6,7 @@ struct GenerateTargetView: View {
     @Environment(SessionStore.self) private var sessions
     @Environment(ProfileStore.self) private var profiles
     @Environment(CreditLedger.self) private var ledger
+    @Environment(AppSettings.self) private var settings
 
     @State private var paperSize: PaperSize = .letter
     @State private var previewSpec = TargetSpec.mint(paperSize: .letter)
@@ -15,7 +16,7 @@ struct GenerateTargetView: View {
             VStack(spacing: 20) {
                 preview
                 paperPicker
-                riflePicker
+                profilePicker
                 costRow
                 generateButton
             }
@@ -24,7 +25,10 @@ struct GenerateTargetView: View {
         .navigationTitle("New Target")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: paperSize) { _, newValue in
-            previewSpec = TargetSpec.mint(paperSize: newValue)
+            previewSpec = TargetSpec.mint(paperSize: newValue, system: settings.system)
+        }
+        .onAppear {
+            previewSpec = TargetSpec.mint(paperSize: paperSize, system: settings.system)
         }
     }
 
@@ -48,22 +52,45 @@ struct GenerateTargetView: View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Paper size", systemImage: "doc")
                 .font(.subheadline.bold())
-            Picker("Paper size", selection: $paperSize) {
-                ForEach(PaperSize.allCases) { size in
-                    Text(size.displayName).tag(size)
+            Menu {
+                Section("Home printer") {
+                    ForEach(PaperSize.allCases.filter { !$0.isLargeFormat }) { sizeButton($0) }
+                }
+                Section("Large format (print shop / FedEx)") {
+                    ForEach(PaperSize.allCases.filter { $0.isLargeFormat }) { sizeButton($0) }
+                }
+            } label: {
+                HStack {
+                    Text(paperSize.displayName)
+                    Spacer()
+                    Text(paperSize.dimensionsText).foregroundStyle(.secondary)
+                    Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            .pickerStyle(.segmented)
-            Text(paperSize.dimensionsText)
-                .font(.caption).foregroundStyle(.secondary)
+            if paperSize.isLargeFormat {
+                Label("Take the PDF to a print shop for this size.", systemImage: "printer.dotmatrix")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sqCard()
     }
 
-    private var riflePicker: some View {
+    private func sizeButton(_ size: PaperSize) -> some View {
+        Button {
+            paperSize = size
+        } label: {
+            if size == paperSize {
+                Label("\(size.displayName) · \(size.dimensionsText)", systemImage: "checkmark")
+            } else {
+                Text("\(size.displayName) · \(size.dimensionsText)")
+            }
+        }
+    }
+
+    private var profilePicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Rifle profile", systemImage: "scope")
+            Label("Sighting profile", systemImage: "scope")
                 .font(.subheadline.bold())
             Menu {
                 ForEach(profiles.profiles) { profile in
@@ -85,14 +112,21 @@ struct GenerateTargetView: View {
                 HStack {
                     Text(profiles.selected.name)
                     Spacer()
-                    Text("\(profiles.selected.clickValueMOA, format: .number) MOA · \(Int(profiles.selected.distanceYards)) yd")
-                        .foregroundStyle(.secondary)
+                    Text(profileSummary(profiles.selected)).foregroundStyle(.secondary)
                     Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sqCard()
+    }
+
+    private func profileSummary(_ p: Profile) -> String {
+        switch p.discipline {
+        case .archery: "Archery · \(p.distanceText)"
+        case .rifle, .pistol:
+            "\(p.clickValue.formatted()) \(p.clickUnit.displayName) · \(p.distanceText)"
+        }
     }
 
     private var costRow: some View {
@@ -129,12 +163,13 @@ struct GenerateTargetView: View {
     }
 
     private func generate() {
-        let spec = TargetSpec.mint(paperSize: paperSize)
+        let spec = TargetSpec.mint(paperSize: paperSize, system: settings.system)
         guard ledger.spend(for: spec.serial) else { return }
         let profile = profiles.selected
         let session = ZeroingSession(
             serial: spec.serial,
             paperSize: paperSize,
+            system: settings.system,
             createdAt: spec.createdAt,
             profile: profile
         )

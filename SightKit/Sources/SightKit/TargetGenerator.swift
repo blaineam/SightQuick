@@ -79,6 +79,9 @@ public enum TargetGenerator {
         let margin = CGFloat(spec.marginInches)
         let pageW = spec.paperSize.sizeInches.width
         let pageH = spec.paperSize.sizeInches.height
+        // Scale cosmetic elements (header, aim dot, fiducials, QR) up on large
+        // sheets so they stay proportional. The grid stays a true ¼" / 1 cm.
+        let s = min(3.0, max(1.0, pageW / 8.5))
         let inner = CGRect(
             x: pt(margin), y: pt(margin),
             width: pt(pageW - 2 * margin), height: pt(pageH - 2 * margin)
@@ -107,11 +110,11 @@ public enum TargetGenerator {
 
         // Bold black border — the scanner's primary rectification fiducial.
         ctx.setStrokeColor(ink)
-        ctx.setLineWidth(pt(0.06))
+        ctx.setLineWidth(pt(0.06 * s))
         ctx.stroke(inner)
 
         // Four solid corner registration squares.
-        let fid = pt(0.22)
+        let fid = pt(0.22 * s)
         for corner in [
             CGPoint(x: inner.minX, y: inner.minY),
             CGPoint(x: inner.maxX - fid, y: inner.minY),
@@ -124,7 +127,7 @@ public enum TargetGenerator {
 
         // Orange aim dot (the origin).
         let aim = cg(CGFloat(spec.aimPointInches.x), CGFloat(spec.aimPointInches.y))
-        let aimR = pt(0.32)
+        let aimR = pt(0.32 * s)
         ctx.setFillColor(accent)
         ctx.fillEllipse(in: CGRect(x: aim.x - aimR, y: aim.y - aimR, width: aimR * 2, height: aimR * 2))
         // Thin crosshair through the aim dot for fine aiming.
@@ -135,26 +138,26 @@ public enum TargetGenerator {
         ctx.strokePath()
 
         // Header.
-        drawText("SightQuick", at: cg(pageW / 2, margin + 0.5), in: ctx,
-                 fontSize: pt(0.34), color: ink, align: .center, weight: .bold)
-        drawText("The Faster, Smarter Target", at: cg(pageW / 2, margin + 0.92), in: ctx,
-                 fontSize: pt(0.16), color: accent, align: .center, weight: .medium)
+        drawText("SightQuick", at: cg(pageW / 2, margin + 0.5 * s), in: ctx,
+                 fontSize: pt(0.34 * s), color: ink, align: .center, weight: .bold)
+        drawText("The Faster, Smarter Target", at: cg(pageW / 2, margin + 0.92 * s), in: ctx,
+                 fontSize: pt(0.16 * s), color: accent, align: .center, weight: .medium)
 
         // QR code (signed spec) bottom-left inside the margin.
         if let token = try? TargetSerial.encode(spec), let qr = qrImage(from: token) {
-            let qrSize = pt(1.3)
-            let qrRect = CGRect(x: inner.minX + pt(0.15), y: inner.minY + pt(0.15), width: qrSize, height: qrSize)
+            let qrSize = pt(1.3 * s)
+            let qrRect = CGRect(x: inner.minX + pt(0.15 * s), y: inner.minY + pt(0.15 * s), width: qrSize, height: qrSize)
             ctx.interpolationQuality = .none
             ctx.draw(qr, in: qrRect)
             ctx.interpolationQuality = .default
-            drawText("SN \(spec.shortSerial)", at: cg(margin + 0.15, pageH - margin - 0.18), in: ctx,
-                     fontSize: pt(0.10), color: ink, align: .left, weight: .regular)
+            drawText("SN \(spec.shortSerial)", at: cg(margin + 0.15 * s, pageH - margin - 0.18 * s), in: ctx,
+                     fontSize: pt(0.10 * s), color: ink, align: .left, weight: .regular)
         }
 
         // Footer instructions bottom-center.
         drawText("Shoot 3+ shots at the orange dot, then scan with SightQuick.",
-                 at: cg(pageW / 2, pageH - margin - 0.22), in: ctx,
-                 fontSize: pt(0.13), color: ink, align: .center, weight: .regular)
+                 at: cg(pageW / 2, pageH - margin - 0.22 * s), in: ctx,
+                 fontSize: pt(0.13 * s), color: ink, align: .center, weight: .regular)
     }
 
     // MARK: - Text

@@ -8,6 +8,7 @@ final class AppEnvironment {
     let store: CreditStore
     let sessions: SessionStore
     let profiles: ProfileStore
+    let settings = AppSettings()
     let router = Router()
 
     init() {
@@ -37,6 +38,7 @@ struct SightQuickApp: App {
                 .environment(env.store)
                 .environment(env.sessions)
                 .environment(env.profiles)
+                .environment(env.settings)
                 .environment(env.router)
                 .tint(.sqOrange)
         }

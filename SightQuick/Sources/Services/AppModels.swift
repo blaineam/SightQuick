@@ -1,14 +1,15 @@
 import Foundation
 import SightKit
 
-/// A persisted zeroing session: one physical target sheet, its rifle profile,
-/// and the shot groups fired against it.
+/// A persisted zeroing session: one physical target sheet, its sighting profile,
+/// the shot groups fired against it, and the measurement system it was made in.
 struct ZeroingSession: Identifiable, Codable, Hashable {
     var id: UUID
     var serial: String
     var paperSize: PaperSize
+    var system: MeasurementSystem
     var createdAt: Date
-    var profile: RifleProfile
+    var profile: Profile
     var groups: [ShotGroup]
     var title: String
 
@@ -16,54 +17,55 @@ struct ZeroingSession: Identifiable, Codable, Hashable {
         id: UUID = UUID(),
         serial: String,
         paperSize: PaperSize,
+        system: MeasurementSystem = .imperial,
         createdAt: Date = Date(),
-        profile: RifleProfile,
+        profile: Profile,
         groups: [ShotGroup] = [],
         title: String? = nil
     ) {
         self.id = id
         self.serial = serial
         self.paperSize = paperSize
+        self.system = system
         self.createdAt = createdAt
         self.profile = profile
         self.groups = groups
-        self.title = title ?? "\(profile.name) · \(Int(profile.distanceYards)) yd"
+        self.title = title ?? "\(profile.name) · \(profile.distanceText)"
     }
 
     var shortSerial: String { String(serial.prefix(8)).uppercased() }
 
-    /// The correction to dial given the groups fired so far.
+    /// The correction to make given the groups fired so far.
     var currentAdjustment: Adjustment? {
         guard let first = groups.first else { return nil }
         if groups.count >= 2 {
             return ScopeSolver.calibratedAdjustment(
-                firstGroup: first, secondGroup: groups[1], profile: profile)
+                firstGroup: first, secondGroup: groups[1], profile: profile, system: system)
         }
-        return ScopeSolver.initialAdjustment(group: first, profile: profile)
+        return ScopeSolver.adjustment(group: first, profile: profile, system: system)
     }
 
-    var isCalibrated: Bool { groups.count >= 2 }
+    /// Two-group calibration only applies to optic clicks (not archery).
+    var isCalibrated: Bool { groups.count >= 2 && profile.discipline.usesClicks }
     var isZeroed: Bool { currentAdjustment?.isZeroed ?? false }
 
-    /// Deterministically reconstructs the printable spec from stored fields, so
-    /// reprinting a session yields the identical serialized target.
+    /// Deterministically reconstructs the printable spec from stored fields.
     var targetSpec: TargetSpec {
-        TargetSpec(serial: serial, paperSize: paperSize, createdAt: createdAt)
+        TargetSpec(serial: serial, paperSize: paperSize, system: system, createdAt: createdAt)
     }
 }
 
 // MARK: - Demo data (screenshots / previews — deterministic, no PII)
 
 enum DemoData {
-    static let profile = RifleProfile(name: "Tikka T3x .308", clickValueMOA: 0.25, distanceYards: 100)
-
     static func sessions() -> [ZeroingSession] {
         [
             ZeroingSession(
                 serial: "DEMO-0001-AAAA",
                 paperSize: .letter,
                 createdAt: Date(timeIntervalSince1970: 1_717_000_000),
-                profile: profile,
+                profile: Profile(name: "Tikka T3x .308", discipline: .rifle,
+                                 clickUnit: .moa, clickValue: 0.25, distanceValue: 100, distanceUnit: .yards),
                 groups: [
                     ShotGroup(shots: [
                         Shot(offsetInches: Vec2(1.0, 0.75)),
@@ -76,21 +78,32 @@ enum DemoData {
             ZeroingSession(
                 serial: "DEMO-0002-BBBB",
                 paperSize: .letter,
-                createdAt: Date(timeIntervalSince1970: 1_716_000_000),
-                profile: RifleProfile(name: "AR-15 5.56", clickValueMOA: 0.5, distanceYards: 50),
+                createdAt: Date(timeIntervalSince1970: 1_716_500_000),
+                profile: Profile(name: "Glock MOS red-dot", discipline: .pistol,
+                                 clickUnit: .moa, clickValue: 1.0, distanceValue: 15, distanceUnit: .yards),
                 groups: [
                     ShotGroup(shots: [
-                        Shot(offsetInches: Vec2(0.1, -0.05)),
-                        Shot(offsetInches: Vec2(-0.08, 0.06)),
+                        Shot(offsetInches: Vec2(0.05, -0.03)),
+                        Shot(offsetInches: Vec2(-0.04, 0.05)),
                         Shot(offsetInches: Vec2(0.02, 0.0)),
-                    ]),
-                    ShotGroup(shots: [
-                        Shot(offsetInches: Vec2(0.03, 0.02)),
-                        Shot(offsetInches: Vec2(-0.02, -0.01)),
-                        Shot(offsetInches: Vec2(0.0, 0.03)),
-                    ]),
+                    ])
                 ],
-                title: "AR-15 5.56 · 50 yd"
+                title: "Glock MOS red-dot · 15 yd"
+            ),
+            ZeroingSession(
+                serial: "DEMO-0003-CCCC",
+                paperSize: .letter,
+                createdAt: Date(timeIntervalSince1970: 1_716_000_000),
+                profile: Profile(name: "Hoyt compound", discipline: .archery,
+                                 distanceValue: 20, distanceUnit: .yards),
+                groups: [
+                    ShotGroup(shots: [
+                        Shot(offsetInches: Vec2(-1.6, -2.1)),
+                        Shot(offsetInches: Vec2(-1.4, -1.9)),
+                        Shot(offsetInches: Vec2(-1.7, -2.0)),
+                    ])
+                ],
+                title: "Hoyt compound · 20 yd"
             ),
         ]
     }

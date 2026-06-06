@@ -72,6 +72,17 @@ struct ReviewView: View {
                 ForEach(shots) { shot in
                     marker(for: shot, fit: fit)
                 }
+                if shots.isEmpty {
+                    VStack(spacing: 6) {
+                        Image(systemName: "hand.tap.fill").font(.title)
+                        Text("Tap each hole to mark it").font(.subheadline.bold())
+                    }
+                    .foregroundStyle(.white.opacity(0.85))
+                    .padding(14)
+                    .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 14))
+                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                    .allowsHitTesting(false)
+                }
             }
             .contentShape(Rectangle())
             .gesture(
@@ -112,6 +123,18 @@ struct ReviewView: View {
     private var footer: some View {
         VStack(spacing: 10) {
             Button {
+                addShotAtCenter()
+            } label: {
+                Label("Add shot", systemImage: "plus.circle.fill")
+                    .font(.subheadline.bold())
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 11)
+                    .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(.sqOrange)
+            }
+            .buttonStyle(.plain)
+
+            Button {
                 confirm()
             } label: {
                 Text("Confirm \(shots.count) Shot\(shots.count == 1 ? "" : "s")")
@@ -134,6 +157,13 @@ struct ReviewView: View {
         guard let pixel = fit.pixel(viewPoint) else { return }
         let offset = result.offset(for: pixel)
         let shot = Shot(offsetInches: offset, confidence: 1)
+        shots.append(shot)
+        selectedID = shot.id
+    }
+
+    /// Adds a shot at the aim point for the user to drag onto a hole.
+    private func addShotAtCenter() {
+        let shot = Shot(offsetInches: .zero, confidence: 1)
         shots.append(shot)
         selectedID = shot.id
     }

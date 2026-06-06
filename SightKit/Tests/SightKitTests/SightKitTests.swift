@@ -26,10 +26,10 @@ struct ScopeMathTests {
 
     @Test("Initial adjustment: G1 (16,14) → Left 16, Down 14")
     func initialAdjustment() {
-        let adj = Adjustment(clicks: Vec2(16, 14))
-        #expect(adj.horizontalLabel == "Left")
+        let adj = Adjustment(kind: .clicks, clicks: Vec2(16, 14), impact: .zero, system: .imperial)
+        #expect(adj.windageLabel == "Left")
         #expect(adj.horizontalClicks == 16)
-        #expect(adj.verticalLabel == "Down")
+        #expect(adj.elevationLabel == "Down")
         #expect(adj.verticalClicks == 14)
     }
 
@@ -39,20 +39,71 @@ struct ScopeMathTests {
         // PDF result ≈ (-3.81, 3.82)
         #expect(abs(final.x - (-3.81)) < 0.05)
         #expect(abs(final.y - 3.82) < 0.05)
-        let adj = Adjustment(clicks: final)
-        #expect(adj.horizontalLabel == "Right")
+        let adj = Adjustment(kind: .clicks, clicks: final, impact: .zero, system: .imperial)
+        #expect(adj.windageLabel == "Right")
         #expect(adj.horizontalClicks == 4)
-        #expect(adj.verticalLabel == "Down")
+        #expect(adj.elevationLabel == "Down")
         #expect(adj.verticalClicks == 4)
     }
+}
 
-    @Test("Inches→clicks conversion honors the rifle profile")
-    func conversion() {
-        let profile = RifleProfile(name: "T", clickValueMOA: 0.25, distanceYards: 100)
-        // One click ≈ 0.2618"; a 1.309" offset ≈ 5 clicks.
-        let group = ShotGroup(shots: [Shot(offsetInches: Vec2(1.309, 0))])
-        let clicks = group.centroidClicks(profile: profile)
-        #expect(abs(clicks.x - 5) < 0.05)
+// MARK: - Units, disciplines, optics
+
+@Suite("Units & disciplines")
+struct UnitsTests {
+
+    @Test("¼-MOA at 100 yd ≈ 0.262 in/click")
+    func moa() {
+        let p = Profile(name: "T", discipline: .rifle, clickUnit: .moa, clickValue: 0.25,
+                        distanceValue: 100, distanceUnit: .yards)
+        #expect(abs(p.inchesPerClick - 0.2618) < 0.001)
+        // A 1.309" offset ≈ 5 clicks.
+        let g = ShotGroup(shots: [Shot(offsetInches: Vec2(1.309, 0))])
+        #expect(abs(g.centroidClicks(profile: p).x - 5) < 0.05)
+    }
+
+    @Test("0.1-MIL at 100 yd ≈ 0.36 in/click")
+    func mil() {
+        let p = Profile(name: "T", discipline: .rifle, clickUnit: .mil, clickValue: 0.1,
+                        distanceValue: 100, distanceUnit: .yards)
+        #expect(abs(p.inchesPerClick - 0.36) < 0.005)
+    }
+
+    @Test("0.1-MIL at 100 m ≈ 1 cm/click")
+    func milMetric() {
+        let p = Profile(name: "T", discipline: .rifle, clickUnit: .mil, clickValue: 0.1,
+                        distanceValue: 100, distanceUnit: .meters)
+        #expect(abs(p.inchesPerClick * 2.54 - 1.0) < 0.02) // ≈ 1 cm
+    }
+
+    @Test("Pistol red-dot at 10 yd scales down")
+    func closeRange() {
+        let p = Profile(name: "RDS", discipline: .pistol, clickUnit: .moa, clickValue: 1.0,
+                        distanceValue: 10, distanceUnit: .yards)
+        // 1 MOA @ 10 yd ≈ 0.105"
+        #expect(abs(p.inchesPerClick - 0.1047) < 0.002)
+    }
+
+    @Test("Archery returns a sight-move toward the impact")
+    func archery() {
+        let p = Profile(name: "Bow", discipline: .archery, distanceValue: 20, distanceUnit: .yards)
+        // Group hit right and low → move sight right and down ("chase the arrow").
+        let g = ShotGroup(shots: [Shot(offsetInches: Vec2(2.0, -1.5))])
+        let adj = ScopeSolver.adjustment(group: g, profile: p, system: .imperial)
+        #expect(adj.kind == .sightMove)
+        #expect(adj.moveHorizontalLabel == "Right")
+        #expect(adj.moveVerticalLabel == "Down")
+        #expect(adj.horizontalMoveText == "2.00 in")
+    }
+
+    @Test("Rifle click adjustment is the reverse of the impact")
+    func rifleReverse() {
+        let p = Profile.default // ¼ MOA @ 100 yd
+        let g = ShotGroup(shots: [Shot(offsetInches: Vec2(2.618, 1.309))]) // right & high
+        let adj = ScopeSolver.adjustment(group: g, profile: p, system: .imperial)
+        #expect(adj.kind == .clicks)
+        #expect(adj.windageLabel == "Left")   // impact right → dial left
+        #expect(adj.elevationLabel == "Down") // impact high → dial down
     }
 }
 

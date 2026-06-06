@@ -1,17 +1,18 @@
 import SwiftUI
 import SightKit
 
-/// The headline result: how many clicks to dial, in each axis.
+/// The headline result: clicks to dial (rifle/pistol) or how far to move the
+/// sight (archery).
 struct AdjustmentCard: View {
     let session: ZeroingSession
 
     var body: some View {
         VStack(spacing: 16) {
             if let adj = session.currentAdjustment {
-                if adj.isZeroed {
-                    zeroed
-                } else {
-                    dials(adj)
+                switch adj.kind {
+                case .zeroed: zeroed
+                case .clicks: dials(adj)
+                case .sightMove: moves(adj)
                 }
                 Text(statusText(adj))
                     .font(.footnote)
@@ -31,42 +32,54 @@ struct AdjustmentCard: View {
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.sqOrange.opacity(0.25)))
     }
 
+    // Rifle / pistol — turret clicks.
     private func dials(_ adj: Adjustment) -> some View {
         HStack(spacing: 12) {
-            dial(title: "Windage",
-                 clicks: adj.horizontalClicks,
-                 label: adj.horizontalLabel,
-                 icon: adj.clicks.x > 0 ? "arrow.left" : "arrow.right")
+            dial(title: "Windage", big: "\(adj.horizontalClicks)",
+                 caption: adj.horizontalClicks == 0 ? "On target" : "\(adj.windageLabel) · clicks",
+                 icon: adj.clicks.x > 0 ? "arrow.left" : "arrow.right", showIcon: adj.horizontalClicks > 0)
             Divider().frame(height: 70)
-            dial(title: "Elevation",
-                 clicks: adj.verticalClicks,
-                 label: adj.verticalLabel,
-                 icon: adj.clicks.y > 0 ? "arrow.down" : "arrow.up")
+            dial(title: "Elevation", big: "\(adj.verticalClicks)",
+                 caption: adj.verticalClicks == 0 ? "On target" : "\(adj.elevationLabel) · clicks",
+                 icon: adj.clicks.y > 0 ? "arrow.down" : "arrow.up", showIcon: adj.verticalClicks > 0)
         }
     }
 
-    private func dial(title: String, clicks: Int, label: String, icon: String) -> some View {
-        VStack(spacing: 4) {
-            Text(title.uppercased())
-                .font(.caption2.bold()).foregroundStyle(.secondary)
-            HStack(spacing: 6) {
-                if clicks > 0 {
-                    Image(systemName: icon).font(.title2.bold()).foregroundStyle(.sqOrange)
-                }
-                Text("\(clicks)").font(.system(size: 44, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+    // Archery — move the sight toward the group ("chase the arrow").
+    private func moves(_ adj: Adjustment) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 12) {
+                dial(title: "Windage", big: adj.horizontalMoveText,
+                     caption: "move \(adj.moveHorizontalLabel)",
+                     icon: adj.impact.x >= 0 ? "arrow.right" : "arrow.left",
+                     showIcon: abs(adj.impact.x) >= 0.05, bigSize: 30)
+                Divider().frame(height: 70)
+                dial(title: "Elevation", big: adj.verticalMoveText,
+                     caption: "move \(adj.moveVerticalLabel)",
+                     icon: adj.impact.y >= 0 ? "arrow.up" : "arrow.down",
+                     showIcon: abs(adj.impact.y) >= 0.05, bigSize: 30)
             }
-            Text(clicks == 0 ? "On target" : "\(label) · clicks")
-                .font(.caption).foregroundStyle(.secondary)
+            Label("Chase the arrow — move the sight toward the group", systemImage: "scope")
+                .font(.caption2).foregroundStyle(.sqOrange)
+        }
+    }
+
+    private func dial(title: String, big: String, caption: String, icon: String, showIcon: Bool, bigSize: CGFloat = 44) -> some View {
+        VStack(spacing: 4) {
+            Text(title.uppercased()).font(.caption2.bold()).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                if showIcon { Image(systemName: icon).font(.title2.bold()).foregroundStyle(.sqOrange) }
+                Text(big).font(.system(size: bigSize, weight: .bold, design: .rounded)).monospacedDigit()
+            }
+            Text(caption).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
     }
 
     private var zeroed: some View {
         VStack(spacing: 8) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 44)).foregroundStyle(.green)
-            Text("Dialed In").font(.title2.bold())
+            Image(systemName: "checkmark.seal.fill").font(.system(size: 44)).foregroundStyle(.green)
+            Text(session.profile.discipline == .archery ? "Sighted In" : "Dialed In").font(.title2.bold())
         }
     }
 
@@ -74,19 +87,23 @@ struct AdjustmentCard: View {
         VStack(spacing: 8) {
             Image(systemName: "scope").font(.system(size: 40)).foregroundStyle(.sqOrange)
             Text("Ready to zero").font(.title3.bold())
-            Text("Print the target below, fire a 3-shot group, then scan it.")
-                .font(.footnote).foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            Text("Print the target below, fire a group, then scan it.")
+                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }
 
     private func statusText(_ adj: Adjustment) -> String {
-        if adj.isZeroed {
-            return "Your last group centered on the aim point. You're zeroed."
+        switch adj.kind {
+        case .zeroed:
+            return session.profile.discipline == .archery
+                ? "Your last group is centered. Your sight is dialed in."
+                : "Your last group centered on the aim point. You're zeroed."
+        case .sightMove:
+            return "Move your sight toward the group, then shoot another group and scan again to converge."
+        case .clicks:
+            return session.isCalibrated
+                ? "Calibrated correction from two groups. Dial this and confirm with one more group."
+                : "Initial correction. Dial these clicks, fire another group, and scan again to fine-tune."
         }
-        if session.isCalibrated {
-            return "Calibrated correction from two groups. Dial this and confirm with one more group."
-        }
-        return "Initial correction. Dial these clicks, fire another group, and scan again to fine-tune."
     }
 }

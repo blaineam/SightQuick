@@ -123,7 +123,7 @@ struct SessionDetailView: View {
                     }.frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(group.shots.count) shots").font(.subheadline.bold())
-                        Text("Center \(c.x, format: .number.precision(.fractionLength(2)))\", \(c.y, format: .number.precision(.fractionLength(2)))\" · spread \(group.extremeSpreadInches, format: .number.precision(.fractionLength(2)))\"")
+                        Text("Center \(session.system.length(c.x)), \(session.system.length(c.y)) · spread \(session.system.length(group.extremeSpreadInches))")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()

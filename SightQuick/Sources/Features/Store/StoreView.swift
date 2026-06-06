@@ -120,8 +120,8 @@ private struct DemoPack: Identifiable {
     let price: String
 
     static let all: [DemoPack] = [
-        DemoPack(credits: 5, name: "5 Target Credits", price: "$1.99"),
-        DemoPack(credits: 20, name: "20 Target Credits", price: "$5.99"),
-        DemoPack(credits: 50, name: "50 Target Credits", price: "$12.99"),
+        DemoPack(credits: 1, name: "1 Target Credit", price: "$1.99"),
+        DemoPack(credits: 5, name: "5 Target Credits", price: "$8.99"),
+        DemoPack(credits: 20, name: "20 Target Credits", price: "$29.99"),
     ]
 }

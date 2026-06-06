@@ -10,22 +10,23 @@ SightQuick
 Zero your scope in minutes
 
 ## description
-SightQuick is the faster, smarter way to zero your rifle scope. Print a target, fire a group, snap a photo — SightQuick reads your shots and tells you exactly how many clicks to dial.
+SightQuick is the faster, smarter way to zero your rifle, pistol, or bow. Print a target, fire a group, snap a photo — SightQuick reads your shots and tells you exactly how to adjust.
 
 No more guesswork, no more "Kentucky windage," no more burning a box of ammo to chase your zero. The math happens on your phone, in seconds.
 
 HOW IT WORKS
-1. Generate & print a target. Pick your paper size and print a uniquely-coded ¼-inch grid target on your own printer — no special paper required.
+1. Generate & print a target. Pick your paper size — Letter, A4, Tabloid, or large ANSI/ARCH sheets for a print shop — and print a uniquely-coded grid target on your own printer.
 2. Shoot a group. Fire three or more shots at the orange aim dot from a steady rest.
-3. Scan it. Photograph the target — even at an angle. SightQuick straightens the image, finds every bullet hole, and measures the group against your point of aim.
-4. Dial the clicks. SightQuick tells you precisely how far to turn your windage and elevation turrets. Fire another group and scan again, and it calibrates to your scope's real-world click value for a dead-on zero.
+3. Scan it. Photograph the target — even at an angle. SightQuick straightens the image, finds every hole, and measures the group against your point of aim.
+4. Dial it in. Rifle and pistol: get exact windage/elevation clicks, then fire another group so SightQuick calibrates to your optic's real-world click value. Archery: it tells you which way and how far to move your sight.
 
 WHY SHOOTERS LOVE IT
-• Works with any scope — set your click value (⅛, ¼, ½, or 1 MOA) and zero distance.
+• Rifle, pistol red dots, and archery — MOA or MIL optics at any distance, in yards or meters.
+• Imperial or metric, defaulting to your region; ¼-inch or 1 cm printable grids.
 • Reads your shots automatically with on-device computer vision — then lets you confirm or fine-tune every hole with a tap.
-• Smart two-group calibration accounts for the real-world differences between your scope's marked clicks and how it actually tracks.
+• Smart two-group calibration accounts for how your optic actually tracks vs. its marked clicks.
 • Everything runs on your device. Your photos never leave your phone.
-• Save a profile for every rifle and keep a history of every zeroing session.
+• Save a profile for every setup and keep a history of every session.
 
 FAIR, SIMPLE PRICING
 Your first target is free. After that, buy print credits — each credit creates one uniquely-coded target, good for a complete zeroing session you can re-photograph as you dial in. Nothing to ship, nothing to throw away.
@@ -33,7 +34,7 @@ Your first target is free. After that, buy print credits — each credit creates
 Get to your zero faster. Download SightQuick and make your next range trip count.
 
 ## keywords
-scope,zero,rifle,sight in,MOA,turret,windage,elevation,shooting,target,bore,range,gun
+scope,zero,rifle,pistol,red dot,archery,sight in,MOA,MIL,turret,windage,target,bow,metric
 
 ## promotional_text
 Print a target, shoot a group, snap a photo — SightQuick reads your shots and tells you exactly how many clicks to dial. Your first target is free.

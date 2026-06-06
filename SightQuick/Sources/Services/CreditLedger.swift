@@ -2,28 +2,40 @@ import Foundation
 import Observation
 
 /// Tracks the user's print-credit balance and which target serials have been
-/// "opened" (consumed) as sessions. One credit = one new serialized target =
-/// one zeroing session. The first target is free.
+/// opened. One credit = one new serialized target = one zeroing session. The
+/// first target is free.
+///
+/// Stored in the **Keychain** so deleting and reinstalling the app doesn't reset
+/// the balance or re-grant the free target. (Scanning is always free — the
+/// credit pays for generating a target, not for scanning one.)
 @MainActor
 @Observable
 final class CreditLedger {
-    private let defaults: UserDefaults
-    private let balanceKey = "sq.credits.balance"
-    private let freeGrantedKey = "sq.credits.freeGranted"
-    private let openedKey = "sq.credits.openedSerials"
+    private let kBalance = "sq.credits.balance"
+    private let kFree = "sq.credits.freeGranted"
+    private let kOpened = "sq.credits.openedSerials"
 
     var balance: Int
     private(set) var openedSerials: Set<String>
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        // Grant one free credit on first launch.
-        if !defaults.bool(forKey: freeGrantedKey) {
-            defaults.set(true, forKey: freeGrantedKey)
-            defaults.set(1, forKey: balanceKey)
+    init() {
+        // First run on the Keychain-backed ledger: migrate any prior
+        // UserDefaults state, else grant the one free target.
+        if !Keychain.bool(kFree) {
+            let defaults = UserDefaults.standard
+            if defaults.bool(forKey: kFree) {
+                Keychain.setInt(defaults.integer(forKey: kBalance), kBalance)
+                if let arr = defaults.stringArray(forKey: kOpened) {
+                    Keychain.setString(arr.joined(separator: ","), kOpened)
+                }
+            } else {
+                Keychain.setInt(1, kBalance) // first target free
+            }
+            Keychain.setBool(true, kFree)
         }
-        balance = defaults.integer(forKey: balanceKey)
-        openedSerials = Set(defaults.stringArray(forKey: openedKey) ?? [])
+        balance = Keychain.int(kBalance) ?? 0
+        openedSerials = Set((Keychain.string(kOpened) ?? "")
+            .split(separator: ",").map(String.init))
     }
 
     var canGenerate: Bool { balance > 0 }
@@ -46,8 +58,8 @@ final class CreditLedger {
     func hasOpened(_ serial: String) -> Bool { openedSerials.contains(serial) }
 
     private func persist() {
-        defaults.set(balance, forKey: balanceKey)
-        defaults.set(Array(openedSerials), forKey: openedKey)
+        Keychain.setInt(balance, kBalance)
+        Keychain.setString(openedSerials.joined(separator: ","), kOpened)
     }
 
     /// Demo/screenshot seam — sets the balance without touching free-grant state.

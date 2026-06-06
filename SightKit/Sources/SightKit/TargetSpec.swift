@@ -11,7 +11,9 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     /// Unique per generated target — the consumable "credit" token.
     public var serial: String
     public var paperSize: PaperSize
-    /// Grid spacing in inches (¼" by default).
+    /// Imperial (¼" grid) or metric (1 cm grid).
+    public var system: MeasurementSystem
+    /// Grid spacing in inches.
     public var gridSpacingInches: Double
     /// Printable margin in inches.
     public var marginInches: Double
@@ -24,7 +26,8 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         version: Int = TargetSpec.currentVersion,
         serial: String,
         paperSize: PaperSize,
-        gridSpacingInches: Double = 0.25,
+        system: MeasurementSystem = .imperial,
+        gridSpacingInches: Double? = nil,
         marginInches: Double = 0.5,
         aimPointInches: CGPoint? = nil,
         createdAt: Date = Date()
@@ -32,7 +35,8 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         self.version = version
         self.serial = serial
         self.paperSize = paperSize
-        self.gridSpacingInches = gridSpacingInches
+        self.system = system
+        self.gridSpacingInches = gridSpacingInches ?? system.gridSpacingInches
         self.marginInches = marginInches
         let size = paperSize.sizeInches
         // Default aim point: horizontally centered, vertically a touch above
@@ -42,8 +46,8 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     }
 
     /// Mints a brand-new, uniquely-serialized target for a paper size.
-    public static func mint(paperSize: PaperSize) -> TargetSpec {
-        TargetSpec(serial: TargetSerial.mintSerial(), paperSize: paperSize)
+    public static func mint(paperSize: PaperSize, system: MeasurementSystem = .imperial) -> TargetSpec {
+        TargetSpec(serial: TargetSerial.mintSerial(), paperSize: paperSize, system: system)
     }
 
     /// A short, human-friendly serial for display (first block of the UUID).

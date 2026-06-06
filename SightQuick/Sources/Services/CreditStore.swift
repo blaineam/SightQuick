@@ -8,9 +8,9 @@ import Observation
 final class CreditStore {
     /// Product identifier → number of credits granted.
     static let creditAmounts: [String: Int] = [
+        "com.blainemiller.SightQuick.credits1": 1,
         "com.blainemiller.SightQuick.credits5": 5,
         "com.blainemiller.SightQuick.credits20": 20,
-        "com.blainemiller.SightQuick.credits50": 50,
     ]
 
     var available: [Product] = []

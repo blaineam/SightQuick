@@ -1,10 +1,8 @@
 import Foundation
 import CoreGraphics
 
-/// A simple 2D vector used throughout the scope math. In *impact space* the
-/// convention is: `x` positive = point-of-impact to the **right** of aim,
-/// `y` positive = point-of-impact **above** aim. Values are either inches
-/// (geometry) or clicks (after conversion through ``RifleProfile``).
+/// A simple 2D vector. In *impact space* the convention is: `x` positive =
+/// point-of-impact to the **right** of aim, `y` positive = **above** aim.
 public struct Vec2: Equatable, Sendable, Codable, Hashable {
     public var x: Double
     public var y: Double
@@ -24,11 +22,87 @@ public struct Vec2: Equatable, Sendable, Codable, Hashable {
     public var magnitude: Double { hypot(x, y) }
 }
 
-/// Printable paper sizes the generator supports. Dimensions are portrait.
+// MARK: - Units
+
+/// Display unit system. Drives the printed grid and on-screen measurements.
+public enum MeasurementSystem: String, CaseIterable, Sendable, Codable, Identifiable {
+    case imperial
+    case metric
+
+    public var id: String { rawValue }
+    public var displayName: String { self == .imperial ? "Imperial (in / yd)" : "Metric (cm / m)" }
+
+    /// The printed grid spacing in inches: ¼" imperial, 1 cm metric.
+    public var gridSpacingInches: Double { self == .imperial ? 0.25 : 1.0 / 2.54 }
+
+    /// Formats a length given in inches for this system.
+    public func length(_ inches: Double, fractionDigits: Int? = nil) -> String {
+        switch self {
+        case .imperial:
+            return String(format: "%.\(fractionDigits ?? 2)f in", inches)
+        case .metric:
+            return String(format: "%.\(fractionDigits ?? 1)f cm", inches * 2.54)
+        }
+    }
+
+    /// Best default for the current device locale.
+    public static var deviceDefault: MeasurementSystem {
+        if #available(iOS 16, macOS 13, *) {
+            return Locale.current.measurementSystem == .metric ? .metric : .imperial
+        }
+        return (Locale.current.usesMetricSystem) ? .metric : .imperial
+    }
+}
+
+public enum DistanceUnit: String, CaseIterable, Sendable, Codable, Identifiable {
+    case yards
+    case meters
+    public var id: String { rawValue }
+    public var short: String { self == .yards ? "yd" : "m" }
+    public var inchesPerUnit: Double { self == .yards ? 36.0 : 39.3700787 }
+}
+
+/// What you're sighting in. Rifle/pistol use optic clicks; archery moves a sight.
+public enum Discipline: String, CaseIterable, Sendable, Codable, Identifiable {
+    case rifle
+    case pistol
+    case archery
+    public var id: String { rawValue }
+    public var displayName: String {
+        switch self {
+        case .rifle: "Rifle"
+        case .pistol: "Pistol / Red Dot"
+        case .archery: "Archery"
+        }
+    }
+    public var usesClicks: Bool { self != .archery }
+}
+
+/// Optic adjustment unit.
+public enum ClickUnit: String, CaseIterable, Sendable, Codable, Identifiable {
+    case moa
+    case mil
+    public var id: String { rawValue }
+    public var displayName: String { self == .moa ? "MOA" : "MIL" }
+    /// Radians subtended by one of these units.
+    public var radiansPerUnit: Double {
+        switch self {
+        case .moa: (1.0 / 60.0) * (.pi / 180.0) // 1 MOA
+        case .mil: 0.001                          // 1 milliradian
+        }
+    }
+}
+
+// MARK: - Paper
+
 public enum PaperSize: String, CaseIterable, Sendable, Codable, Identifiable {
     case letter
     case a4
     case tabloid
+    case ansiC
+    case archD
+    case a3
+    case a2
 
     public var id: String { rawValue }
 
@@ -37,6 +111,10 @@ public enum PaperSize: String, CaseIterable, Sendable, Codable, Identifiable {
         case .letter: "US Letter"
         case .a4: "A4"
         case .tabloid: "Tabloid"
+        case .ansiC: "ANSI C"
+        case .archD: "ARCH D"
+        case .a3: "A3"
+        case .a2: "A2"
         }
     }
 
@@ -45,6 +123,18 @@ public enum PaperSize: String, CaseIterable, Sendable, Codable, Identifiable {
         case .letter: "8.5 × 11 in"
         case .a4: "210 × 297 mm"
         case .tabloid: "11 × 17 in"
+        case .ansiC: "17 × 22 in"
+        case .archD: "24 × 36 in"
+        case .a3: "297 × 420 mm"
+        case .a2: "420 × 594 mm"
+        }
+    }
+
+    /// True for sizes that need a large-format / print-shop printer.
+    public var isLargeFormat: Bool {
+        switch self {
+        case .letter, .a4, .tabloid: false
+        case .ansiC, .archD, .a3, .a2: true
         }
     }
 
@@ -52,8 +142,12 @@ public enum PaperSize: String, CaseIterable, Sendable, Codable, Identifiable {
     public var sizeInches: CGSize {
         switch self {
         case .letter: CGSize(width: 8.5, height: 11)
-        case .a4: CGSize(width: 8.2677, height: 11.6929) // 210 × 297 mm
+        case .a4: CGSize(width: 8.2677, height: 11.6929)   // 210 × 297 mm
         case .tabloid: CGSize(width: 11, height: 17)
+        case .ansiC: CGSize(width: 17, height: 22)
+        case .archD: CGSize(width: 24, height: 36)
+        case .a3: CGSize(width: 11.6929, height: 16.5354)  // 297 × 420 mm
+        case .a2: CGSize(width: 16.5354, height: 23.3858)  // 420 × 594 mm
         }
     }
 
@@ -63,37 +157,60 @@ public enum PaperSize: String, CaseIterable, Sendable, Codable, Identifiable {
     }
 }
 
-/// A rifle/scope configuration that maps physical impact offsets to clicks.
-public struct RifleProfile: Identifiable, Sendable, Codable, Hashable {
+// MARK: - Profile
+
+/// A sighting setup: the discipline, its optic's click value (rifle/pistol),
+/// and the zero distance. Maps physical impact offsets to clicks.
+public struct Profile: Identifiable, Sendable, Codable, Hashable {
     public var id: UUID
     public var name: String
-    /// Click value in MOA (e.g. 0.25 for a ¼-MOA scope).
-    public var clickValueMOA: Double
-    /// Distance to target in yards.
-    public var distanceYards: Double
+    public var discipline: Discipline
+    public var clickUnit: ClickUnit
+    /// Value per click in `clickUnit` (e.g. 0.25 MOA, 0.1 MIL). Unused for archery.
+    public var clickValue: Double
+    public var distanceValue: Double
+    public var distanceUnit: DistanceUnit
 
-    public init(id: UUID = UUID(), name: String, clickValueMOA: Double = 0.25, distanceYards: Double = 100) {
+    public init(
+        id: UUID = UUID(),
+        name: String,
+        discipline: Discipline = .rifle,
+        clickUnit: ClickUnit = .moa,
+        clickValue: Double = 0.25,
+        distanceValue: Double = 100,
+        distanceUnit: DistanceUnit = .yards
+    ) {
         self.id = id
         self.name = name
-        self.clickValueMOA = clickValueMOA
-        self.distanceYards = distanceYards
+        self.discipline = discipline
+        self.clickUnit = clickUnit
+        self.clickValue = clickValue
+        self.distanceValue = distanceValue
+        self.distanceUnit = distanceUnit
     }
+
+    public var distanceInches: Double { distanceValue * distanceUnit.inchesPerUnit }
+
+    /// Angle subtended by one click.
+    public var radiansPerClick: Double { clickValue * clickUnit.radiansPerUnit }
 
     /// Inches the point of impact shifts per click at this distance.
-    /// 1 MOA ≈ 1.0472 in at 100 yd.
-    public var inchesPerClick: Double {
-        clickValueMOA * 1.0471975512 * (distanceYards / 100.0)
-    }
+    /// `radiansPerClick · distanceInches` — unifies MOA, MIL, yards and meters,
+    /// and scales naturally to close range.
+    public var inchesPerClick: Double { radiansPerClick * distanceInches }
 
-    public static let `default` = RifleProfile(name: "My Rifle")
+    public var distanceText: String { "\(Int(distanceValue)) \(distanceUnit.short)" }
+
+    public static let `default` = Profile(name: "My Rifle")
 }
 
-/// A single detected (or user-placed) bullet hole, as an offset from the aim
-/// point in inches.
+// MARK: - Shots
+
+/// A detected (or user-placed) bullet/arrow hole, as an offset from the aim
+/// point in inches (x right+, y up+).
 public struct Shot: Identifiable, Sendable, Codable, Hashable {
     public var id: UUID
     public var offsetInches: Vec2
-    /// 0...1 detector confidence (1 for user-placed shots).
     public var confidence: Double
 
     public init(id: UUID = UUID(), offsetInches: Vec2, confidence: Double = 1) {
@@ -103,7 +220,7 @@ public struct Shot: Identifiable, Sendable, Codable, Hashable {
     }
 }
 
-/// A group of shots (typically three) fired with a single scope setting.
+/// A group of shots fired with a single sight setting.
 public struct ShotGroup: Identifiable, Sendable, Codable, Hashable {
     public var id: UUID
     public var shots: [Shot]
@@ -113,21 +230,20 @@ public struct ShotGroup: Identifiable, Sendable, Codable, Hashable {
         self.shots = shots
     }
 
-    /// Group center in inches, optionally discarding the single furthest flier
-    /// (only when more than three shots are present — per the algorithm).
+    /// Group center in inches, optionally discarding the furthest flier (>3 shots).
     public func centroidInches(discardOutlier: Bool = true) -> Vec2 {
         ScopeMath.centroid(shots.map(\.offsetInches), discardOutlier: discardOutlier)
     }
 
-    /// Group center converted to clicks for the given rifle profile.
-    public func centroidClicks(profile: RifleProfile, discardOutlier: Bool = true) -> Vec2 {
+    /// Group center converted to clicks for the given profile.
+    public func centroidClicks(profile: Profile, discardOutlier: Bool = true) -> Vec2 {
         let c = centroidInches(discardOutlier: discardOutlier)
         let ipc = profile.inchesPerClick
         guard ipc > 0 else { return .zero }
         return Vec2(c.x / ipc, c.y / ipc)
     }
 
-    /// Extreme spread (largest pairwise distance) in inches — the group size.
+    /// Extreme spread (largest pairwise distance) in inches.
     public var extremeSpreadInches: Double {
         var maxD = 0.0
         for i in shots.indices {
@@ -139,36 +255,62 @@ public struct ShotGroup: Identifiable, Sendable, Codable, Hashable {
     }
 }
 
-/// A scope correction expressed in clicks. `clicks` is in *impact space*
-/// (x right-positive, y up-positive); the labels translate that into the
-/// reverse turret directions the shooter dials.
-public struct Adjustment: Sendable, Equatable, Codable {
-    public let clicks: Vec2
+// MARK: - Adjustment
 
-    public init(clicks: Vec2) {
+public enum AdjustmentKind: String, Sendable, Codable {
+    case clicks      // dial the optic turrets
+    case sightMove   // move an archery sight ("chase the arrow")
+    case zeroed
+}
+
+/// The correction to make. For `clicks`, directions are the *reverse* of the
+/// impact (impact right → dial Left). For `sightMove`, directions are *toward*
+/// the impact (chase the arrow) and magnitudes are distances.
+public struct Adjustment: Sendable, Equatable, Codable {
+    public let kind: AdjustmentKind
+    /// Signed clicks in impact space (x right+, y up+). Zero for archery.
+    public let clicks: Vec2
+    /// Group center offset from aim, in inches (impact space).
+    public let impact: Vec2
+    public let system: MeasurementSystem
+
+    public init(kind: AdjustmentKind, clicks: Vec2, impact: Vec2, system: MeasurementSystem) {
+        self.kind = kind
         self.clicks = clicks
+        self.impact = impact
+        self.system = system
     }
 
+    public var isZeroed: Bool { kind == .zeroed }
+
+    // MARK: Clicks (rifle / pistol)
     public var horizontalClicks: Int { Int(abs(clicks.x).rounded()) }
     public var verticalClicks: Int { Int(abs(clicks.y).rounded()) }
+    /// Reverse of impact: impact right → dial Left.
+    public var windageLabel: String { clicks.x > 0 ? "Left" : "Right" }
+    public var elevationLabel: String { clicks.y > 0 ? "Down" : "Up" }
 
-    /// Impact right of aim → dial **Left**, and vice versa.
-    public var horizontalLabel: String {
-        horizontalClicks == 0 ? "Centered" : (clicks.x > 0 ? "Left" : "Right")
-    }
-
-    /// Impact above aim → dial **Down**, and vice versa.
-    public var verticalLabel: String {
-        verticalClicks == 0 ? "Centered" : (clicks.y > 0 ? "Down" : "Up")
-    }
-
-    public var isZeroed: Bool { horizontalClicks == 0 && verticalClicks == 0 }
+    // MARK: Sight move (archery) — toward the impact
+    public var horizontalMoveText: String { system.length(abs(impact.x)) }
+    public var verticalMoveText: String { system.length(abs(impact.y)) }
+    /// Move the sight toward the impact (chase the arrow).
+    public var moveHorizontalLabel: String { impact.x >= 0 ? "Right" : "Left" }
+    public var moveVerticalLabel: String { impact.y >= 0 ? "Up" : "Down" }
 
     public var summary: String {
-        if isZeroed { return "Zeroed — no adjustment needed" }
-        var parts: [String] = []
-        if horizontalClicks > 0 { parts.append("\(horizontalLabel) \(horizontalClicks)") }
-        if verticalClicks > 0 { parts.append("\(verticalLabel) \(verticalClicks)") }
-        return parts.joined(separator: ", ") + " clicks"
+        switch kind {
+        case .zeroed:
+            return "Dialed in"
+        case .clicks:
+            var parts: [String] = []
+            if horizontalClicks > 0 { parts.append("\(windageLabel) \(horizontalClicks)") }
+            if verticalClicks > 0 { parts.append("\(elevationLabel) \(verticalClicks)") }
+            return parts.joined(separator: ", ") + " clicks"
+        case .sightMove:
+            var parts: [String] = []
+            if abs(impact.x) >= 0.05 { parts.append("\(moveHorizontalLabel) \(horizontalMoveText)") }
+            if abs(impact.y) >= 0.05 { parts.append("\(moveVerticalLabel) \(verticalMoveText)") }
+            return "Move sight " + parts.joined(separator: ", ")
+        }
     }
 }
