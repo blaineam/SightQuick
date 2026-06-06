@@ -169,18 +169,24 @@ public enum ShotDetector {
         let maxHoleDistPx = 1.3 * pxPerInch
         // Grid bounding box (+ a small clearance) — drops header/footer text that
         // sits above/below the dot rows but happens to be within a dot's radius.
+        // Work in Double throughout (Blob centers are Double; CGPoint is CGFloat)
+        // so the type-checker doesn't choke on implicit CGFloat↔Double mixing.
         let clearPx = 0.6 * pxPerInch
-        let gx = dots.map(\.x), gy = dots.map(\.y)
+        let gx: [Double] = dots.map { Double($0.x) }
+        let gy: [Double] = dots.map { Double($0.y) }
         let minX = (gx.min() ?? 0) - clearPx, maxX = (gx.max() ?? 0) + clearPx
         let minY = (gy.min() ?? 0) - clearPx, maxY = (gy.max() ?? 0) + clearPx
-        var holes = mergeNearby(
-            buf.darkBlobs(minDiameterPx: 0.05 * pxPerInch, maxDiameterPx: 1.0 * pxPerInch,
-                          exclusions: exclusions, useBands: false),
-            mergeDistPx: 0.14 * pxPerInch
-        )
-            .map { CGPoint(x: $0.cx, y: $0.cy) }
-            .filter { h in h.x >= minX && h.x <= maxX && h.y >= minY && h.y <= maxY }
-            .filter { hole in dots.contains { hypot($0.x - hole.x, $0.y - hole.y) <= maxHoleDistPx } }
+        let dotsD: [(x: Double, y: Double)] = dots.map { (Double($0.x), Double($0.y)) }
+        let darkBlobs = buf.darkBlobs(minDiameterPx: 0.05 * pxPerInch, maxDiameterPx: 1.0 * pxPerInch,
+                                      exclusions: exclusions, useBands: false)
+        let holeBlobs: [Blob] = mergeNearby(darkBlobs, mergeDistPx: 0.14 * pxPerInch)
+        let inBox: [Blob] = holeBlobs.filter { (b: Blob) -> Bool in
+            b.cx >= minX && b.cx <= maxX && b.cy >= minY && b.cy <= maxY
+        }
+        let nearDot: [Blob] = inBox.filter { (b: Blob) -> Bool in
+            dotsD.contains { hypot($0.x - b.cx, $0.y - b.cy) <= maxHoleDistPx }
+        }
+        var holes: [CGPoint] = nearDot.map { CGPoint(x: $0.cx, y: $0.cy) }
 
         // Canonicalize orientation. Rectification can land the sheet mirrored or
         // rotated; the QR is always printed bottom-left, so flip coordinates (and
