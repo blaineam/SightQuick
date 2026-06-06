@@ -6,6 +6,21 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Disciplines**: rifle, pistol/red-dot, and archery. Unified angle math
+  (`radiansPerClick · distanceInches`) supporting MOA + MIL and yards + meters,
+  down to close range; archery reports sight movement ("chase the arrow").
+- **Metric units** (cm/mm + 1 cm grid), defaulting to the device locale.
+- **Larger paper**: ANSI C, ARCH D, A3, A2 for print shops.
+- **Keychain-backed credits** — reinstalling no longer resets the balance or
+  re-grants the free target. Repriced packs: 1/$1.99, 5/$8.99, 20/$29.99.
+- **Vendor targets**: Ed25519-signed, sold-by-ranges targets that activate for
+  free, work fully offline, and lock to one device. Minted by the `sqvendor`
+  CLI / the `mint-targets` GitHub Action (private key via secret).
+- **Anti-abuse**: forgery detection (counterfeit / voided / duplicate) with an
+  escalating per-device lockout, vendor abuse attribution, and an opt-in CloudKit
+  trust layer (remote void + cross-device duplicate detection).
+
 ## [1.0.0] — 2026-06-05
 
 Initial modern rebuild — a SwiftUI + SightKit reimagining of the 2019 prototype.

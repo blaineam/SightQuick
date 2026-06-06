@@ -5,12 +5,15 @@ struct HomeView: View {
     @Environment(Router.self) private var router
     @Environment(SessionStore.self) private var sessions
     @Environment(CreditLedger.self) private var ledger
+    @Environment(ForgeryGuard.self) private var forgeryGuard
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 hero
+                if forgeryGuard.isLocked { lockoutBanner }
                 newTargetButton
+                activateButton
                 if sessions.sessions.isEmpty {
                     howItWorks
                 } else {
@@ -61,10 +64,45 @@ struct HomeView: View {
             }
             .padding()
             .frame(maxWidth: .infinity)
-            .background(.sqOrange, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .background(forgeryGuard.isLocked ? Color.gray : Color.sqOrange, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
+        .disabled(forgeryGuard.isLocked)
+    }
+
+    private var activateButton: some View {
+        Button {
+            router.activateRequest = ActivateRequest()
+        } label: {
+            HStack {
+                Image(systemName: "qrcode.viewfinder")
+                Text("Activate a Range Target").bold()
+                Spacer()
+                Image(systemName: "chevron.right").font(.footnote.bold()).opacity(0.6)
+            }
+            .padding()
+            .frame(maxWidth: .infinity)
+            .background(.sqOrange.opacity(0.14), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .foregroundStyle(.sqOrange)
+        }
+        .buttonStyle(.plain)
+        .disabled(forgeryGuard.isLocked)
+        .opacity(forgeryGuard.isLocked ? 0.5 : 1)
+    }
+
+    private var lockoutBanner: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.shield.fill").font(.title2).foregroundStyle(.red)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Locked for \(forgeryGuard.lockoutText)").font(.subheadline.bold())
+                Text("A forged or voided target was used. Scanning and new targets are paused.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.red.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
     private var creditChip: some View {

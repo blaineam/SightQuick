@@ -7,6 +7,7 @@ struct GenerateTargetView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(CreditLedger.self) private var ledger
     @Environment(AppSettings.self) private var settings
+    @Environment(ForgeryGuard.self) private var forgeryGuard
 
     @State private var paperSize: PaperSize = .letter
     @State private var previewSpec = TargetSpec.mint(paperSize: .letter)
@@ -148,18 +149,19 @@ struct GenerateTargetView: View {
     }
 
     private var generateButton: some View {
-        Button {
+        let blocked = !ledger.canGenerate || forgeryGuard.isLocked
+        return Button {
             generate()
         } label: {
-            Text(ledger.balance == 1 ? "Generate Free Target" : "Generate Target")
+            Text(forgeryGuard.isLocked ? "Locked \(forgeryGuard.lockoutText)" : (ledger.balance == 1 ? "Generate Free Target" : "Generate Target"))
                 .bold()
                 .frame(maxWidth: .infinity)
                 .padding()
-                .background(ledger.canGenerate ? Color.sqOrange : Color.gray, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(blocked ? Color.gray : Color.sqOrange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
-        .disabled(!ledger.canGenerate)
+        .disabled(blocked)
     }
 
     private func generate() {

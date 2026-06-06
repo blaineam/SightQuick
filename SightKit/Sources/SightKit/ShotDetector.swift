@@ -142,6 +142,16 @@ public enum ShotDetector {
 
     // MARK: - QR
 
+    /// The raw QR string on a target, if any — lets the app tell a counterfeit
+    /// (a `SQV1.` token that fails verification) from "no SightQuick code".
+    public static func readQRToken(in cgImage: CGImage) -> String? {
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
+        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+        try? handler.perform([request])
+        return (request.results ?? []).compactMap { $0.payloadStringValue }.first
+    }
+
     static func decodeSpec(in cgImage: CGImage) -> TargetSpec? {
         let request = VNDetectBarcodesRequest()
         request.symbologies = [.qr]

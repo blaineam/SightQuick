@@ -2,7 +2,88 @@ import Testing
 import Foundation
 import CoreGraphics
 import ImageIO
+import CryptoKit
 @testable import SightKit
+
+// MARK: - Vendor signing & anti-abuse
+
+@Suite("Vendor & abuse")
+struct VendorTests {
+    @Test("Vendor target signs and verifies (Ed25519)")
+    func roundTrip() throws {
+        let priv = Curve25519.Signing.PrivateKey()
+        let spec = TargetSpec(serial: UUID().uuidString, paperSize: .letter,
+                              origin: .vendor, vendorID: "RidgeRange", packID: "P1")
+        let token = try TargetSerial.vendorEncode(spec, privateKey: priv)
+        #expect(token.hasPrefix("SQV1."))
+        let decoded = try TargetSerial.decode(token, vendorPublicKey: priv.publicKey)
+        #expect(decoded.origin == .vendor)
+        #expect(decoded.vendorID == "RidgeRange")
+    }
+
+    @Test("Tampered vendor token is rejected")
+    func tamper() throws {
+        let priv = Curve25519.Signing.PrivateKey()
+        var token = try TargetSerial.vendorEncode(
+            TargetSpec(serial: "s", paperSize: .letter, origin: .vendor), privateKey: priv)
+        token.removeLast()
+        #expect(throws: (any Error).self) { try TargetSerial.decode(token, vendorPublicKey: priv.publicKey) }
+    }
+
+    @Test("Vendor token signed by the wrong key fails")
+    func wrongKey() throws {
+        let priv = Curve25519.Signing.PrivateKey()
+        let other = Curve25519.Signing.PrivateKey()
+        let token = try TargetSerial.vendorEncode(
+            TargetSpec(serial: "s", paperSize: .letter, origin: .vendor), privateKey: priv)
+        #expect(throws: (any Error).self) { try TargetSerial.decode(token, vendorPublicKey: other.publicKey) }
+    }
+
+    @Test("Consumer HMAC tokens still decode")
+    func consumer() throws {
+        let token = try TargetSerial.encode(TargetSpec.mint(paperSize: .letter))
+        #expect(!token.hasPrefix("SQV1."))
+        #expect(try TargetSerial.decode(token).origin == .consumer)
+    }
+
+    @Test("Pack PDF has one page per target")
+    func pack() throws {
+        let priv = Curve25519.Signing.PrivateKey()
+        var specs: [TargetSpec] = []
+        var tokens: [String] = []
+        for _ in 0..<3 {
+            let s = TargetSpec(serial: UUID().uuidString, paperSize: .letter, origin: .vendor)
+            specs.append(s)
+            tokens.append(try TargetSerial.vendorEncode(s, privateKey: priv))
+        }
+        let pdf = try TargetGenerator.makePackPDF(specs: specs, tokens: tokens)
+        let provider = try #require(CGDataProvider(data: pdf as CFData))
+        let doc = try #require(CGPDFDocument(provider))
+        #expect(doc.numberOfPages == 3)
+    }
+
+    @Test("Bundled vendor sample verifies against the embedded public key")
+    func bundledSampleVerifies() throws {
+        let url = try #require(Bundle.module.url(forResource: "vendor-sample", withExtension: "png", subdirectory: "Fixtures"))
+        let src = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+        let image = try #require(CGImageSourceCreateImageAtIndex(src, 0, nil))
+        let token = try #require(ShotDetector.readQRToken(in: image))
+        #expect(token.hasPrefix("SQV1."))
+        // No override key → uses the embedded VendorKeys.publicKey.
+        let spec = try TargetSerial.decode(token)
+        #expect(spec.origin == .vendor)
+    }
+
+    @Test("Forgery lockout escalates and caps at 30 days")
+    func lockout() {
+        #expect(LockoutPolicy.cooldown(forgeryCount: 1) == 0)
+        #expect(LockoutPolicy.cooldown(forgeryCount: 2) == 3_600)
+        #expect(LockoutPolicy.cooldown(forgeryCount: 3) == 21_600)
+        #expect(LockoutPolicy.cooldown(forgeryCount: 4) == 86_400)
+        #expect(LockoutPolicy.cooldown(forgeryCount: 5) == 345_600)
+        #expect(LockoutPolicy.cooldown(forgeryCount: 100) == 2_592_000)
+    }
+}
 
 // MARK: - Scope math (reproduces Legacy/algo.pdf worked example)
 
@@ -158,7 +239,7 @@ struct GenerationTests {
     @Test("A generated target round-trips through detection's QR decode")
     func qrRoundTrip() throws {
         let spec = TargetSpec.mint(paperSize: .letter)
-        let img = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 200)
+        let img = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 300)
         let decoded = ShotDetector.decodeSpec(in: img)
         #expect(decoded?.serial == spec.serial)
     }

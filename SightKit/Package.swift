@@ -9,10 +9,18 @@ let package = Package(
     ],
     products: [
         .library(name: "SightKit", targets: ["SightKit"]),
+        .executable(name: "sqvendor", targets: ["sqvendor"]),
     ],
     targets: [
         .target(
             name: "SightKit",
+            swiftSettings: [
+                .swiftLanguageMode(.v6),
+            ]
+        ),
+        .executableTarget(
+            name: "sqvendor",
+            dependencies: ["SightKit"],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
             ]

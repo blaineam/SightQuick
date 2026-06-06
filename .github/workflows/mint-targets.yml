@@ -1,0 +1,53 @@
+name: Mint vendor targets
+
+# Securely mint a signed vendor target pack. The Ed25519 private key is supplied
+# only via the SIGHTQUICK_VENDOR_KEY secret (GitHub masks it in logs); it never
+# lives in the repo. Output is a print-ready PDF + serial manifest artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      vendor:
+        description: "Vendor ID (e.g. RidgeRange)"
+        required: true
+      count:
+        description: "Number of targets"
+        required: true
+        default: "50"
+      paper:
+        description: "letter | a4 | tabloid | ansiC | archD | a3 | a2"
+        required: true
+        default: "letter"
+      system:
+        description: "imperial | metric"
+        required: true
+        default: "imperial"
+
+jobs:
+  mint:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mint pack
+        env:
+          SIGHTQUICK_VENDOR_KEY: ${{ secrets.SIGHTQUICK_VENDOR_KEY }}
+        run: |
+          if [ -z "${SIGHTQUICK_VENDOR_KEY}" ]; then
+            echo "::error::SIGHTQUICK_VENDOR_KEY secret is not set"; exit 1
+          fi
+          cd SightKit
+          swift run -c release sqvendor pack \
+            --vendor "${{ inputs.vendor }}" \
+            --count "${{ inputs.count }}" \
+            --paper "${{ inputs.paper }}" \
+            --system "${{ inputs.system }}" \
+            --out "${GITHUB_WORKSPACE}/pack-${{ inputs.vendor }}.pdf"
+
+      - name: Upload pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: vendor-pack-${{ inputs.vendor }}
+          path: |
+            pack-${{ inputs.vendor }}.pdf
+            pack-${{ inputs.vendor }}.serials.txt
+          retention-days: 7

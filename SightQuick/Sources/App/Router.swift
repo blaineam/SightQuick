@@ -16,6 +16,11 @@ struct ScanRequest: Identifiable {
     let sessionID: UUID
 }
 
+/// Transient request to present the "activate a vendor/range target" flow.
+struct ActivateRequest: Identifiable {
+    let id = UUID()
+}
+
 /// Transient payload to present the review/confirm editor.
 struct ReviewPayload: Identifiable {
     let id = UUID()
@@ -28,6 +33,7 @@ struct ReviewPayload: Identifiable {
 final class Router {
     var path: [Route] = []
     var scanRequest: ScanRequest?
+    var activateRequest: ActivateRequest?
     var review: ReviewPayload?
 
     func push(_ route: Route) { path.append(route) }

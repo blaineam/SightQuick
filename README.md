@@ -84,3 +84,31 @@ Consumable credits via StoreKit 2:
 One free credit is granted on first launch. Each credit mints one serialized
 target; re-scanning the same target continues its session, while a fresh sheet
 requires a new credit.
+
+## Vendor targets (ranges & retailers)
+
+Ranges can print and sell SightQuick targets that any customer activates for
+**free**, **offline**, locked to one device.
+
+- **Signing.** Vendor targets are **Ed25519-signed**; the app embeds only the
+  public key (`SightKit/Sources/SightKit/VendorKeys.swift`) so it verifies them
+  offline but can never forge one. The private key lives only in the `sqvendor`
+  tool — `~/.sightquick/vendor_key` or `$SIGHTQUICK_VENDOR_KEY`, never committed.
+- **Minting.** `swift run sqvendor genkey` once (paste the printed public key
+  into `VendorKeys`), then `swift run sqvendor pack --vendor <id> --count <n>
+  --paper <size> [--system metric] --out pack.pdf`. Or run the **Mint vendor
+  targets** GitHub Action (key supplied via the `SIGHTQUICK_VENDOR_KEY` secret).
+- **Anti-abuse.** A forged (bad-signature), voided, or duplicate target triggers
+  an escalating per-device lockout (warn → 1h → 6h → 24h → ×4 → 30d). Valid-sig
+  abuse is attributed to the vendor; repeat offenders are blocked from minting.
+- **Online layer (opt-in).** Remote void + cross-device duplicate detection run
+  through the CloudKit public DB when the device has signal. Dormant until the
+  iCloud container entitlement is added — flip `CloudKitTrust.containerEnabled`
+  after enabling the capability. The offline core works without it.
+
+### Honest limits
+- Revocation/duplicate detection only bite **online**; offline a target is
+  single-use *per device* (forgery is always blocked).
+- A counterfeit's `vendorID` is untrusted, so only valid-signature abuse can be
+  blamed on a vendor.
+- Time-based lockouts resist clock-rollback but a forward clock jump is the gap.

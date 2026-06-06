@@ -33,6 +33,7 @@ targets:
     resources:
       - path: SightQuick/Resources/Assets.xcassets
       - path: SightQuick/Resources/sample-target.png
+      - path: SightQuick/Resources/vendor-sample.png
       - path: SightQuick/Resources/Products.storekit
     dependencies:
       - package: SightKit

@@ -38,10 +38,40 @@ public enum TargetGenerator {
         return data as Data
     }
 
+    /// A multi-page, print-ready PDF — one target per page. Used by the vendor
+    /// pack generator: pass each vendor spec with its precomputed (Ed25519)
+    /// QR token so the printed code is the verifiable vendor token.
+    public static func makePackPDF(specs: [TargetSpec], tokens: [String]) throws -> Data {
+        guard let first = specs.first, specs.count == tokens.count else {
+            throw TargetGeneratorError.pdfContextFailed
+        }
+        let data = NSMutableData()
+        guard let consumer = CGDataConsumer(data: data as CFMutableData) else {
+            throw TargetGeneratorError.pdfContextFailed
+        }
+        var mediaBox = CGRect(origin: .zero, size: first.paperSize.sizePoints)
+        guard let ctx = CGContext(consumer: consumer, mediaBox: &mediaBox, nil) else {
+            throw TargetGeneratorError.pdfContextFailed
+        }
+        for (spec, token) in zip(specs, tokens) {
+            let size = spec.paperSize.sizePoints
+            var box = CGRect(origin: .zero, size: size)
+            let pageInfo = [
+                kCGPDFContextMediaBox as String: NSData(bytes: &box, length: MemoryLayout<CGRect>.size)
+            ] as CFDictionary
+            ctx.beginPDFPage(pageInfo)
+            draw(spec: spec, in: ctx, pageSize: size, token: token)
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+        return data as Data
+    }
+
     // MARK: - Raster preview
 
-    /// A raster render for on-screen preview / screenshots.
-    public static func makePreviewImage(spec: TargetSpec, pixelsPerInch: CGFloat = 144) throws -> CGImage {
+    /// A raster render for on-screen preview / screenshots. `token` overrides the
+    /// embedded QR (used to render a vendor-signed sample).
+    public static func makePreviewImage(spec: TargetSpec, pixelsPerInch: CGFloat = 144, token: String? = nil) throws -> CGImage {
         let pageSize = spec.paperSize.sizePoints
         let scale = pixelsPerInch / 72.0
         let pxW = Int((pageSize.width * scale).rounded())
@@ -55,7 +85,7 @@ public enum TargetGenerator {
             throw TargetGeneratorError.bitmapContextFailed
         }
         ctx.scaleBy(x: scale, y: scale)
-        draw(spec: spec, in: ctx, pageSize: pageSize)
+        draw(spec: spec, in: ctx, pageSize: pageSize, token: token)
         guard let image = ctx.makeImage() else { throw TargetGeneratorError.bitmapContextFailed }
         return image
     }
@@ -64,7 +94,7 @@ public enum TargetGenerator {
 
     /// Draws the full target. `ctx` origin is bottom-left (PDF/CG convention);
     /// `pageSize` is in points.
-    static func draw(spec: TargetSpec, in ctx: CGContext, pageSize: CGSize) {
+    static func draw(spec: TargetSpec, in ctx: CGContext, pageSize: CGSize, token: String? = nil) {
         let pt: (Double) -> CGFloat = { CGFloat($0 * 72.0) } // inches → points
         let h = pageSize.height
         // Convert an inches-from-top-left point to CG (bottom-left) points.
@@ -143,9 +173,11 @@ public enum TargetGenerator {
         drawText("The Faster, Smarter Target", at: cg(pageW / 2, margin + 0.92 * s), in: ctx,
                  fontSize: pt(0.16 * s), color: accent, align: .center, weight: .medium)
 
-        // QR code (signed spec) bottom-left inside the margin.
-        if let token = try? TargetSerial.encode(spec), let qr = qrImage(from: token) {
-            let qrSize = pt(1.3 * s)
+        // QR code (signed spec) bottom-left inside the margin. Vendor packs pass
+        // a precomputed Ed25519 token; consumer targets fall back to HMAC.
+        let qrToken = token ?? (try? TargetSerial.encode(spec))
+        if let qrToken, let qr = qrImage(from: qrToken) {
+            let qrSize = pt(1.6 * s)
             let qrRect = CGRect(x: inner.minX + pt(0.15 * s), y: inner.minY + pt(0.15 * s), width: qrSize, height: qrSize)
             ctx.interpolationQuality = .none
             ctx.draw(qr, in: qrRect)

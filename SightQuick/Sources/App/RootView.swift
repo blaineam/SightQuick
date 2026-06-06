@@ -20,6 +20,9 @@ struct RootView: View {
         .fullScreenCover(item: $router.scanRequest) { request in
             ScanView(sessionID: request.sessionID)
         }
+        .fullScreenCover(item: $router.activateRequest) { _ in
+            ActivateView()
+        }
         .task { handleLaunchRoute() }
     }
 
@@ -29,6 +32,7 @@ struct RootView: View {
         case "generate": router.push(.generate)
         case "store": router.push(.store)
         case "settings": router.push(.settings)
+        case "activate": router.activateRequest = ActivateRequest()
         case "session":
             if let first = sessions.sessions.first { router.push(.session(first.id)) }
         default: break

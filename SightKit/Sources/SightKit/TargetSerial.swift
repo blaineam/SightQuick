@@ -23,7 +23,10 @@ public enum TargetSerial {
         UUID().uuidString
     }
 
-    /// Encodes + signs a spec into the QR payload string.
+    /// Vendor tokens are prefixed so `decode` can tell them from consumer tokens.
+    private static let vendorPrefix = "SQV1."
+
+    /// Encodes + HMAC-signs a **consumer** spec into the QR payload string.
     public static func encode(_ spec: TargetSpec) throws -> String {
         let json = try JSONEncoder.sortedKeys.encode(spec)
         let payload = base64url(json)
@@ -31,8 +34,24 @@ public enum TargetSerial {
         return payload + "." + base64url(Data(mac))
     }
 
+    /// Encodes + Ed25519-signs a **vendor** spec. Only the offline `sqvendor`
+    /// tool (which holds the private key) can produce these.
+    public static func vendorEncode(_ spec: TargetSpec, privateKey: Curve25519.Signing.PrivateKey) throws -> String {
+        var s = spec
+        s.origin = .vendor
+        let json = try JSONEncoder.sortedKeys.encode(s)
+        let payload = base64url(json)
+        let sig = try privateKey.signature(for: Data(payload.utf8))
+        return vendorPrefix + payload + "." + base64url(sig)
+    }
+
     /// Verifies the signature and decodes a spec from a QR payload string.
-    public static func decode(_ token: String) throws -> TargetSpec {
+    /// Dispatches on the token format: vendor (Ed25519) vs consumer (HMAC).
+    /// `vendorPublicKey` overrides the embedded key (used by tests).
+    public static func decode(_ token: String, vendorPublicKey: Curve25519.Signing.PublicKey? = nil) throws -> TargetSpec {
+        if token.hasPrefix(vendorPrefix) {
+            return try decodeVendor(String(token.dropFirst(vendorPrefix.count)), publicKey: vendorPublicKey)
+        }
         let parts = token.split(separator: ".", maxSplits: 1)
         guard parts.count == 2,
               let payloadData = base64urlDecode(String(parts[0])),
@@ -41,11 +60,26 @@ public enum TargetSerial {
 
         let expected = HMAC<SHA256>.authenticationCode(for: Data(parts[0].utf8), using: key)
         guard Data(expected) == signature else { throw SerialError.badSignature }
+        return try decodeSpec(payloadData)
+    }
 
+    private static func decodeVendor(_ body: String, publicKey override: Curve25519.Signing.PublicKey?) throws -> TargetSpec {
+        let parts = body.split(separator: ".", maxSplits: 1)
+        guard parts.count == 2,
+              let payloadData = base64urlDecode(String(parts[0])),
+              let signature = base64urlDecode(String(parts[1]))
+        else { throw SerialError.malformed }
+        guard let pub = override ?? VendorKeys.publicKey,
+              pub.isValidSignature(signature, for: Data(parts[0].utf8))
+        else { throw SerialError.badSignature }
+        return try decodeSpec(payloadData)
+    }
+
+    private static func decodeSpec(_ data: Data) throws -> TargetSpec {
         do {
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .secondsSince1970
-            return try decoder.decode(TargetSpec.self, from: payloadData)
+            return try decoder.decode(TargetSpec.self, from: data)
         } catch {
             throw SerialError.decodeFailed
         }

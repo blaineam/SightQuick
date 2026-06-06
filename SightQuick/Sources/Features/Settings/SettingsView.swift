@@ -21,6 +21,14 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle("Verify range targets online", isOn: $settings.verifyOnline)
+            } header: {
+                Text("Range Targets")
+            } footer: {
+                Text("When you have signal, double-check vendor-printed targets to catch voided or already-used ones. Activation always works offline.")
+            }
+
+            Section {
                 ForEach(profiles.profiles) { profile in
                     Button {
                         profiles.select(profile.id)

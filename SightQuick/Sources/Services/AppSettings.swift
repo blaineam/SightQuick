@@ -15,8 +15,15 @@ final class AppSettings {
         didSet { UserDefaults.standard.set(system.rawValue, forKey: key) }
     }
 
+    /// Verify range (vendor) targets against CloudKit when the device has signal
+    /// — catches voided/duplicate targets. Fully optional; off-grid it no-ops.
+    var verifyOnline: Bool {
+        didSet { UserDefaults.standard.set(verifyOnline, forKey: "sq.verifyOnline") }
+    }
+
     init() {
         let raw = UserDefaults.standard.string(forKey: key)
         system = raw.flatMap(MeasurementSystem.init(rawValue:)) ?? .deviceDefault
+        verifyOnline = (UserDefaults.standard.object(forKey: "sq.verifyOnline") as? Bool) ?? true
     }
 }

@@ -6,6 +6,7 @@ struct SessionDetailView: View {
 
     @Environment(Router.self) private var router
     @Environment(SessionStore.self) private var sessions
+    @Environment(ForgeryGuard.self) private var forgeryGuard
     @Environment(\.dismiss) private var dismiss
 
     @State private var share: SharePayload?
@@ -48,15 +49,16 @@ struct SessionDetailView: View {
                 Button {
                     router.scanRequest = ScanRequest(sessionID: sessionID)
                 } label: {
-                    Label(session.groups.isEmpty ? "Scan Your First Group" : "Scan Next Group",
-                          systemImage: "camera.viewfinder")
+                    Label(forgeryGuard.isLocked ? "Locked \(forgeryGuard.lockoutText)" : (session.groups.isEmpty ? "Scan Your First Group" : "Scan Next Group"),
+                          systemImage: forgeryGuard.isLocked ? "lock.fill" : "camera.viewfinder")
                         .bold()
                         .frame(maxWidth: .infinity)
                         .padding()
-                        .background(.sqOrange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .background(forgeryGuard.isLocked ? Color.gray : Color.sqOrange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .foregroundStyle(.white)
                 }
                 .buttonStyle(.plain)
+                .disabled(forgeryGuard.isLocked)
 
                 targetCard(session)
 

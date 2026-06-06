@@ -9,6 +9,9 @@ final class AppEnvironment {
     let sessions: SessionStore
     let profiles: ProfileStore
     let settings = AppSettings()
+    let vendorLedger = VendorLedger()
+    let forgeryGuard = ForgeryGuard()
+    let cloudTrust: CloudKitTrust
     let router = Router()
 
     init() {
@@ -18,6 +21,7 @@ final class AppEnvironment {
         self.sessions = sessions
         self.profiles = ProfileStore()
         self.store = CreditStore(ledger: ledger)
+        self.cloudTrust = CloudKitTrust(enabled: settings.verifyOnline)
 
         if LaunchConfig.isDemo {
             ledger.seed(balance: LaunchConfig.demoCredits)
@@ -39,6 +43,9 @@ struct SightQuickApp: App {
                 .environment(env.sessions)
                 .environment(env.profiles)
                 .environment(env.settings)
+                .environment(env.vendorLedger)
+                .environment(env.forgeryGuard)
+                .environment(env.cloudTrust)
                 .environment(env.router)
                 .tint(.sqOrange)
         }
