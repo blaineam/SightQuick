@@ -16,21 +16,28 @@ final class ProfileStore {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let loaded: [Profile]
-        if let data = defaults.data(forKey: "sq.profiles.v2"),
-           let decoded = try? JSONDecoder().decode([Profile].self, from: data),
-           !decoded.isEmpty {
+        // Persisted in the Keychain so a delete/reinstall doesn't wipe the user's
+        // sighting profiles (UserDefaults is erased on uninstall). One-time
+        // migration pulls any profiles saved by older UserDefaults builds.
+        var loaded: [Profile] = []
+        if let data = Keychain.data(profilesKey),
+           let decoded = try? JSONDecoder().decode([Profile].self, from: data) {
             loaded = decoded
-        } else {
-            loaded = [Profile(name: "My Rifle")]
+        } else if let data = defaults.data(forKey: profilesKey),
+                  let decoded = try? JSONDecoder().decode([Profile].self, from: data) {
+            loaded = decoded // migrate from UserDefaults
         }
+        if loaded.isEmpty { loaded = [Profile(name: "My Rifle")] }
         profiles = loaded
-        if let raw = defaults.string(forKey: "sq.profiles.selected"), let id = UUID(uuidString: raw),
+
+        let savedSelected = Keychain.string(selectedKey) ?? defaults.string(forKey: selectedKey)
+        if let raw = savedSelected, let id = UUID(uuidString: raw),
            loaded.contains(where: { $0.id == id }) {
             selectedID = id
         } else {
             selectedID = loaded[0].id
         }
+        persist() // ensure the Keychain copy exists after first run / migration
     }
 
     var selected: Profile {
@@ -61,8 +68,10 @@ final class ProfileStore {
 
     private func persist() {
         if let data = try? JSONEncoder().encode(profiles) {
-            defaults.set(data, forKey: profilesKey)
+            Keychain.set(data, profilesKey)
+            defaults.set(data, forKey: profilesKey) // mirror for debuggability
         }
+        Keychain.setString(selectedID.uuidString, selectedKey)
         defaults.set(selectedID.uuidString, forKey: selectedKey)
     }
 }

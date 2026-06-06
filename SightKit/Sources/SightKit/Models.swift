@@ -238,6 +238,24 @@ public struct Profile: Identifiable, Sendable, Codable, Hashable {
         self.distanceUnit = distanceUnit
     }
 
+    enum CodingKeys: String, CodingKey {
+        case id, name, discipline, clickUnit, clickValue, distanceValue, distanceUnit
+    }
+
+    /// Tolerant decode: a missing or changed field falls back to a default
+    /// instead of failing — so a model change never silently wipes saved
+    /// profiles. (The synthesized encoder writes the same keys.)
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(UUID.self, forKey: .id)) ?? UUID()
+        name = (try? c.decode(String.self, forKey: .name)) ?? "My Rifle"
+        discipline = (try? c.decode(Discipline.self, forKey: .discipline)) ?? .rifle
+        clickUnit = (try? c.decode(ClickUnit.self, forKey: .clickUnit)) ?? .moa
+        clickValue = (try? c.decode(Double.self, forKey: .clickValue)) ?? 0.25
+        distanceValue = (try? c.decode(Double.self, forKey: .distanceValue)) ?? 100
+        distanceUnit = (try? c.decode(DistanceUnit.self, forKey: .distanceUnit)) ?? .yards
+    }
+
     public var distanceInches: Double { distanceValue * distanceUnit.inchesPerUnit }
 
     /// Angle subtended by one click.

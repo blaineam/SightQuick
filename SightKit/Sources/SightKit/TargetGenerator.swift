@@ -200,7 +200,7 @@ public enum TargetGenerator {
         // a precomputed Ed25519 token; consumer targets fall back to HMAC.
         let qrToken = token ?? (try? TargetSerial.encode(spec))
         if let qrToken, let qr = qrImage(from: qrToken) {
-            let qrSize = pt(1.6 * s)
+            let qrSize = pt(1.8 * s)
             let qrRect = CGRect(x: inner.minX + pt(0.15 * s), y: inner.minY + pt(0.15 * s), width: qrSize, height: qrSize)
             ctx.interpolationQuality = .none
             ctx.draw(qr, in: qrRect)

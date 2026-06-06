@@ -103,6 +103,34 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
     }
 
+    /// Compact, deterministic encoding: omit any field at its default and round
+    /// floats, so the signed QR payload (and thus the QR's module count) stays as
+    /// small as possible — dense vendor tokens were failing to scan from a phone
+    /// photo. Decoding is tolerant, so omitted fields round-trip to their defaults.
+    public func encode(to encoder: Encoder) throws {
+        func r2(_ v: Double) -> Double { (v * 100).rounded() / 100 }
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(version, forKey: .version)
+        try c.encode(serial, forKey: .serial)
+        try c.encode(paperSize, forKey: .paperSize)
+        if origin != .consumer { try c.encode(origin, forKey: .origin) }
+        try c.encodeIfPresent(vendorID, forKey: .vendorID)
+        try c.encodeIfPresent(packID, forKey: .packID)
+        if system != .imperial { try c.encode(system, forKey: .system) }
+        if gridSpacingInches != 0 { try c.encode(r2(gridSpacingInches), forKey: .gridSpacingInches) }
+        if !gridLabel.isEmpty { try c.encode(gridLabel, forKey: .gridLabel) }
+        if marginInches != 0.5 { try c.encode(r2(marginInches), forKey: .marginInches) }
+        let dft = CGPoint(x: paperSize.sizeInches.width / 2, y: paperSize.sizeInches.height * 0.52)
+        if abs(Double(aimPointInches.x) - Double(dft.x)) > 0.01
+            || abs(Double(aimPointInches.y) - Double(dft.y)) > 0.01 {
+            try c.encode(CGPoint(x: r2(Double(aimPointInches.x)), y: r2(Double(aimPointInches.y))),
+                         forKey: .aimPointInches)
+        }
+        if ladderRows != 0 { try c.encode(ladderRows, forKey: .ladderRows) }
+        if ladderCols != 0 { try c.encode(ladderCols, forKey: .ladderCols) }
+        try c.encode(Int(createdAt.timeIntervalSince1970), forKey: .createdAt)
+    }
+
     /// Mints a brand-new, uniquely-serialized target for a paper size.
     public static func mint(paperSize: PaperSize, system: MeasurementSystem = .imperial) -> TargetSpec {
         TargetSpec(serial: TargetSerial.mintSerial(), paperSize: paperSize, system: system)
