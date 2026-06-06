@@ -7,6 +7,7 @@ final class AppEnvironment {
     let ledger: CreditLedger
     let store: CreditStore
     let sessions: SessionStore
+    let ladders = LadderStore()
     let profiles: ProfileStore
     let settings = AppSettings()
     let vendorLedger = VendorLedger()
@@ -26,6 +27,7 @@ final class AppEnvironment {
         if LaunchConfig.isDemo {
             ledger.seed(balance: LaunchConfig.demoCredits)
             sessions.seed(DemoData.sessions())
+            ladders.seed([LadderDemo.session()])
         }
 
         // A queued claim that reconciles to voided/duplicate retroactively
@@ -46,6 +48,7 @@ struct SightQuickApp: App {
                 .environment(env.ledger)
                 .environment(env.store)
                 .environment(env.sessions)
+                .environment(env.ladders)
                 .environment(env.profiles)
                 .environment(env.settings)
                 .environment(env.vendorLedger)

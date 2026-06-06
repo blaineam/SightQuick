@@ -35,6 +35,9 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     public var marginInches: Double
     /// Aim-point location measured from the page's top-left corner, in inches.
     public var aimPointInches: CGPoint
+    /// Load-development ladder grid (0×0 = single-dot target).
+    public var ladderRows: Int
+    public var ladderCols: Int
     /// When the target was minted (for the user's history).
     public var createdAt: Date
 
@@ -50,6 +53,8 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         gridLabel: String? = nil,
         marginInches: Double = 0.5,
         aimPointInches: CGPoint? = nil,
+        ladderRows: Int = 0,
+        ladderCols: Int = 0,
         createdAt: Date = Date()
     ) {
         self.version = version
@@ -69,6 +74,8 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         // Default aim point: horizontally centered, vertically a touch above
         // center to leave room for the header.
         self.aimPointInches = aimPointInches ?? CGPoint(x: size.width / 2, y: size.height * 0.52)
+        self.ladderRows = ladderRows
+        self.ladderCols = ladderCols
         self.createdAt = createdAt
     }
 
@@ -91,6 +98,8 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         marginInches = try c.decodeIfPresent(Double.self, forKey: .marginInches) ?? 0.5
         aimPointInches = try c.decodeIfPresent(CGPoint.self, forKey: .aimPointInches)
             ?? CGPoint(x: paper.sizeInches.width / 2, y: paper.sizeInches.height * 0.52)
+        ladderRows = try c.decodeIfPresent(Int.self, forKey: .ladderRows) ?? 0
+        ladderCols = try c.decodeIfPresent(Int.self, forKey: .ladderCols) ?? 0
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date(timeIntervalSince1970: 0)
     }
 
@@ -102,6 +111,34 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     /// A short, human-friendly serial for display (first block of the UUID).
     public var shortSerial: String {
         String(serial.prefix(8)).uppercased()
+    }
+
+    public var isLadder: Bool { ladderRows > 0 && ladderCols > 0 }
+
+    /// Aim-dot centers, in inches from the page's top-left. A single-dot target
+    /// returns just the aim point; a ladder returns an evenly-spaced grid inside
+    /// the printable area (with extra top room for the header).
+    public var dotsInches: [CGPoint] {
+        guard isLadder else { return [aimPointInches] }
+        let size = paperSize.sizeInches
+        // Cosmetic scale matches TargetGenerator (header/QR grow on large sheets).
+        let s = min(3.0, max(1.0, size.width / 8.5))
+        let topInset = marginInches + 1.7 * s    // header room (clear of title)
+        let side = marginInches + 0.9            // side room for groups + labels
+        // Bottom band reserves the QR (≈1.6·s) + footer so no dot collides with it.
+        let bottomInset = marginInches + 2.4 * s
+        let left = side, right = size.width - side
+        let top = topInset, bottom = size.height - bottomInset
+        var dots: [CGPoint] = []
+        for r in 0..<ladderRows {
+            for col in 0..<ladderCols {
+                let fx = ladderCols == 1 ? 0.5 : Double(col) / Double(ladderCols - 1)
+                let fy = ladderRows == 1 ? 0.5 : Double(r) / Double(ladderRows - 1)
+                dots.append(CGPoint(x: left + (right - left) * fx,
+                                    y: top + (bottom - top) * fy))
+            }
+        }
+        return dots
     }
 
     /// Short keys keep the signed QR payload compact (vendor tokens also carry a
@@ -118,6 +155,8 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
         case gridLabel = "gl"
         case marginInches = "m"
         case aimPointInches = "a"
+        case ladderRows = "lr"
+        case ladderCols = "lc"
         case createdAt = "t"
     }
 }

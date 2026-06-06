@@ -17,6 +17,9 @@ public enum TargetGenerator {
     private static let accent = CGColor(red: 0.93, green: 0.42, blue: 0.10, alpha: 1) // SightQuick orange
     private static let gridColor = CGColor(red: 0.80, green: 0.80, blue: 0.82, alpha: 1)
     private static let ink = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+    // Mid-gray for ladder dot numerals — above the detector's dark threshold so
+    // the printed numeral is never miscounted as a bullet hole.
+    private static let numeral = CGColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)
 
     // MARK: - PDF
 
@@ -161,17 +164,26 @@ public enum TargetGenerator {
             ctx.fill(CGRect(x: corner.x, y: corner.y, width: fid, height: fid))
         }
 
-        // Orange aim dot (the origin).
-        let aim = cg(CGFloat(spec.aimPointInches.x), CGFloat(spec.aimPointInches.y))
-        let aimR = pt(0.32 * s)
-        ctx.setFillColor(accent)
-        ctx.fillEllipse(in: CGRect(x: aim.x - aimR, y: aim.y - aimR, width: aimR * 2, height: aimR * 2))
-        // Thin crosshair through the aim dot for fine aiming.
-        ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.9))
-        ctx.setLineWidth(0.8)
-        ctx.move(to: CGPoint(x: aim.x - aimR, y: aim.y)); ctx.addLine(to: CGPoint(x: aim.x + aimR, y: aim.y))
-        ctx.move(to: CGPoint(x: aim.x, y: aim.y - aimR)); ctx.addLine(to: CGPoint(x: aim.x, y: aim.y + aimR))
-        ctx.strokePath()
+        // Orange aim dot(s) — one for a zeroing target, a numbered grid for a
+        // load-development ladder.
+        let dots = spec.dotsInches
+        let aimR = pt((spec.isLadder ? 0.26 : 0.32) * s)
+        for (i, dotInches) in dots.enumerated() {
+            let aim = cg(CGFloat(dotInches.x), CGFloat(dotInches.y))
+            ctx.setFillColor(accent)
+            ctx.fillEllipse(in: CGRect(x: aim.x - aimR, y: aim.y - aimR, width: aimR * 2, height: aimR * 2))
+            ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.9))
+            ctx.setLineWidth(0.8)
+            ctx.move(to: CGPoint(x: aim.x - aimR, y: aim.y)); ctx.addLine(to: CGPoint(x: aim.x + aimR, y: aim.y))
+            ctx.move(to: CGPoint(x: aim.x, y: aim.y - aimR)); ctx.addLine(to: CGPoint(x: aim.x, y: aim.y + aimR))
+            ctx.strokePath()
+            if spec.isLadder {
+                // Index numeral above each dot for reference. Mid-gray (not black)
+                // so the detector never mistakes a numeral for a bullet hole.
+                drawText("\(i + 1)", at: CGPoint(x: aim.x, y: aim.y + aimR + pt(0.22 * s)), in: ctx,
+                         fontSize: pt(0.16 * s), color: numeral, align: .center, weight: .bold)
+            }
+        }
 
         // Header.
         drawText("SightQuick", at: cg(pageW / 2, margin + 0.5 * s), in: ctx,

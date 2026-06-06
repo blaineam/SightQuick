@@ -6,6 +6,7 @@ import SightKit
 enum Route: Hashable {
     case generate
     case session(UUID)
+    case ladder(UUID)
     case store
     case settings
 }
@@ -21,6 +22,12 @@ struct ActivateRequest: Identifiable {
     let id = UUID()
 }
 
+/// Transient request to present the multi-dot ladder scanner for a ladder.
+struct LadderScanRequest: Identifiable {
+    let id = UUID()
+    let ladderID: UUID
+}
+
 /// Transient payload to present the review/confirm editor.
 struct ReviewPayload: Identifiable {
     let id = UUID()
@@ -34,6 +41,7 @@ final class Router {
     var path: [Route] = []
     var scanRequest: ScanRequest?
     var activateRequest: ActivateRequest?
+    var ladderScanRequest: LadderScanRequest?
     var review: ReviewPayload?
 
     func push(_ route: Route) { path.append(route) }

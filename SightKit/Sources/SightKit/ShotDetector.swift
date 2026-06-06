@@ -98,20 +98,8 @@ public enum ShotDetector {
         }
 
         // 5. Build QR exclusion zones so the QR's dark modules aren't mistaken
-        // for bullet holes. Two layers:
-        //   • the QR's detected bounding box (precise, padded), and
-        //   • the bottom-left corner where the QR is always printed — a safety
-        //     net that still works if the QR is torn/shot through and Vision
-        //     can't resolve its box. The aim point is centered, so a real
-        //     grouping never lands in this corner.
-        var exclusions: [CGRect] = []
-        if let qr = detectQRBox(in: rect, bufWidth: buf.width, bufHeight: buf.height) {
-            let padX = 0.04 * Double(buf.width), padY = 0.02 * Double(buf.height)
-            exclusions.append(qr.insetBy(dx: -padX, dy: -padY))
-        }
-        exclusions.append(CGRect(
-            x: 0, y: 0.80 * Double(buf.height),
-            width: 0.25 * Double(buf.width), height: 0.20 * Double(buf.height)))
+        // for bullet holes (detected box + the bottom-left corner safety net).
+        let exclusions = qrExclusions(in: rect, bufWidth: buf.width, bufHeight: buf.height)
 
         // 6. Connected-components over the dark mask, excluding header/footer/
         // border bands and the QR zones.
@@ -138,6 +126,130 @@ public enum ShotDetector {
             pixelsPerInch: pxPerInch,
             imageSize: CGSize(width: buf.width, height: buf.height)
         )
+    }
+
+    // MARK: - Ladder (multi-dot)
+
+    /// Detects every aim dot and bullet hole on a load-development ladder, in the
+    /// rectified image. Holes are returned as absolute pixels; the app clusters
+    /// them to dots (and lets the user re-assign). Dots are ordered to match the
+    /// printed numerals (reading order).
+    public static func detectLadder(in cgImage: CGImage, hint: TargetSpec? = nil) -> LadderDetection {
+        var warnings: [String] = []
+        let spec = decodeSpec(in: cgImage) ?? hint
+        let paper = spec?.paperSize ?? .letter
+        let margin = spec?.marginInches ?? 0.5
+        let (rect, physicalWidthInches) = rectify(cgImage, paper: paper, margin: margin)
+        guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
+            return LadderDetection(spec: spec, warnings: warnings + ["Could not read the photo."])
+        }
+        let pxPerInch = Double(buf.width) / physicalWidthInches
+        // Vision's barcode/rectangle requests are unreliable on the raw Core Image
+        // output; a clean re-render of the working buffer reads consistently.
+        let clean = buf.makeCGImage() ?? rect
+
+        let rows = spec?.ladderRows ?? 0, cols = spec?.ladderCols ?? 0
+        // The white aim crosshair splits each orange dot into quadrant blobs, so
+        // merge fragments within a dot's diameter back into one center (dots are
+        // ≥1" apart, well beyond the merge radius).
+        var dots = mergeNearby(
+            buf.orangeBlobs(minDiameterPx: 0.08 * pxPerInch, maxDiameterPx: 1.6 * pxPerInch),
+            mergeDistPx: 0.7 * pxPerInch
+        )
+            .sorted { $0.area > $1.area }
+            .map { CGPoint(x: $0.cx, y: $0.cy) }
+        if rows * cols > 0 && dots.count > rows * cols { dots = Array(dots.prefix(rows * cols)) }
+
+        let qrBox = detectQRBox(in: clean, bufWidth: buf.width, bufHeight: buf.height)
+        let exclusions = qrExclusions(in: clean, bufWidth: buf.width, bufHeight: buf.height)
+        // Ladder dots sit near the page edges, so the header/footer bands used for
+        // single targets would clip edge-row groups. Skip the bands (the QR is
+        // precisely excluded) and instead keep only holes near a detected dot —
+        // which drops the header/footer text, border, and corner fiducials.
+        let maxHoleDistPx = 1.3 * pxPerInch
+        // Grid bounding box (+ a small clearance) — drops header/footer text that
+        // sits above/below the dot rows but happens to be within a dot's radius.
+        let clearPx = 0.6 * pxPerInch
+        let gx = dots.map(\.x), gy = dots.map(\.y)
+        let minX = (gx.min() ?? 0) - clearPx, maxX = (gx.max() ?? 0) + clearPx
+        let minY = (gy.min() ?? 0) - clearPx, maxY = (gy.max() ?? 0) + clearPx
+        var holes = mergeNearby(
+            buf.darkBlobs(minDiameterPx: 0.05 * pxPerInch, maxDiameterPx: 1.0 * pxPerInch,
+                          exclusions: exclusions, useBands: false),
+            mergeDistPx: 0.14 * pxPerInch
+        )
+            .map { CGPoint(x: $0.cx, y: $0.cy) }
+            .filter { h in h.x >= minX && h.x <= maxX && h.y >= minY && h.y <= maxY }
+            .filter { hole in dots.contains { hypot($0.x - hole.x, $0.y - hole.y) <= maxHoleDistPx } }
+
+        // Canonicalize orientation. Rectification can land the sheet mirrored or
+        // rotated; the QR is always printed bottom-left, so flip coordinates (and
+        // the display image) until the QR sits bottom-left. That makes the dots
+        // come out in printed reading order and the review overlay upright.
+        let w = Double(buf.width), h = Double(buf.height)
+        let flipX = qrBox.map { $0.midX > w / 2 } ?? false
+        let flipY = qrBox.map { $0.midY < h / 2 } ?? false   // bottom-left ⇒ large y
+        func orient(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: flipX ? w - p.x : p.x, y: flipY ? h - p.y : p.y)
+        }
+        if flipX || flipY {
+            dots = dots.map(orient)
+            holes = holes.map(orient)
+        }
+        dots = orderDots(dots, rows: rows, cols: cols)
+        if rows * cols > 0 && dots.count != rows * cols {
+            warnings.append("Found \(dots.count) of \(rows * cols) aim dots — check lighting and that the whole sheet is in frame.")
+        }
+        if dots.isEmpty { warnings.append("No aim dots found.") }
+
+        let display = (flipX || flipY) ? (flippedImage(clean, flipX: flipX, flipY: flipY) ?? clean) : clean
+        return LadderDetection(
+            rectifiedImage: display,
+            imageSize: CGSize(width: buf.width, height: buf.height),
+            pixelsPerInch: pxPerInch, dotPixels: dots, holePixels: holes,
+            spec: spec, warnings: warnings
+        )
+    }
+
+    /// Mirrors a CGImage horizontally and/or vertically (top-left origin).
+    static func flippedImage(_ image: CGImage, flipX: Bool, flipY: Bool) -> CGImage? {
+        let w = image.width, h = image.height
+        guard let ctx = CGContext(
+            data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        // Plain draw into this context round-trips the image (identity), so apply
+        // an explicit mirror for each requested axis.
+        ctx.translateBy(x: flipX ? Double(w) : 0, y: flipY ? Double(h) : 0)
+        ctx.scaleBy(x: flipX ? -1 : 1, y: flipY ? -1 : 1)
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage()
+    }
+
+    /// Orders dots into reading order (rows top→bottom, columns left→right) so the
+    /// indices match the printed numerals.
+    static func orderDots(_ dots: [CGPoint], rows: Int, cols: Int) -> [CGPoint] {
+        guard !dots.isEmpty else { return [] }
+        if rows > 0, cols > 0, dots.count == rows * cols {
+            let byRow = dots.sorted { $0.y < $1.y }
+            var ordered: [CGPoint] = []
+            for r in 0..<rows {
+                ordered += byRow[(r * cols)..<((r + 1) * cols)].sorted { $0.x < $1.x }
+            }
+            return ordered
+        }
+        return dots.sorted { ($0.y, $0.x) < ($1.y, $1.x) }
+    }
+
+    /// QR exclusion zones (detected box + bottom-left corner safety net).
+    static func qrExclusions(in cgImage: CGImage, bufWidth: Int, bufHeight: Int) -> [CGRect] {
+        var ex: [CGRect] = []
+        if let qr = detectQRBox(in: cgImage, bufWidth: bufWidth, bufHeight: bufHeight) {
+            ex.append(qr.insetBy(dx: -0.04 * Double(bufWidth), dy: -0.02 * Double(bufHeight)))
+        }
+        ex.append(CGRect(x: 0, y: 0.80 * Double(bufHeight),
+                         width: 0.25 * Double(bufWidth), height: 0.20 * Double(bufHeight)))
+        return ex
     }
 
     // MARK: - QR
@@ -212,7 +324,6 @@ public enum ShotDetector {
         guard let filter = CIFilter(name: "CIPerspectiveCorrection") else {
             return (cgImage, paper.sizeInches.width)
         }
-        filter.setValue(ci, forKey: kCIInputImageKey)
         filter.setValue(CIVector(cgPoint: denorm(obs.topLeft)), forKey: "inputTopLeft")
         filter.setValue(CIVector(cgPoint: denorm(obs.topRight)), forKey: "inputTopRight")
         filter.setValue(CIVector(cgPoint: denorm(obs.bottomRight)), forKey: "inputBottomRight")
@@ -349,25 +460,39 @@ struct Bitmap {
         return (sx / n, sy / n)
     }
 
-    /// Dark connected components within the central region (header/footer/border
-    /// bands and any `exclusions` rects — e.g. the QR — excluded), filtered by
-    /// hole-sized bounding boxes.
-    func darkBlobs(minDiameterPx: Double, maxDiameterPx: Double, exclusions: [CGRect] = []) -> [Blob] {
-        let threshold = 0.38
-        // Exclusion bands (fractions of the image).
-        let topBand = Int(0.12 * Double(height))
-        let bottomBand = Int(0.88 * Double(height))
-        let borderX = Int(0.06 * Double(width))
-        let borderY = Int(0.05 * Double(height))
+    /// Dark connected components — bullet holes. Header/footer/border bands and
+    /// `exclusions` (e.g. the QR) are skipped.
+    func darkBlobs(minDiameterPx: Double, maxDiameterPx: Double, exclusions: [CGRect] = [],
+                   useBands: Bool = true) -> [Blob] {
+        connectedBlobs(minDiameterPx: minDiameterPx, maxDiameterPx: maxDiameterPx,
+                       exclusions: exclusions, useBands: useBands) { [self] x, y in
+            luma(x, y) < 0.38 && !isOrange(x, y)
+        }
+    }
+
+    /// Orange connected components — the printed aim dot(s). Used to locate every
+    /// dot on a ladder target.
+    func orangeBlobs(minDiameterPx: Double, maxDiameterPx: Double) -> [Blob] {
+        connectedBlobs(minDiameterPx: minDiameterPx, maxDiameterPx: maxDiameterPx,
+                       exclusions: [], useBands: false) { [self] x, y in
+            isOrange(x, y)
+        }
+    }
+
+    private func connectedBlobs(minDiameterPx: Double, maxDiameterPx: Double,
+                                exclusions: [CGRect], useBands: Bool,
+                                match: (Int, Int) -> Bool) -> [Blob] {
+        let topBand = useBands ? Int(0.12 * Double(height)) : 0
+        let bottomBand = useBands ? Int(0.88 * Double(height)) : height
+        let borderX = Int(0.04 * Double(width))
+        let borderY = Int(0.03 * Double(height))
 
         var visited = [Bool](repeating: false, count: width * height)
         var blobs: [Blob] = []
         let minArea = max(4.0, .pi / 4 * minDiameterPx * minDiameterPx * 0.4)
         let maxArea = .pi / 4 * maxDiameterPx * maxDiameterPx * 2.0
 
-        @inline(__always) func dark(_ x: Int, _ y: Int) -> Bool {
-            luma(x, y) < threshold && !isOrange(x, y)
-        }
+        @inline(__always) func dark(_ x: Int, _ y: Int) -> Bool { match(x, y) }
         @inline(__always) func allowed(_ x: Int, _ y: Int) -> Bool {
             guard x >= borderX, x < width - borderX,
                   y >= max(topBand, borderY), y < min(bottomBand, height - borderY)

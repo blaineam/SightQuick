@@ -7,6 +7,15 @@ All notable changes to SightQuick are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- **Group size at a glance**: every scanned group reports extreme spread and
+  mean radius in both linear (in/cm) and angular (MOA/MIL) units.
+- **Load-development ladders**: generate a numbered multi-dot sheet (6 or 10
+  dots), shoot one group per dot, and scan the whole sheet in one photo.
+  SightQuick finds every dot, clusters shots to the nearest dot, and ranks the
+  groups smallest-first — highlighting the accuracy node. Dots auto-label as a
+  charge ladder (start + step), and labels are editable per dot. Multi-dot
+  detection canonicalizes page orientation from the QR corner, so the dots come
+  out in printed reading order regardless of how the sheet was photographed.
 - **Gridless targets + virtual grid**: printed targets carry no grid (so one
   sheet works at any distance); at scan time SightQuick overlays a MOA/MIL/length
   grid sized to your profile on the rectified (flattened) photo. `TargetSpec`

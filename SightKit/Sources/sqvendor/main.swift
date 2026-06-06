@@ -120,6 +120,51 @@ case "samplepng":
         fail("Sample render failed: \(error.localizedDescription)")
     }
 
+case "laddersample":
+    // Render a consumer ladder target as a PNG with synthetic bullet holes near
+    // a few dots, so the app's "Try a Sample" exercises real detection.
+    let out = option("--out") ?? "sample-ladder.png"
+    let cols = Int(option("--cols") ?? "5") ?? 5
+    let rows = Int(option("--rows") ?? "2") ?? 2
+    let ppi = 200.0
+    let spec = TargetSpec(serial: UUID().uuidString, paperSize: .letter, ladderRows: rows, ladderCols: cols)
+    do {
+        let token = try TargetSerial.encode(spec)
+        let base = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: ppi, token: token)
+        let w = base.width, h = base.height
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
+            fail("Couldn't create bitmap context")
+        }
+        ctx.draw(base, in: CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.setFillColor(CGColor(red: 0.07, green: 0.07, blue: 0.07, alpha: 1))
+        // Three-shot groups of varying tightness on a subset of dots.
+        let dots = spec.dotsInches
+        let spreads: [Int: Double] = [0: 0.45, 2: 0.20, 5: 0.65, 7: 0.30]
+        let triad: [(Double, Double)] = [(-1, 0.4), (1, 0.2), (0, -0.6)]
+        for (idx, spread) in spreads where idx < dots.count {
+            let c = dots[idx]
+            for (dx, dy) in triad {
+                let px = c.x * ppi + dx * spread * ppi
+                let py = c.y * ppi + dy * spread * ppi
+                let r = 0.085 * ppi
+                // Flip y: CGContext origin is bottom-left.
+                ctx.fillEllipse(in: CGRect(x: px - r, y: Double(h) - py - r, width: 2 * r, height: 2 * r))
+            }
+        }
+        guard let image = ctx.makeImage() else { fail("Couldn't render sample") }
+        let url = URL(fileURLWithPath: out)
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else {
+            fail("Couldn't create PNG destination")
+        }
+        CGImageDestinationAddImage(dest, image, nil)
+        guard CGImageDestinationFinalize(dest) else { fail("Couldn't write PNG") }
+        print("✓ wrote \(out) (\(rows)×\(cols) ladder, holes on dots \(spreads.keys.sorted()))")
+    } catch {
+        fail("Ladder sample render failed: \(error.localizedDescription)")
+    }
+
 case "help", "--help", "-h", .none:
     print(usage)
 

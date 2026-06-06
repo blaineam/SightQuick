@@ -25,6 +25,20 @@ small consumable in-app purchase, good for one complete zeroing session.
 The scope math (group averaging, outlier rejection, and the two-group
 equivalent-clicks calibration) is a direct implementation of `Legacy/algo.pdf`.
 
+Every scanned group also reports its **size** — extreme spread and mean radius,
+in both linear (in/cm) and angular (MOA/MIL) units.
+
+## Load-development ladders
+
+Reloaders can generate a numbered multi-dot **ladder** sheet (6 or 10 dots),
+shoot one group per dot at increasing charge weights, and scan the whole sheet
+in a single photo. SightQuick detects every dot, clusters the holes to the
+nearest dot (with a tap-to-fix review editor), and ranks the groups
+smallest-first to highlight the **accuracy node**. Dots auto-label as a charge
+ladder (start + step) and labels are editable per dot. Detection
+canonicalizes page orientation from the QR corner, so dots always come out in
+printed reading order.
+
 ## Architecture
 
 XcodeGen is the source of truth (`project.yml`); the `.xcodeproj` is generated

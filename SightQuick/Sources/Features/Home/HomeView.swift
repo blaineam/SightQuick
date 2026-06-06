@@ -4,6 +4,7 @@ import SightKit
 struct HomeView: View {
     @Environment(Router.self) private var router
     @Environment(SessionStore.self) private var sessions
+    @Environment(LadderStore.self) private var ladders
     @Environment(CreditLedger.self) private var ledger
     @Environment(ForgeryGuard.self) private var forgeryGuard
 
@@ -14,10 +15,11 @@ struct HomeView: View {
                 if forgeryGuard.isLocked { lockoutBanner }
                 newTargetButton
                 activateButton
-                if sessions.sessions.isEmpty {
+                if sessions.sessions.isEmpty && ladders.ladders.isEmpty {
                     howItWorks
                 } else {
-                    sessionList
+                    if !sessions.sessions.isEmpty { sessionList }
+                    if !ladders.ladders.isEmpty { ladderList }
                 }
             }
             .padding()
@@ -153,12 +155,56 @@ struct HomeView: View {
         }
     }
 
+    private var ladderList: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Load ladders").font(.headline)
+            ForEach(ladders.ladders) { ladder in
+                Button { router.push(.ladder(ladder.id)) } label: {
+                    LadderRow(ladder: ladder)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private var backdrop: some View {
         LinearGradient(
             colors: [Color.sqOrange.opacity(0.06), .clear],
             startPoint: .top, endPoint: .center
         )
         .ignoresSafeArea()
+    }
+}
+
+struct LadderRow: View {
+    let ladder: LadderSession
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.sqOrange.opacity(0.15))
+                Image(systemName: "list.number").foregroundStyle(.sqOrange)
+            }
+            .frame(width: 44, height: 44)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(ladder.title).font(.subheadline.bold())
+                Text("\(ladder.dots.count) dots · \(ladder.createdAt, format: .dateTime.month().day().year())")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                if let best = ladder.ranked.first {
+                    Text("Node \(best.label)").font(.caption.bold()).foregroundStyle(.sqOrange)
+                    Text("\(ladder.shotDotCount) groups").font(.caption2).foregroundStyle(.secondary)
+                } else {
+                    Text("No groups yet").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: 130, alignment: .trailing)
+        }
+        .sqCard()
     }
 }
 

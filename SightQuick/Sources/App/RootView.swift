@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(Router.self) private var router
     @Environment(SessionStore.self) private var sessions
+    @Environment(LadderStore.self) private var ladders
     @Environment(CloudKitTrust.self) private var cloudTrust
     @Environment(\.scenePhase) private var scenePhase
 
@@ -15,6 +16,7 @@ struct RootView: View {
                     switch route {
                     case .generate: GenerateTargetView()
                     case .session(let id): SessionDetailView(sessionID: id)
+                    case .ladder(let id): LadderDetailView(ladderID: id)
                     case .store: StoreView()
                     case .settings: SettingsView()
                     }
@@ -25,6 +27,9 @@ struct RootView: View {
         }
         .fullScreenCover(item: $router.activateRequest) { _ in
             ActivateView()
+        }
+        .fullScreenCover(item: $router.ladderScanRequest) { request in
+            LadderScanView(ladderID: request.ladderID)
         }
         .task {
             handleLaunchRoute()
@@ -52,6 +57,8 @@ struct RootView: View {
         case "activate": router.activateRequest = ActivateRequest()
         case "session":
             if let first = sessions.sessions.first { router.push(.session(first.id)) }
+        case "ladder":
+            if let first = ladders.ladders.first { router.push(.ladder(first.id)) }
         default: break
         }
     }

@@ -4,21 +4,28 @@ import SightKit
 struct GenerateTargetView: View {
     @Environment(Router.self) private var router
     @Environment(SessionStore.self) private var sessions
+    @Environment(LadderStore.self) private var ladderStore
     @Environment(ProfileStore.self) private var profiles
     @Environment(CreditLedger.self) private var ledger
     @Environment(AppSettings.self) private var settings
     @Environment(ForgeryGuard.self) private var forgeryGuard
 
+    private enum TargetType { case zero, ladder }
+    @State private var type: TargetType = .zero
     @State private var paperSize: PaperSize = .letter
+    @State private var ladderDots = 10           // 6 (2×3) or 10 (2×5)
+    @State private var chargeStart = 43.0
+    @State private var chargeStep = 0.2
     @State private var previewSpec = TargetSpec.mint(paperSize: .letter)
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 preview
+                typePicker
                 paperPicker
                 profilePicker
-                gridNote
+                if type == .ladder { ladderOptions } else { gridNote }
                 costRow
                 generateButton
             }
@@ -27,13 +34,48 @@ struct GenerateTargetView: View {
         .navigationTitle("New Target")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: paperSize) { previewSpec = makeSpec() }
+        .onChange(of: type) { previewSpec = makeSpec() }
+        .onChange(of: ladderDots) { previewSpec = makeSpec() }
         .onAppear { previewSpec = makeSpec() }
     }
 
     // Printed targets are gridless (works at any distance); the grid is shown
     // virtually over the photo at scan time, sized to the rifle profile.
     private func makeSpec(serial: String = TargetSerial.mintSerial()) -> TargetSpec {
-        TargetSpec(serial: serial, paperSize: paperSize, system: settings.system)
+        if type == .ladder {
+            return TargetSpec(serial: serial, paperSize: paperSize, system: settings.system,
+                              ladderRows: 2, ladderCols: ladderDots / 2)
+        }
+        return TargetSpec(serial: serial, paperSize: paperSize, system: settings.system)
+    }
+
+    private var typePicker: some View {
+        Picker("Type", selection: $type) {
+            Text("Zero").tag(TargetType.zero)
+            Text("Load Ladder").tag(TargetType.ladder)
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private var ladderOptions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Load ladder", systemImage: "list.number")
+                .font(.subheadline.bold())
+            Picker("Dots", selection: $ladderDots) {
+                Text("6 dots (2×3)").tag(6)
+                Text("10 dots (2×5)").tag(10)
+            }
+            .pickerStyle(.segmented)
+            Stepper("Start charge: \(chargeStart, format: .number.precision(.fractionLength(1)))",
+                    value: $chargeStart, in: 1...200, step: 0.1)
+            Stepper("Step: +\(chargeStep, format: .number.precision(.fractionLength(1)))",
+                    value: $chargeStep, in: 0.1...5, step: 0.1)
+            Text("Labels: " + LadderSession.chargeLabels(count: ladderDots, start: chargeStart, step: chargeStep)
+                .prefix(4).joined(separator: ", ") + " …")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .sqCard()
     }
 
     private var gridNote: some View {
@@ -178,15 +220,23 @@ struct GenerateTargetView: View {
     private func generate() {
         let spec = makeSpec()
         guard ledger.spend(for: spec.serial) else { return }
-        let session = ZeroingSession(
-            serial: spec.serial,
-            paperSize: paperSize,
-            system: settings.system,
-            createdAt: spec.createdAt,
-            profile: profiles.selected
-        )
-        sessions.upsert(session)
         router.path.removeLast() // drop Generate
-        router.push(.session(session.id))
+        if type == .ladder {
+            let count = ladderDots
+            let labels = LadderSession.chargeLabels(count: count, start: chargeStart, step: chargeStep)
+            let dots = (0..<count).map { LadderDot(index: $0, label: labels[$0]) }
+            let ladder = LadderSession(
+                serial: spec.serial, paperSize: paperSize, system: settings.system,
+                rows: 2, cols: count / 2, createdAt: spec.createdAt,
+                profile: profiles.selected, dots: dots)
+            ladderStore.upsert(ladder)
+            router.push(.ladder(ladder.id))
+        } else {
+            let session = ZeroingSession(
+                serial: spec.serial, paperSize: paperSize, system: settings.system,
+                createdAt: spec.createdAt, profile: profiles.selected)
+            sessions.upsert(session)
+            router.push(.session(session.id))
+        }
     }
 }

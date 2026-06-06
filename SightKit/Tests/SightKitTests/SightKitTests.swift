@@ -214,6 +214,45 @@ struct UnitsTests {
     }
 }
 
+// MARK: - Load-development ladder
+
+@Suite("Ladder")
+struct LadderTests {
+    @Test("Ladder spec yields a reading-order dot grid")
+    func dots() {
+        let s = TargetSpec(serial: "s", paperSize: .letter, ladderRows: 2, ladderCols: 5)
+        #expect(s.isLadder)
+        #expect(s.dotsInches.count == 10)
+        let d = s.dotsInches
+        #expect(d.first!.x < d.last!.x)  // left → right
+        #expect(d.first!.y < d.last!.y)  // top → bottom
+    }
+
+    @Test("A single target has exactly one dot")
+    func single() {
+        #expect(TargetSpec.mint(paperSize: .letter).dotsInches.count == 1)
+    }
+
+    @Test("Clustering assigns each hole to the nearest dot, dropping far strays")
+    func cluster() {
+        let dots = [Vec2(0, 0), Vec2(10, 0)]
+        let holes = [Vec2(0.2, 0.1), Vec2(9.8, -0.2), Vec2(0, -0.3), Vec2(50, 50)]
+        let a = LadderAnalyzer.assign(holes: holes, dots: dots, maxDist: 3)
+        #expect(a[0] == 0)
+        #expect(a[1] == 1)
+        #expect(a[2] == 0)
+        #expect(a[3] == nil) // far stray dropped
+    }
+
+    @Test("Ladder spec QR round-trips rows/cols")
+    func roundTrip() throws {
+        let s = TargetSpec(serial: UUID().uuidString, paperSize: .letter, ladderRows: 2, ladderCols: 3)
+        let decoded = try TargetSerial.decode(TargetSerial.encode(s))
+        #expect(decoded.ladderRows == 2)
+        #expect(decoded.ladderCols == 3)
+    }
+}
+
 // MARK: - Serial signing
 
 @Suite("Target serial")
@@ -308,5 +347,21 @@ struct DetectionTests {
             let s = shot.offsetInches
             #expect(!(s.x < -2.5 && s.y < -2.5), "shot at \(s) looks like a QR-corner false positive")
         }
+    }
+
+    @Test("Ladder detection finds all dots and clusters shots onto fired dots")
+    func ladderSample() throws {
+        // The fixture is a 2×5 ladder with 3-shot groups on dots 1, 3, 6, 8.
+        let det = ShotDetector.detectLadder(in: try fixture("ladder-sample"))
+        #expect(det.dotPixels.count == 10)
+        #expect(det.holePixels.count >= 10) // ~12 holes (4 groups × 3)
+
+        // Cluster each hole to its nearest dot and count per dot (inches space).
+        let ppi = det.pixelsPerInch
+        let dotsIn = det.dotPixels.map { Vec2(Double($0.x) / ppi, Double($0.y) / ppi) }
+        let holesIn = det.holePixels.map { Vec2(Double($0.x) / ppi, Double($0.y) / ppi) }
+        let assigned = LadderAnalyzer.assign(holes: holesIn, dots: dotsIn, maxDist: 3)
+        let fired = Set(assigned.compactMap { $0 })
+        #expect(fired == Set([0, 2, 5, 7]))
     }
 }
