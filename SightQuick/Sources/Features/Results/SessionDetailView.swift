@@ -46,6 +46,10 @@ struct SessionDetailView: View {
             VStack(spacing: 18) {
                 AdjustmentCard(session: session)
 
+                if let latest = session.groups.last {
+                    GroupStatCard(group: latest, profile: session.profile, system: session.system)
+                }
+
                 Button {
                     router.scanRequest = ScanRequest(sessionID: sessionID)
                 } label: {

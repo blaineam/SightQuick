@@ -250,6 +250,17 @@ public struct Profile: Identifiable, Sendable, Codable, Hashable {
 
     public var distanceText: String { "\(Int(distanceValue)) \(distanceUnit.short)" }
 
+    /// Inches subtended by one of the optic's angular units (MOA/MIL) at distance.
+    public var inchesPerAngularUnit: Double { clickUnit.radiansPerUnit * distanceInches }
+
+    /// A linear size (inches) expressed in the profile's angular unit (0 if N/A).
+    public func angularSize(inches: Double) -> Double {
+        inchesPerAngularUnit > 0 ? inches / inchesPerAngularUnit : 0
+    }
+
+    /// "MOA" / "MIL".
+    public var angularUnitName: String { clickUnit.displayName }
+
     public static let `default` = Profile(name: "My Rifle")
 }
 
@@ -292,7 +303,8 @@ public struct ShotGroup: Identifiable, Sendable, Codable, Hashable {
         return Vec2(c.x / ipc, c.y / ipc)
     }
 
-    /// Extreme spread (largest pairwise distance) in inches.
+    /// Extreme spread (largest pairwise distance) in inches — the group "size".
+    /// Uses *all* shots (a flier counts against your group size).
     public var extremeSpreadInches: Double {
         var maxD = 0.0
         for i in shots.indices {
@@ -301,6 +313,14 @@ public struct ShotGroup: Identifiable, Sendable, Codable, Hashable {
             }
         }
         return maxD
+    }
+
+    /// Mean radius: average distance of each shot from the group center. More
+    /// flier-tolerant than extreme spread. Uses all shots.
+    public var meanRadiusInches: Double {
+        guard !shots.isEmpty else { return 0 }
+        let c = centroidInches(discardOutlier: false)
+        return shots.map { $0.offsetInches.distance(to: c) }.reduce(0, +) / Double(shots.count)
     }
 }
 

@@ -177,6 +177,20 @@ struct UnitsTests {
         #expect(adj.horizontalMoveText == "2.00 in")
     }
 
+    @Test("Group size: extreme spread, mean radius, and angular size")
+    func groupSize() {
+        let g = ShotGroup(shots: [
+            Shot(offsetInches: Vec2(0, 0)),
+            Shot(offsetInches: Vec2(1, 0)),
+            Shot(offsetInches: Vec2(0.5, 0.5)),
+        ])
+        #expect(abs(g.extremeSpreadInches - 1.0) < 1e-9) // (0,0)→(1,0)
+        #expect(g.meanRadiusInches > 0 && g.meanRadiusInches < g.extremeSpreadInches)
+        let p = Profile.default // ¼ MOA @ 100 yd → 1 MOA ≈ 1.047"
+        #expect(abs(p.angularSize(inches: 1.047) - 1.0) < 0.01)
+        #expect(p.angularUnitName == "MOA")
+    }
+
     @Test("Grid units size squares by angle (MOA/MIL) or length")
     func gridUnits() {
         // 100 yd = 3600 inches.
