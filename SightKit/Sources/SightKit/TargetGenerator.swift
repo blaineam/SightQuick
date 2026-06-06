@@ -117,19 +117,24 @@ public enum TargetGenerator {
             width: pt(pageW - 2 * margin), height: pt(pageH - 2 * margin)
         )
 
-        // Light-gray ¼" grid inside the printable area.
+        // Light-gray grid (¼" / 1 cm), anchored to the aim point so a line runs
+        // through the dot's center and every square is a clean unit from center.
         ctx.saveGState()
         ctx.clip(to: inner)
         ctx.setStrokeColor(gridColor)
         ctx.setLineWidth(0.4)
         let step = spec.gridSpacingInches
-        var x = margin
+        let aimX = CGFloat(spec.aimPointInches.x)
+        let aimY = CGFloat(spec.aimPointInches.y)
+        // Leftmost / topmost gridline ≥ margin that's an exact multiple of `step`
+        // away from the aim point.
+        var x = aimX - (((aimX - margin) / step).rounded(.down)) * step
         while x <= pageW - margin + 0.001 {
             ctx.move(to: cg(x, margin))
             ctx.addLine(to: cg(x, pageH - margin))
             x += step
         }
-        var y = margin
+        var y = aimY - (((aimY - margin) / step).rounded(.down)) * step
         while y <= pageH - margin + 0.001 {
             ctx.move(to: cg(margin, y))
             ctx.addLine(to: cg(pageW - margin, y))
