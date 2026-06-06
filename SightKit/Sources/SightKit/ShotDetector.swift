@@ -78,10 +78,10 @@ public enum ShotDetector {
         let paper = spec?.paperSize ?? .letter
         let margin = spec?.marginInches ?? 0.5
 
-        // 2. Rectify off the page border AND canonicalize orientation (QR →
-        // bottom-left) so the flattened image is upright. Returns the image plus
-        // the physical width (inches) that it spans.
-        let (rect, physicalWidthInches) = orientedRectified(cgImage, paper: paper, margin: margin)
+        // 2. Flatten the page from the 4 corner fiducials (falling back to the
+        // border) AND canonicalize orientation (QR → bottom-left) so the image is
+        // upright. Returns the image plus the physical width (inches) it spans.
+        let (rect, physicalWidthInches) = correctedRectified(cgImage, spec: spec, paper: paper, margin: margin)
 
         // 3. Pull a top-origin RGBA buffer at working resolution.
         guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
@@ -149,9 +149,10 @@ public enum ShotDetector {
         let spec = decodeSpec(in: cgImage) ?? hint
         let paper = spec?.paperSize ?? .letter
         let margin = spec?.marginInches ?? 0.5
-        // Rectify + canonicalize orientation (QR → bottom-left) so the sheet is
-        // upright and dots come out in printed reading order.
-        let (rect, physicalWidthInches) = orientedRectified(cgImage, paper: paper, margin: margin)
+        // Ladders use the border-rectangle rectify (its hole/QR tuning is
+        // calibrated to the full border-to-border crop); pass spec: nil to skip
+        // the fiducial crop. Orientation is still canonicalized via the QR.
+        let (rect, physicalWidthInches) = correctedRectified(cgImage, spec: nil, paper: paper, margin: margin)
         guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
             return LadderDetection(spec: spec, warnings: warnings + ["Could not read the photo."])
         }
@@ -254,25 +255,76 @@ public enum ShotDetector {
         return ex
     }
 
-    /// Rectifies AND canonicalizes orientation: the QR is always printed in the
-    /// bottom-left, so the image is flipped until the QR lands there. Without this
-    /// the perspective-corrected image comes out vertically mirrored (upside down),
-    /// which flips the overlay, the virtual grid, and the elevation sign. Returns
-    /// a clean, upright raster plus the physical width (inches) it spans.
-    static func orientedRectified(_ cgImage: CGImage, paper: PaperSize, margin: Double) -> (CGImage, Double) {
+    /// Best-available rectification: prefer the AR-style 4-corner-fiducial
+    /// homography (most accurate — wide baseline markers), falling back to the
+    /// page-border rectangle. Both are then oriented upright via the QR corner.
+    /// Returns a clean, upright raster plus the physical width (inches) it spans.
+    static func correctedRectified(_ cgImage: CGImage, spec: TargetSpec?, paper: PaperSize, margin: Double) -> (CGImage, Double) {
+        if let spec, let (img, widthInches) = fiducialRectify(cgImage, spec: spec) {
+            return (canonicalizeByQR(img), widthInches)
+        }
         let (rect, widthInches) = rectify(cgImage, paper: paper, margin: margin)
-        // Re-render to a plain bitmap so Vision reads the QR reliably (it is
-        // flaky on raw Core Image output).
         guard let buf0 = Bitmap(cgImage: rect, maxWidth: workingWidth),
               let clean = buf0.makeCGImage() else { return (rect, widthInches) }
+        return (canonicalizeByQR(clean), widthInches)
+    }
+
+    /// Flips a (already-flattened) image until the QR sits bottom-left, so the
+    /// result is upright regardless of how the sheet was photographed.
+    static func canonicalizeByQR(_ clean: CGImage) -> CGImage {
         let w = Double(clean.width), h = Double(clean.height)
         guard let qr = detectQRBox(in: clean, bufWidth: clean.width, bufHeight: clean.height) else {
-            return (clean, widthInches) // no QR symbol found — leave as-is
+            return clean
         }
         let flipX = qr.midX > w / 2          // QR should be on the left
         let flipY = qr.midY < h / 2          // QR should be at the bottom (large y)
-        guard flipX || flipY else { return (clean, widthInches) }
-        return (flippedImage(clean, flipX: flipX, flipY: flipY) ?? clean, widthInches)
+        guard flipX || flipY else { return clean }
+        return flippedImage(clean, flipX: flipX, flipY: flipY) ?? clean
+    }
+
+    /// Detects the four corner fiducial squares and warps the page flat from them
+    /// (homography). Returns the flattened image (fiducial-center to fiducial-
+    /// center) + the inch span of its width, or nil if 4 markers weren't found.
+    static func fiducialRectify(_ cgImage: CGImage, spec: TargetSpec) -> (CGImage, Double)? {
+        guard let buf = Bitmap(cgImage: cgImage, maxWidth: workingWidth),
+              let src = buf.makeCGImage() else { return nil }
+        let w = Double(buf.width), h = Double(buf.height)
+        let diag = hypot(w, h)
+        // Solid, roughly-square dark blobs that could be corner markers.
+        let squares = buf.solidSquareBlobs(minDiameterPx: 0.012 * diag, maxDiameterPx: 0.10 * diag)
+        guard squares.count >= 4 else { return nil }
+
+        // Pick the blob nearest each image corner (markers span the page corners).
+        let corners = [CGPoint(x: 0, y: 0), CGPoint(x: w, y: 0),
+                       CGPoint(x: w, y: h), CGPoint(x: 0, y: h)]
+        var pts: [CGPoint] = []
+        for corner in corners {
+            guard let best = squares.min(by: {
+                hypot($0.cx - corner.x, $0.cy - corner.y) < hypot($1.cx - corner.x, $1.cy - corner.y)
+            }) else { return nil }
+            pts.append(CGPoint(x: best.cx, y: best.cy))
+        }
+        // Reject degenerate picks (same blob chosen twice, or markers too close).
+        for i in 0..<4 {
+            for j in (i + 1)..<4 where hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 0.15 * diag {
+                return nil
+            }
+        }
+
+        // Warp the detected quad (TL,TR,BR,BL) to an axis-aligned rectangle.
+        let ci = CIImage(cgImage: src)
+        guard let filter = CIFilter(name: "CIPerspectiveCorrection") else { return nil }
+        func toCI(_ p: CGPoint) -> CIVector { CIVector(x: p.x, y: h - p.y) } // top-left → CI bottom-left
+        filter.setValue(ci, forKey: kCIInputImageKey)
+        filter.setValue(toCI(pts[0]), forKey: "inputTopLeft")
+        filter.setValue(toCI(pts[1]), forKey: "inputTopRight")
+        filter.setValue(toCI(pts[2]), forKey: "inputBottomRight")
+        filter.setValue(toCI(pts[3]), forKey: "inputBottomLeft")
+        guard let out = filter.outputImage,
+              let corrected = CIContext(options: nil).createCGImage(out, from: out.extent),
+              let cleanBuf = Bitmap(cgImage: corrected, maxWidth: workingWidth),
+              let clean = cleanBuf.makeCGImage() else { return nil }
+        return (clean, Double(spec.fiducialSpanInches.width))
     }
 
     // MARK: - QR
@@ -502,13 +554,28 @@ struct Bitmap {
         }
     }
 
+    /// Solid, roughly-square dark blobs — the corner fiducial markers. Scans the
+    /// whole frame (no border/band insets) since markers can sit near the photo's
+    /// edge, then keeps only compact, well-filled squares.
+    func solidSquareBlobs(minDiameterPx: Double, maxDiameterPx: Double) -> [Blob] {
+        connectedBlobs(minDiameterPx: minDiameterPx, maxDiameterPx: maxDiameterPx,
+                       exclusions: [], useBands: false, inset: false) { [self] x, y in
+            luma(x, y) < 0.40
+        }
+        .filter { b in
+            let aspect = min(b.width, b.height) / max(b.width, b.height)
+            let fill = b.area / (b.width * b.height)
+            return aspect >= 0.6 && fill >= 0.55
+        }
+    }
+
     private func connectedBlobs(minDiameterPx: Double, maxDiameterPx: Double,
-                                exclusions: [CGRect], useBands: Bool,
+                                exclusions: [CGRect], useBands: Bool, inset: Bool = true,
                                 match: (Int, Int) -> Bool) -> [Blob] {
         let topBand = useBands ? Int(0.12 * Double(height)) : 0
         let bottomBand = useBands ? Int(0.88 * Double(height)) : height
-        let borderX = Int(0.04 * Double(width))
-        let borderY = Int(0.03 * Double(height))
+        let borderX = inset ? Int(0.04 * Double(width)) : 0
+        let borderY = inset ? Int(0.03 * Double(height)) : 0
 
         var visited = [Bool](repeating: false, count: width * height)
         var blobs: [Blob] = []

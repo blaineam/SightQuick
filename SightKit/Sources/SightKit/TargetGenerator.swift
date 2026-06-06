@@ -152,16 +152,14 @@ public enum TargetGenerator {
         ctx.setLineWidth(pt(0.06 * s))
         ctx.stroke(inner)
 
-        // Four solid corner registration squares.
-        let fid = pt(0.22 * s)
-        for corner in [
-            CGPoint(x: inner.minX, y: inner.minY),
-            CGPoint(x: inner.maxX - fid, y: inner.minY),
-            CGPoint(x: inner.minX, y: inner.maxY - fid),
-            CGPoint(x: inner.maxX - fid, y: inner.maxY - fid),
-        ] {
-            ctx.setFillColor(ink)
-            ctx.fill(CGRect(x: corner.x, y: corner.y, width: fid, height: fid))
+        // Four solid corner fiducial markers — isolated from the border (white
+        // gap) so each detects as a clean solid square. These span the page and
+        // are the AR-style markers the scanner uses for perspective correction.
+        let fid = pt(spec.fiducialSizeInches)
+        ctx.setFillColor(ink)
+        for c in spec.fiducialCentersInches {
+            let center = cg(CGFloat(c.x), CGFloat(c.y))
+            ctx.fill(CGRect(x: center.x - fid / 2, y: center.y - fid / 2, width: fid, height: fid))
         }
 
         // Orange aim dot(s) — one for a zeroing target, a numbered grid for a
@@ -196,17 +194,20 @@ public enum TargetGenerator {
                      align: .center, weight: .regular)
         }
 
-        // QR code (signed spec) bottom-left inside the margin. Vendor packs pass
-        // a precomputed Ed25519 token; consumer targets fall back to HMAC.
+        // QR code (signed spec) along the bottom, shifted right of the bottom-left
+        // corner fiducial so the marker stays an isolated, detectable square.
+        // Vendor packs pass a precomputed Ed25519 token; consumers fall back to HMAC.
         let qrToken = token ?? (try? TargetSerial.encode(spec))
         if let qrToken, let qr = qrImage(from: qrToken) {
             let qrSize = pt(1.8 * s)
-            let qrRect = CGRect(x: inner.minX + pt(0.15 * s), y: inner.minY + pt(0.15 * s), width: qrSize, height: qrSize)
+            let qrLeft = pt(margin + 0.13 * s + spec.fiducialSizeInches + 0.25 * s)
+            let qrRect = CGRect(x: qrLeft, y: inner.minY + pt(0.15 * s), width: qrSize, height: qrSize)
             ctx.interpolationQuality = .none
             ctx.draw(qr, in: qrRect)
             ctx.interpolationQuality = .default
-            drawText("SN \(spec.shortSerial)", at: cg(margin + 0.15 * s, pageH - margin - 0.18 * s), in: ctx,
-                     fontSize: pt(0.10 * s), color: ink, align: .left, weight: .regular)
+            drawText("SN \(spec.shortSerial)",
+                     at: CGPoint(x: qrLeft, y: inner.minY + pt(0.15 * s) - pt(0.16 * s)),
+                     in: ctx, fontSize: pt(0.10 * s), color: ink, align: .left, weight: .regular)
         }
 
         // Footer instructions bottom-center.

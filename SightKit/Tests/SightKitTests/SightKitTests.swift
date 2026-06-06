@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import CoreGraphics
+import CoreImage
 import ImageIO
 import CryptoKit
 @testable import SightKit
@@ -363,5 +364,31 @@ struct DetectionTests {
         let assigned = LadderAnalyzer.assign(holes: holesIn, dots: dotsIn, maxDist: 3)
         let fired = Set(assigned.compactMap { $0 })
         #expect(fired == Set([0, 2, 5, 7]))
+    }
+
+    @Test("Corner-fiducial homography flattens a perspective-warped target, aim centered")
+    func fiducialPerspective() throws {
+        let spec = TargetSpec.mint(paperSize: .letter)
+        let flat = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 150)
+        // Warp it like an angled phone photo (top edge pushed in / keystoned).
+        let ci = CIImage(cgImage: flat)
+        let e = ci.extent
+        let f = try #require(CIFilter(name: "CIPerspectiveTransform"))
+        f.setValue(ci, forKey: kCIInputImageKey)
+        f.setValue(CIVector(x: e.minX + 0.12 * e.width, y: e.maxY - 0.05 * e.height), forKey: "inputTopLeft")
+        f.setValue(CIVector(x: e.maxX - 0.12 * e.width, y: e.maxY), forKey: "inputTopRight")
+        f.setValue(CIVector(x: e.maxX, y: e.minY), forKey: "inputBottomRight")
+        f.setValue(CIVector(x: e.minX, y: e.minY + 0.03 * e.height), forKey: "inputBottomLeft")
+        let out = try #require(f.outputImage)
+        let warped = try #require(CIContext().createCGImage(out, from: out.extent))
+
+        let r = ShotDetector.detect(in: warped)
+        #expect(r.aimDetected)
+        // The aim dot should land near the center of the flattened image
+        // (fiducial-to-fiducial span), regardless of the warp.
+        let fx = r.aimPixel.x / r.imageSize.width
+        let fy = r.aimPixel.y / r.imageSize.height
+        #expect(abs(fx - 0.5) < 0.12, "aim x frac \(fx)")
+        #expect(abs(fy - 0.5) < 0.12, "aim y frac \(fy)")
     }
 }

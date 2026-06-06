@@ -143,6 +143,36 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
 
     public var isLadder: Bool { ladderRows > 0 && ladderCols > 0 }
 
+    /// Cosmetic scale — header/QR/fiducials grow on large sheets (matches the
+    /// generator). The grid stays a true unit.
+    public var cosmeticScale: Double { min(3.0, max(1.0, paperSize.sizeInches.width / 8.5)) }
+
+    /// Side length (inches) of each corner fiducial marker square.
+    public var fiducialSizeInches: Double { 0.34 * cosmeticScale }
+
+    /// Centers (inches from the page's top-left) of the four corner fiducial
+    /// markers — TL, TR, BR, BL. These span the page and act as the AR-style
+    /// markers for perspective correction; they're inset from the border with a
+    /// white gap so each detects as an isolated solid square.
+    public var fiducialCentersInches: [CGPoint] {
+        let sz = paperSize.sizeInches
+        let s = cosmeticScale
+        let inset = marginInches + 0.13 * s + fiducialSizeInches / 2
+        return [
+            CGPoint(x: inset, y: inset),
+            CGPoint(x: sz.width - inset, y: inset),
+            CGPoint(x: sz.width - inset, y: sz.height - inset),
+            CGPoint(x: inset, y: sz.height - inset),
+        ]
+    }
+
+    /// Horizontal / vertical inch span between opposite fiducial centers — the
+    /// physical size the perspective-corrected (fiducial-to-fiducial) image spans.
+    public var fiducialSpanInches: CGSize {
+        let c = fiducialCentersInches
+        return CGSize(width: c[1].x - c[0].x, height: c[3].y - c[0].y)
+    }
+
     /// Aim-dot centers, in inches from the page's top-left. A single-dot target
     /// returns just the aim point; a ladder returns an evenly-spaced grid inside
     /// the printable area (with extra top room for the header).

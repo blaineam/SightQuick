@@ -6,6 +6,14 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **AR-style marker perspective correction**: the four corner squares are now
+  isolated fiducial markers spanning the page; the scanner detects all four and
+  warps the photo flat from them (a wide-baseline homography), far more accurate
+  than border detection at steep angles. The QR is the orientation cue (which
+  corner is "down"). Falls back to border detection if all four markers aren't
+  found.
+
 ### Fixed
 - **Grid now centers on the aim dot**: the aim point was found as the centroid
   of *all* orange — which the orange subtitle text pulled upward, offsetting the
