@@ -131,9 +131,11 @@ struct ScanView: View {
 
     private func loadSample() {
         if let url = Bundle.main.url(forResource: "sample-target", withExtension: "png"),
-           let data = try? Data(contentsOf: url),
-           let image = UIImage(data: data), let cg = image.cgImage {
-            detect(cg, preFlattened: false) // sample is already flat
+           let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
+            // Route through the same corner-correction stage as a real capture so
+            // it lands upright and correctly scaled (the auto-rectifier degrades
+            // the QR on an already-flat image and can't recover orientation).
+            captured = CapturedImage(image: image)
         }
     }
 }
