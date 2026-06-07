@@ -365,9 +365,14 @@ public enum ShotDetector {
         // text). We only need their four corner positions for the homography —
         // orientation is fixed afterward by the QR (caller). The markers give the
         // crop AND the exact scale (their physical span is known).
-        let minSz = 0.03 * diag, maxSz = 0.16 * diag
+        let minSz = 0.018 * diag, maxSz = 0.16 * diag
         var markers = detectFinders(buf, minSizePx: minSz, maxSizePx: maxSz).map(\.center)
         markers += buf.solidSquareBlobs(minDiameterPx: minSz, maxDiameterPx: maxSz).map { CGPoint(x: $0.cx, y: $0.cy) }
+        // Drop anything inside the QR (its own finder patterns look like markers).
+        if let qr = detectQRBox(in: src, bufWidth: buf.width, bufHeight: buf.height) {
+            let box = qr.insetBy(dx: -0.03 * w, dy: -0.03 * h)
+            markers = markers.filter { !box.contains($0) }
+        }
         markers = spread(markers, minGap: 0.12 * diag)
         guard markers.count >= 4 else { return nil }
 

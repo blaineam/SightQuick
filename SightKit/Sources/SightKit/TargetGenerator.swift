@@ -214,9 +214,9 @@ public enum TargetGenerator {
         // Vendor packs pass a precomputed Ed25519 token; consumers fall back to HMAC.
         let qrToken = token ?? (try? TargetSerial.encode(spec))
         if let qrToken, let qr = qrImage(from: qrToken) {
-            let qrSize = pt(1.2 * s)   // compact binary payload keeps it small
-            let qrLeft = pt(margin + 0.13 * s + spec.fiducialSizeInches + 0.2 * s)
-            let qrBottom = inner.minY + pt(0.15 * s)
+            let qrSize = pt(0.9 * s)   // compact binary payload keeps it small & out of the way
+            let qrLeft = pt(margin + 0.08 * s + spec.fiducialSizeInches + 0.15 * s)
+            let qrBottom = inner.minY + pt(0.12 * s)
             ctx.interpolationQuality = .none
             ctx.draw(qr, in: CGRect(x: qrLeft, y: qrBottom, width: qrSize, height: qrSize))
             ctx.interpolationQuality = .default

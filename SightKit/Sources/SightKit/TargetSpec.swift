@@ -147,7 +147,7 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     public var cosmeticScale: Double { min(3.0, max(1.0, paperSize.sizeInches.width / 8.5)) }
 
     /// Side length (inches) of each corner fiducial marker square.
-    public var fiducialSizeInches: Double { 0.55 * cosmeticScale }
+    public var fiducialSizeInches: Double { 0.4 * cosmeticScale }
 
     /// Centers (inches from the page's top-left) of the four corner fiducial
     /// markers — TL, TR, BR, BL. These span the page and act as the AR-style
@@ -156,7 +156,7 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     public var fiducialCentersInches: [CGPoint] {
         let sz = paperSize.sizeInches
         let s = cosmeticScale
-        let inset = marginInches + 0.13 * s + fiducialSizeInches / 2
+        let inset = marginInches + 0.08 * s + fiducialSizeInches / 2
         return [
             CGPoint(x: inset, y: inset),
             CGPoint(x: sz.width - inset, y: inset),
