@@ -324,7 +324,7 @@ public enum ShotDetector {
         // Primary: the four corner markers give an upright flatten AND an exact
         // scale (their physical spacing is known) — crop-invariant, no manual step.
         if let spec, let (img, widthInches) = fiducialRectify(cgImage, spec: spec) {
-            return (img, widthInches, true)
+            return (canonicalizeByQR(img), widthInches, true)
         }
         // Fallback: flatten off the page border, oriented by the QR.
         let (rect, widthInches) = rectify(cgImage, paper: paper, margin: margin)
@@ -346,40 +346,87 @@ public enum ShotDetector {
         return flippedImage(clean, flipX: flipX, flipY: flipY) ?? clean
     }
 
-    /// Detects the four corner fiducial squares and warps the page flat from them
-    /// (homography). Returns the flattened image (fiducial-center to fiducial-
-    /// center) + the inch span of its width, or nil if 4 markers weren't found.
+    /// A detected finder pattern: its center and outer side length (pixels).
+    struct Finder { var center: CGPoint; var size: Double }
+
+    /// Detects the four corner FINDER patterns (nested concentric squares) and
+    /// warps the page flat from their centers (homography). Orientation comes from
+    /// the markers themselves — the smaller bottom-right marker is the key — so the
+    /// QR is never needed to orient. Returns the upright image + its inch width, or
+    /// nil if four finders weren't found.
     static func fiducialRectify(_ cgImage: CGImage, spec: TargetSpec) -> (CGImage, Double)? {
         guard let buf = Bitmap(cgImage: cgImage, maxWidth: workingWidth),
               let src = buf.makeCGImage() else { return nil }
         let w = Double(buf.width), h = Double(buf.height)
         let diag = hypot(w, h)
-        // Solid, roughly-square dark blobs that could be corner markers.
-        let squares = buf.solidSquareBlobs(minDiameterPx: 0.012 * diag, maxDiameterPx: 0.10 * diag)
-        guard squares.count >= 4 else { return nil }
 
-        // Pick the blob nearest each image corner (markers span the page corners).
-        let corners = [CGPoint(x: 0, y: 0), CGPoint(x: w, y: 0),
-                       CGPoint(x: w, y: h), CGPoint(x: 0, y: h)]
+        // Collect the four corner markers: three LARGE finder patterns + one LARGE
+        // solid square (the size filter rejects the QR's own smaller finders and
+        // text). We only need their four corner positions for the homography —
+        // orientation is fixed afterward by the QR (caller). The markers give the
+        // crop AND the exact scale (their physical span is known).
+        let minSz = 0.03 * diag, maxSz = 0.16 * diag
+        var markers = detectFinders(buf, minSizePx: minSz, maxSizePx: maxSz).map(\.center)
+        markers += buf.solidSquareBlobs(minDiameterPx: minSz, maxDiameterPx: maxSz).map { CGPoint(x: $0.cx, y: $0.cy) }
+        markers = spread(markers, minGap: 0.12 * diag)
+        guard markers.count >= 4 else { return nil }
+
+        // The four most corner-ward markers, ordered TL, TR, BR, BL by image
+        // position (good enough to flatten; the QR step then sets true orientation).
+        let imgCorners = [CGPoint(x: 0, y: 0), CGPoint(x: w, y: 0),
+                          CGPoint(x: w, y: h), CGPoint(x: 0, y: h)]
         var pts: [CGPoint] = []
-        for corner in corners {
-            guard let best = squares.min(by: {
-                hypot($0.cx - corner.x, $0.cy - corner.y) < hypot($1.cx - corner.x, $1.cy - corner.y)
-            }) else { return nil }
-            pts.append(CGPoint(x: best.cx, y: best.cy))
+        for corner in imgCorners {
+            guard let best = markers.filter({ p in !pts.contains(where: { $0 == p }) })
+                .min(by: { hypot($0.x - corner.x, $0.y - corner.y) < hypot($1.x - corner.x, $1.y - corner.y) })
+            else { return nil }
+            pts.append(best)
         }
-        // Reject degenerate picks (same blob chosen twice, or markers too close).
         for i in 0..<4 {
-            for j in (i + 1)..<4 where hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 0.15 * diag {
+            for j in (i + 1)..<4 where hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < 0.2 * diag {
                 return nil
             }
         }
 
-        // Warp from the four marker centers using the shared (unit-tested upright)
-        // routine — normalize the pixel corners to it.
         let norm = pts.map { CGPoint(x: $0.x / w, y: $0.y / h) }
         guard let clean = flattenToCorners(src, corners: norm) else { return nil }
         return (clean, Double(spec.fiducialSpanInches.width))
+    }
+
+    /// De-duplicates near-coincident points (keeps the first of each cluster).
+    private static func spread(_ pts: [CGPoint], minGap: Double) -> [CGPoint] {
+        var out: [CGPoint] = []
+        for p in pts where !out.contains(where: { hypot($0.x - p.x, $0.y - p.y) < minGap }) {
+            out.append(p)
+        }
+        return out
+    }
+
+    /// Finds finder patterns: a square dark RING (annulus) with a solid dark
+    /// CENTER inside it — the concentric nested-square structure. `minSizePx`/
+    /// `maxSizePx` bound the ring's outer side; the center is ~3/7 of that.
+    static func detectFinders(_ buf: Bitmap, minSizePx: Double, maxSizePx: Double) -> [Finder] {
+        let diag = hypot(Double(buf.width), Double(buf.height))
+        // Candidate range starts small so the (3/7-size) solid centers are caught.
+        let blobs = buf.markerCandidateBlobs(minDiameterPx: 0.004 * diag, maxDiameterPx: maxSizePx)
+        func fill(_ b: Blob) -> Double { b.area / max(1, b.width * b.height) }
+        let rings = blobs.filter { b in
+            let r = max(b.width, b.height)
+            let f = fill(b)
+            return f >= 0.25 && f <= 0.72 && r >= minSizePx && r <= maxSizePx
+        }
+        let centers = blobs.filter { fill($0) >= 0.6 }
+        var finders: [Finder] = []
+        for ring in rings {
+            let r = max(ring.width, ring.height)
+            // A solid center blob near the ring's centroid, clearly smaller than it.
+            if centers.contains(where: { c in
+                hypot(c.cx - ring.cx, c.cy - ring.cy) < 0.25 * r && max(c.width, c.height) < 0.6 * r
+            }) {
+                finders.append(Finder(center: CGPoint(x: ring.cx, y: ring.cy), size: r))
+            }
+        }
+        return finders
     }
 
     // MARK: - QR
@@ -612,6 +659,16 @@ struct Bitmap {
     /// Solid, roughly-square dark blobs — the corner fiducial markers. Scans the
     /// whole frame (no border/band insets) since markers can sit near the photo's
     /// edge, then keeps only compact, well-filled squares.
+    /// All square-ish dark blobs (any fill) across the whole frame — candidates
+    /// for finder-pattern rings and their solid centers.
+    func markerCandidateBlobs(minDiameterPx: Double, maxDiameterPx: Double) -> [Blob] {
+        connectedBlobs(minDiameterPx: minDiameterPx, maxDiameterPx: maxDiameterPx,
+                       exclusions: [], useBands: false, inset: false) { [self] x, y in
+            luma(x, y) < 0.52
+        }
+        .filter { min($0.width, $0.height) / max($0.width, $0.height) >= 0.55 }
+    }
+
     func solidSquareBlobs(minDiameterPx: Double, maxDiameterPx: Double) -> [Blob] {
         // A higher dark threshold than bullet-hole detection so the markers are
         // still found on dim / low-contrast (e.g. greenish indoor) photos where

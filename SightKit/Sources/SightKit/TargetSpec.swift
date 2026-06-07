@@ -147,7 +147,7 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     public var cosmeticScale: Double { min(3.0, max(1.0, paperSize.sizeInches.width / 8.5)) }
 
     /// Side length (inches) of each corner fiducial marker square.
-    public var fiducialSizeInches: Double { 0.45 * cosmeticScale }
+    public var fiducialSizeInches: Double { 0.55 * cosmeticScale }
 
     /// Centers (inches from the page's top-left) of the four corner fiducial
     /// markers — TL, TR, BR, BL. These span the page and act as the AR-style
@@ -170,6 +170,15 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     public var fiducialSpanInches: CGSize {
         let c = fiducialCentersInches
         return CGSize(width: c[1].x - c[0].x, height: c[3].y - c[0].y)
+    }
+
+    /// Side length of each corner marker (TL, TR, BR, BL) — all the same so a size
+    /// filter rejects the QR's own (smaller) finder patterns. Orientation comes
+    /// from the marker TYPE instead: TL/TR/BL are nested finder patterns and BR is
+    /// a solid square — the odd-one-out key (proper AR fiducial practice).
+    public var markerSizesInches: [Double] {
+        let f = fiducialSizeInches
+        return [f, f, f, f]
     }
 
     /// Aim-dot centers, in inches from the page's top-left. A single-dot target

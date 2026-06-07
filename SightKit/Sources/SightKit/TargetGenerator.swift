@@ -152,14 +152,29 @@ public enum TargetGenerator {
         ctx.setLineWidth(pt(0.06 * s))
         ctx.stroke(inner)
 
-        // Four solid corner fiducial markers — isolated from the border (white
-        // gap) so each detects as a clean solid square. These span the page and
-        // are the AR-style markers the scanner uses for perspective correction.
-        let fid = pt(spec.fiducialSizeInches)
-        ctx.setFillColor(ink)
-        for c in spec.fiducialCentersInches {
-            let center = cg(CGFloat(c.x), CGFloat(c.y))
-            ctx.fill(CGRect(x: center.x - fid / 2, y: center.y - fid / 2, width: fid, height: fid))
+        // Four corner FINDER patterns (QR-style nested squares: black / white /
+        // black, 7:5:3). The distinctive concentric structure detects robustly
+        // across lighting + angle, and the smaller bottom-right marker is the
+        // orientation key — the scanner derives which corner is which from the
+        // markers alone (proper AR fiducial practice).
+        let centers = spec.fiducialCentersInches
+        let sizes = spec.markerSizesInches
+        let white = CGColor(red: 1, green: 1, blue: 1, alpha: 1)
+        for i in 0..<min(centers.count, sizes.count) {
+            let center = cg(CGFloat(centers[i].x), CGFloat(centers[i].y))
+            let outer = pt(sizes[i])
+            func box(_ side: CGFloat) -> CGRect {
+                CGRect(x: center.x - side / 2, y: center.y - side / 2, width: side, height: side)
+            }
+            if i == 2 {
+                // Bottom-right: a SOLID square — the orientation key.
+                ctx.setFillColor(ink); ctx.fill(box(outer))
+            } else {
+                // Nested finder pattern (black / white / black, 7:5:3).
+                ctx.setFillColor(ink); ctx.fill(box(outer))
+                ctx.setFillColor(white); ctx.fill(box(outer * 5 / 7))
+                ctx.setFillColor(ink); ctx.fill(box(outer * 3 / 7))
+            }
         }
 
         // Orange aim dot(s) — one for a zeroing target, a numbered grid for a
