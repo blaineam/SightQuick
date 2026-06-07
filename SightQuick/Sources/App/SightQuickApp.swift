@@ -30,10 +30,22 @@ final class AppEnvironment {
             ladders.seed([LadderDemo.session()])
         }
 
-        // A queued claim that reconciles to voided/duplicate retroactively
-        // penalizes the device.
+        // One-time cleanup: clear any stale forgery lockout and purge queued
+        // claims left by older builds (an unstable device id was wrongly flagging
+        // a device's own targets as duplicates and locking the app).
+        let migrationKey = "sq.migration.unlock.v2"
+        if !UserDefaults.standard.bool(forKey: migrationKey) {
+            forgeryGuard.reset()
+            cloudTrust.clearPending()
+            UserDefaults.standard.set(true, forKey: migrationKey)
+        }
+
+        // Only a deliberate remote VOID applies a retroactive lockout now;
+        // fragile duplicate checks warn instead (handled in CloudKitTrust).
         let guardRef = forgeryGuard
-        cloudTrust.onRetroactiveForgery = { _ in guardRef.recordForgery() }
+        cloudTrust.onRetroactiveForgery = { reason in
+            if reason == .voided { guardRef.recordForgery() }
+        }
     }
 }
 

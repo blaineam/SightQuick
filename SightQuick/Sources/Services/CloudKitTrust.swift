@@ -31,7 +31,15 @@ final class CloudKitTrust {
     static let containerEnabled = true
 
     @ObservationIgnored private lazy var container = CKContainer(identifier: "iCloud.com.blainemiller.SightQuick")
-    @ObservationIgnored private static let deviceID = UIDevice.current.identifierForVendor?.uuidString ?? "unknown"
+    // A STABLE per-device id kept in the Keychain. `identifierForVendor` resets on
+    // reinstall, which made a device's own prior claim look like a different
+    // device → false "duplicate" → wrongful lockout. Keychain survives reinstall.
+    @ObservationIgnored private static let deviceID: String = {
+        if let id = Keychain.string("sq.deviceID"), !id.isEmpty { return id }
+        let id = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+        Keychain.setString(id, "sq.deviceID")
+        return id
+    }()
     @ObservationIgnored private let monitor = NWPathMonitor()
     private let outboxKey = "sq.vendor.outbox"
 
@@ -116,14 +124,22 @@ final class CloudKitTrust {
                 onRetroactiveForgery?(.voided)
                 await recordAbuse(serial: item.serial, vendorID: item.vendorID, reason: ForgeryReason.voided.rawValue)
             case .duplicate:
+                // Duplicate detection is inherently fragile (device-id changes,
+                // races, re-activations), so a retroactive duplicate WARNS but
+                // never locks the device. Only a deliberate remote void, or a
+                // bad-signature counterfeit at scan time, applies a lockout.
                 pendingWarning = ForgeryReason.duplicate.message
-                onRetroactiveForgery?(.duplicate)
-                await recordAbuse(serial: item.serial, vendorID: item.vendorID, reason: ForgeryReason.duplicate.rawValue)
             case .unknown:
                 remaining.append(item) // still offline → retry later
             }
         }
         pending = remaining
+        persist()
+    }
+
+    /// Drops all queued claims (e.g. one-time cleanup of stale demo/test serials).
+    func clearPending() {
+        pending = []
         persist()
     }
 
