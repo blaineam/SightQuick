@@ -134,7 +134,7 @@ public enum ShotDetector {
         // 5. Build exclusion zones: the QR plus the four corner fiducial markers
         // (so a marker near the page edge isn't mistaken for a bullet hole).
         var exclusions = qrExclusions(in: clean, bufWidth: buf.width, bufHeight: buf.height)
-        let cw = 0.11 * Double(buf.width), ch = 0.10 * Double(buf.height)
+        let cw = 0.14 * Double(buf.width), ch = 0.12 * Double(buf.height)
         let fw = Double(buf.width), fh = Double(buf.height)
         exclusions += [
             CGRect(x: 0, y: 0, width: cw, height: ch),
@@ -613,14 +613,17 @@ struct Bitmap {
     /// whole frame (no border/band insets) since markers can sit near the photo's
     /// edge, then keeps only compact, well-filled squares.
     func solidSquareBlobs(minDiameterPx: Double, maxDiameterPx: Double) -> [Blob] {
+        // A higher dark threshold than bullet-hole detection so the markers are
+        // still found on dim / low-contrast (e.g. greenish indoor) photos where
+        // "black" reads as mid-gray.
         connectedBlobs(minDiameterPx: minDiameterPx, maxDiameterPx: maxDiameterPx,
                        exclusions: [], useBands: false, inset: false) { [self] x, y in
-            luma(x, y) < 0.40
+            luma(x, y) < 0.52
         }
         .filter { b in
             let aspect = min(b.width, b.height) / max(b.width, b.height)
             let fill = b.area / (b.width * b.height)
-            return aspect >= 0.6 && fill >= 0.55
+            return aspect >= 0.55 && fill >= 0.5
         }
     }
 

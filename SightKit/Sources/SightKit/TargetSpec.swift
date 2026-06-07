@@ -147,7 +147,7 @@ public struct TargetSpec: Sendable, Codable, Equatable, Hashable {
     public var cosmeticScale: Double { min(3.0, max(1.0, paperSize.sizeInches.width / 8.5)) }
 
     /// Side length (inches) of each corner fiducial marker square.
-    public var fiducialSizeInches: Double { 0.34 * cosmeticScale }
+    public var fiducialSizeInches: Double { 0.45 * cosmeticScale }
 
     /// Centers (inches from the page's top-left) of the four corner fiducial
     /// markers — TL, TR, BR, BL. These span the page and act as the AR-style
