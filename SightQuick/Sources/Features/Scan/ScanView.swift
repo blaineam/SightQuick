@@ -9,9 +9,10 @@ struct ScanView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(SessionStore.self) private var sessions
 
-    @State private var showCamera = false
+    @State private var showCamera = false        // auto-detect capture
+    @State private var showManualCamera = false  // explicit manual-align capture
     @State private var photoItem: PhotosPickerItem?
-    @State private var captured: CapturedImage?
+    @State private var captured: CapturedImage?  // drives the manual corner stage
     @State private var isDetecting = false
     @State private var result: DetectionResult?
     @State private var showReview = false
@@ -26,7 +27,7 @@ struct ScanView: View {
                         instructions
                         captureButton(
                             "Scan with Camera", "camera.viewfinder",
-                            "Take one photo, then line up the corners.",
+                            "One photo — corners detected automatically.",
                             disabled: !cameraAvailable
                         ) { showCamera = true }
 
@@ -35,6 +36,10 @@ struct ScanView: View {
                                          subtitle: "Pick an existing photo of your target.")
                         }
                         .buttonStyle(.plain)
+
+                        captureButton("Align Corners by Hand", "hand.draw",
+                                      "Manual override if auto-detect struggles.",
+                                      disabled: !cameraAvailable) { showManualCamera = true }
 
                         captureButton("Try a Sample", "wand.and.stars",
                                       "See how detection works with a demo target.") {
@@ -67,6 +72,13 @@ struct ScanView: View {
         .fullScreenCover(isPresented: $showCamera) {
             CameraPicker { image in
                 showCamera = false
+                if let image { autoDetect(image) }
+            }
+            .ignoresSafeArea()
+        }
+        .fullScreenCover(isPresented: $showManualCamera) {
+            CameraPicker { image in
+                showManualCamera = false
                 if let image { captured = CapturedImage(image: image) }
             }
             .ignoresSafeArea()
@@ -74,7 +86,7 @@ struct ScanView: View {
         .fullScreenCover(item: $captured) { item in
             PerspectiveCorrectView(image: item.image) { flat in
                 captured = nil
-                detect(flat, preFlattened: true)
+                detectManual(flat)
             } onCancel: {
                 captured = nil
             }
@@ -88,7 +100,7 @@ struct ScanView: View {
     private var instructions: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Photograph your target").font(.headline)
-            Text("Snap one photo with all four corners in frame. Next you'll drag the corners onto the target's border so SightQuick can flatten it precisely.")
+            Text("Snap one photo with all four corner markers in frame — SightQuick flattens and scales it automatically. If a marker is missed, you'll line up the corners by hand.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,13 +118,33 @@ struct ScanView: View {
 
     // MARK: - Detection
 
-    /// `preFlattened`: the image already came through the manual corner-correction
-    /// stage; the sample (flat) goes through auto-rectification instead.
-    private func detect(_ cg: CGImage, preFlattened: Bool) {
+    /// Auto path: flatten + scale from the four corner markers. If they aren't all
+    /// found, drop into the manual corner-correction stage with the same photo.
+    private func autoDetect(_ image: UIImage) {
+        let upright = image.uprightCGImageWrapped()
+        guard let cg = upright.cgImage else { return }
         let spec = sessions.session(id: sessionID)?.targetSpec
         isDetecting = true
         Task.detached(priority: .userInitiated) {
-            let detection = ShotDetector.detect(in: cg, hint: spec, preFlattened: preFlattened)
+            let detection = ShotDetector.detect(in: cg, hint: spec, preFlattened: false)
+            await MainActor.run {
+                isDetecting = false
+                if detection.markersDetected {
+                    result = detection
+                    showReview = true
+                } else {
+                    captured = CapturedImage(image: upright) // fall back to manual
+                }
+            }
+        }
+    }
+
+    /// Manual path: the user aligned the corners; the image is already flat.
+    private func detectManual(_ cg: CGImage) {
+        let spec = sessions.session(id: sessionID)?.targetSpec
+        isDetecting = true
+        Task.detached(priority: .userInitiated) {
+            let detection = ShotDetector.detect(in: cg, hint: spec, preFlattened: true)
             await MainActor.run {
                 isDetecting = false
                 result = detection
@@ -124,7 +156,7 @@ struct ScanView: View {
     private func loadPicked(_ item: PhotosPickerItem) async {
         if let data = try? await item.loadTransferable(type: Data.self),
            let image = UIImage(data: data) {
-            captured = CapturedImage(image: image.uprightCGImageWrapped())
+            autoDetect(image)
         }
         photoItem = nil
     }
@@ -132,10 +164,7 @@ struct ScanView: View {
     private func loadSample() {
         if let url = Bundle.main.url(forResource: "sample-target", withExtension: "png"),
            let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
-            // Route through the same corner-correction stage as a real capture so
-            // it lands upright and correctly scaled (the auto-rectifier degrades
-            // the QR on an already-flat image and can't recover orientation).
-            captured = CapturedImage(image: image)
+            autoDetect(image) // markers present → auto; demonstrates the real flow
         }
     }
 }

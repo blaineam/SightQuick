@@ -24,11 +24,16 @@ public struct DetectionResult: @unchecked Sendable {
     public var pixelsPerInch: Double
     /// Size of `rectifiedImage` in pixels.
     public var imageSize: CGSize
+    /// True when all four corner markers were found and used to flatten + scale
+    /// the page automatically (false ⇒ fell back to the border; manual
+    /// correction is recommended for an accurate grid/scale).
+    public var markersDetected: Bool
 
     public init(
         shots: [Shot] = [], aimDetected: Bool = false, spec: TargetSpec? = nil,
         warnings: [String] = [], rectifiedImage: CGImage? = nil,
-        aimPixel: CGPoint = .zero, pixelsPerInch: Double = 1, imageSize: CGSize = .zero
+        aimPixel: CGPoint = .zero, pixelsPerInch: Double = 1, imageSize: CGSize = .zero,
+        markersDetected: Bool = false
     ) {
         self.shots = shots
         self.aimDetected = aimDetected
@@ -38,6 +43,7 @@ public struct DetectionResult: @unchecked Sendable {
         self.aimPixel = aimPixel
         self.pixelsPerInch = pixelsPerInch
         self.imageSize = imageSize
+        self.markersDetected = markersDetected
     }
 
     /// Maps an offset-in-inches to a pixel point in `rectifiedImage`.
@@ -87,12 +93,18 @@ public enum ShotDetector {
         // the 4 corner fiducials (falling back to the page border).
         let rect: CGImage
         let physicalWidthInches: Double
+        let markersDetected: Bool
         if preFlattened {
             let base = Bitmap(cgImage: cgImage, maxWidth: workingWidth)?.makeCGImage() ?? cgImage
             rect = canonicalizeByQR(base)
             physicalWidthInches = paper.sizeInches.width - 2 * margin
+            markersDetected = true // the user aligned the corners by hand
         } else {
-            (rect, physicalWidthInches) = correctedRectified(cgImage, spec: spec, paper: paper, margin: margin)
+            let r = correctedRectified(cgImage, spec: spec, paper: paper, margin: margin)
+            (rect, physicalWidthInches, markersDetected) = (r.image, r.widthInches, r.markers)
+            if !markersDetected {
+                warnings.append("Couldn't find all four corner markers — align the corners by hand for an accurate grid.")
+            }
         }
 
         // 3. Pull a top-origin RGBA buffer at working resolution.
@@ -154,7 +166,8 @@ public enum ShotDetector {
             rectifiedImage: buf.makeCGImage(),
             aimPixel: CGPoint(x: aim.x, y: aim.y),
             pixelsPerInch: pxPerInch,
-            imageSize: CGSize(width: buf.width, height: buf.height)
+            imageSize: CGSize(width: buf.width, height: buf.height),
+            markersDetected: markersDetected
         )
     }
 
@@ -173,7 +186,8 @@ public enum ShotDetector {
         // dot clear of the QR, which the tighter fiducial crop does not). Still
         // gets the clean-image QR + orientation canonicalization. Pass spec: nil
         // to use the border path.
-        let (rect, physicalWidthInches) = correctedRectified(cgImage, spec: nil, paper: paper, margin: margin)
+        let cr = correctedRectified(cgImage, spec: nil, paper: paper, margin: margin)
+        let (rect, physicalWidthInches) = (cr.image, cr.widthInches)
         guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
             return LadderDetection(spec: spec, warnings: warnings + ["Could not read the photo."])
         }
@@ -306,14 +320,17 @@ public enum ShotDetector {
     /// homography (most accurate — wide baseline markers), falling back to the
     /// page-border rectangle. Both are then oriented upright via the QR corner.
     /// Returns a clean, upright raster plus the physical width (inches) it spans.
-    static func correctedRectified(_ cgImage: CGImage, spec: TargetSpec?, paper: PaperSize, margin: Double) -> (CGImage, Double) {
+    static func correctedRectified(_ cgImage: CGImage, spec: TargetSpec?, paper: PaperSize, margin: Double) -> (image: CGImage, widthInches: Double, markers: Bool) {
+        // Primary: the four corner markers give an upright flatten AND an exact
+        // scale (their physical spacing is known) — crop-invariant, no manual step.
         if let spec, let (img, widthInches) = fiducialRectify(cgImage, spec: spec) {
-            return (canonicalizeByQR(img), widthInches)
+            return (img, widthInches, true)
         }
+        // Fallback: flatten off the page border, oriented by the QR.
         let (rect, widthInches) = rectify(cgImage, paper: paper, margin: margin)
         guard let buf0 = Bitmap(cgImage: rect, maxWidth: workingWidth),
-              let clean = buf0.makeCGImage() else { return (rect, widthInches) }
-        return (canonicalizeByQR(clean), widthInches)
+              let clean = buf0.makeCGImage() else { return (rect, widthInches, false) }
+        return (canonicalizeByQR(clean), widthInches, false)
     }
 
     /// Flips a (already-flattened) image until the QR sits bottom-left, so the
@@ -358,19 +375,10 @@ public enum ShotDetector {
             }
         }
 
-        // Warp the detected quad (TL,TR,BR,BL) to an axis-aligned rectangle.
-        let ci = CIImage(cgImage: src)
-        guard let filter = CIFilter(name: "CIPerspectiveCorrection") else { return nil }
-        func toCI(_ p: CGPoint) -> CIVector { CIVector(x: p.x, y: h - p.y) } // top-left → CI bottom-left
-        filter.setValue(ci, forKey: kCIInputImageKey)
-        filter.setValue(toCI(pts[0]), forKey: "inputTopLeft")
-        filter.setValue(toCI(pts[1]), forKey: "inputTopRight")
-        filter.setValue(toCI(pts[2]), forKey: "inputBottomRight")
-        filter.setValue(toCI(pts[3]), forKey: "inputBottomLeft")
-        guard let out = filter.outputImage,
-              let corrected = CIContext(options: nil).createCGImage(out, from: out.extent),
-              let cleanBuf = Bitmap(cgImage: corrected, maxWidth: workingWidth),
-              let clean = cleanBuf.makeCGImage() else { return nil }
+        // Warp from the four marker centers using the shared (unit-tested upright)
+        // routine — normalize the pixel corners to it.
+        let norm = pts.map { CGPoint(x: $0.x / w, y: $0.y / h) }
+        guard let clean = flattenToCorners(src, corners: norm) else { return nil }
         return (clean, Double(spec.fiducialSpanInches.width))
     }
 

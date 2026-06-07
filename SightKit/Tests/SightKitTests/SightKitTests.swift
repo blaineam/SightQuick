@@ -366,6 +366,27 @@ struct DetectionTests {
         #expect(fired == Set([0, 2, 5, 7]))
     }
 
+    @Test("Fiducial auto-rectify: upright + scale from the markers (crop-invariant)")
+    func fiducialAutoUpright() throws {
+        let spec = TargetSpec.mint(paperSize: .letter)
+        let img = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 200)
+        let (rect, widthIn, markers) = ShotDetector.correctedRectified(img, spec: spec, paper: .letter, margin: spec.marginInches)
+        #expect(markers, "expected fiducial markers to be used")
+        // Scale should come from the fiducial span, not the assumed inner width.
+        #expect(abs(widthIn - Double(spec.fiducialSpanInches.width)) < 0.05, "widthIn \(widthIn)")
+        // The QR is the densest dark region — it must land in the BOTTOM-LEFT.
+        let buf = try #require(Bitmap(cgImage: rect, maxWidth: 400))
+        var q = [0, 0, 0, 0] // TL, TR, BL, BR
+        for y in 0..<buf.height {
+            for x in 0..<buf.width where buf.luma(x, y) < 0.4 {
+                let i = (y < buf.height / 2 ? 0 : 2) + (x < buf.width / 2 ? 0 : 1)
+                q[i] += 1
+            }
+        }
+        let densest = q.firstIndex(of: q.max()!)!
+        #expect(densest == 2, "QR quadrant \(densest) (want 2=bottom-left); counts \(q)")
+    }
+
     @Test("Manual corner warp keeps an upright target upright (QR bottom-left)")
     func manualWarpUpright() throws {
         let spec = TargetSpec.mint(paperSize: .letter)
