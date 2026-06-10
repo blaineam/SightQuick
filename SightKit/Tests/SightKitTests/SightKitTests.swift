@@ -366,25 +366,20 @@ struct DetectionTests {
         #expect(fired == Set([0, 2, 5, 7]))
     }
 
-    @Test("Fiducial auto-rectify: upright + scale from the markers (crop-invariant)")
+    @Test("Border auto-rectify: flattens off the page border, upright + inner-page scale")
     func fiducialAutoUpright() throws {
         let spec = TargetSpec.mint(paperSize: .letter)
         let img = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 200)
         let (rect, widthIn, markers) = ShotDetector.correctedRectified(img, spec: spec, paper: .letter, margin: spec.marginInches)
-        #expect(markers, "expected fiducial markers to be used")
-        // Scale should come from the fiducial span, not the assumed inner width.
-        #expect(abs(widthIn - Double(spec.fiducialSpanInches.width)) < 0.05, "widthIn \(widthIn)")
-        // The QR is the densest dark region — it must land in the BOTTOM-LEFT.
-        let buf = try #require(Bitmap(cgImage: rect, maxWidth: 400))
-        var q = [0, 0, 0, 0] // TL, TR, BL, BR
-        for y in 0..<buf.height {
-            for x in 0..<buf.width where buf.luma(x, y) < 0.4 {
-                let i = (y < buf.height / 2 ? 0 : 2) + (x < buf.width / 2 ? 0 : 1)
-                q[i] += 1
-            }
-        }
-        let densest = q.firstIndex(of: q.max()!)!
-        #expect(densest == 2, "QR quadrant \(densest) (want 2=bottom-left); counts \(q)")
+        #expect(markers, "expected the page border to be detected")
+        // The refined crop spans the inside of the border ink: paper − 2·margin
+        // − the stroke width (the line-scan trims the ink itself).
+        let innerInk = spec.paperSize.sizeInches.width - 2 * spec.marginInches - 0.06 * spec.cosmeticScale
+        #expect(abs(widthIn - Double(innerInk)) < 0.05, "widthIn \(widthIn) want \(innerInk)")
+        // Orientation: the QR must land in the BOTTOM-LEFT (left half, lower half).
+        let box = try #require(ShotDetector.detectQRBox(in: rect, bufWidth: rect.width, bufHeight: rect.height))
+        #expect(box.midX < Double(rect.width) / 2, "QR x \(box.midX) of \(rect.width)")
+        #expect(box.midY > Double(rect.height) / 2, "QR y \(box.midY) of \(rect.height)")
     }
 
     @Test("Manual corner warp keeps an upright target upright (QR bottom-left)")
@@ -431,5 +426,79 @@ struct DetectionTests {
         let fy = r.aimPixel.y / r.imageSize.height
         #expect(abs(fx - 0.5) < 0.12, "aim x frac \(fx)")
         #expect(abs(fy - 0.5) < 0.12, "aim y frac \(fy)")
+    }
+
+    /// Renders an upright letter target with one dark hole at a known offset
+    /// (inches) from the centered aim, optionally padded with a background to
+    /// simulate a phone photo of the sheet lying on a table.
+    private func targetWithHole(dxIn: Double, dyUpIn: Double, ppi: Double = 200, pad: Int = 0) throws -> CGImage {
+        let spec = TargetSpec.mint(paperSize: .letter)
+        let base = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: ppi)
+        let W = base.width + pad * 2, H = base.height + pad * 2
+        let ctx = try #require(CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0,
+                                         space: CGColorSpaceCreateDeviceRGB(),
+                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.setFillColor(CGColor(red: 0.55, green: 0.55, blue: 0.58, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: W, height: H))
+        ctx.draw(base, in: CGRect(x: pad, y: pad, width: base.width, height: base.height))
+        let aim = spec.aimPointInches
+        let px = Double(pad) + (Double(aim.x) + dxIn) * ppi
+        let pyTop = Double(pad) + (Double(aim.y) - dyUpIn) * ppi
+        let r = 0.09 * ppi
+        ctx.setFillColor(CGColor(red: 0.05, green: 0.05, blue: 0.05, alpha: 1))
+        ctx.fillEllipse(in: CGRect(x: px - r, y: Double(H) - pyTop - r, width: 2 * r, height: 2 * r))
+        return try #require(ctx.makeImage())
+    }
+
+    @Test("Detection is upright, correctly signed, and crop-invariant in scale")
+    func uprightSignedScale() throws {
+        // A hole 1.5\" right and 1.0\" UP from the aim must come back with the
+        // right sign (up = +y) and the right magnitude — independent of how much
+        // background surrounds the sheet (the scale comes from the aim dot, not
+        // the crop). Regression guard for the vertical-flip + crop-scale bugs.
+        for pad in [0, 220] {
+            let res = ShotDetector.detect(in: try targetWithHole(dxIn: 1.5, dyUpIn: 1.0, pad: pad))
+            #expect(res.aimDetected)
+            // Orientation: rectified output has the QR in the bottom-left.
+            let ri = try #require(res.rectifiedImage)
+            let qr = try #require(ShotDetector.detectQRBox(in: ri, bufWidth: ri.width, bufHeight: ri.height))
+            #expect(qr.midX < Double(ri.width) / 2 && qr.midY > Double(ri.height) / 2, "QR not bottom-left (pad \(pad))")
+            // Sign + scale of the hole.
+            let s = try #require(res.shots.max(by: { $0.offsetInches.magnitude < $1.offsetInches.magnitude }))
+            #expect(abs(s.offsetInches.x - 1.5) < 0.18, "dx \(s.offsetInches.x) (pad \(pad))")
+            #expect(abs(s.offsetInches.y - 1.0) < 0.18, "dy \(s.offsetInches.y) (pad \(pad))")
+        }
+    }
+
+    @Test("Scale survives the aim dot being shot through (anchor redundancy)")
+    func shotOutDotScale() throws {
+        // People shoot AT the orange dot, so the dot is the most likely anchor to
+        // be destroyed. With holes punched through it, the consensus (border span,
+        // corner markers, QR) must still place a reference hole at +2.0\"/+1.5\".
+        let ppi = 200.0
+        let spec = TargetSpec.mint(paperSize: .letter)
+        let base = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: ppi)
+        let w = base.width, h = base.height
+        let ctx = try #require(CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                         space: CGColorSpaceCreateDeviceRGB(),
+                                         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        ctx.draw(base, in: CGRect(x: 0, y: 0, width: w, height: h))
+        ctx.setFillColor(CGColor(red: 0.05, green: 0.05, blue: 0.05, alpha: 1))
+        let aim = spec.aimPointInches
+        func hole(_ dxIn: Double, _ dyUpIn: Double) {
+            let px = (Double(aim.x) + dxIn) * ppi
+            let pyTop = (Double(aim.y) - dyUpIn) * ppi
+            let r = 0.09 * ppi
+            ctx.fillEllipse(in: CGRect(x: px - r, y: Double(h) - pyTop - r, width: 2 * r, height: 2 * r))
+        }
+        // Three holes chew up the aim dot itself…
+        hole(0.10, 0.08); hole(-0.12, 0.02); hole(0.0, -0.11)
+        // …plus a reference hole at a known offset.
+        hole(2.0, 1.5)
+        let img = try #require(ctx.makeImage())
+
+        let res = ShotDetector.detect(in: img)
+        let far = try #require(res.shots.max(by: { $0.offsetInches.magnitude < $1.offsetInches.magnitude }))
+        #expect(abs(far.offsetInches.x - 2.0) < 0.2, "dx \(far.offsetInches.x)")
+        #expect(abs(far.offsetInches.y - 1.5) < 0.2, "dy \(far.offsetInches.y)")
     }
 }

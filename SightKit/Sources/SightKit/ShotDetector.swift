@@ -96,8 +96,19 @@ public enum ShotDetector {
         let markersDetected: Bool
         if preFlattened {
             let base = Bitmap(cgImage: cgImage, maxWidth: workingWidth)?.makeCGImage() ?? cgImage
-            rect = canonicalizeByQR(base)
-            physicalWidthInches = paper.sizeInches.width - 2 * margin
+            let upright = canonicalizeByQR(base)
+            // Same border-line crop refinement as the auto path, so a hand-aligned
+            // scan spans the identical inner-ink area (drag accuracy stops mattering).
+            let s = min(3.0, max(1.0, paper.sizeInches.width / 8.5))
+            if let b = Bitmap(cgImage: upright, maxWidth: workingWidth),
+               let inner = borderInnerRect(b),
+               let refined = b.cropped(inner).makeCGImage() {
+                rect = refined
+                physicalWidthInches = paper.sizeInches.width - 2 * margin - 0.06 * s
+            } else {
+                rect = upright
+                physicalWidthInches = paper.sizeInches.width - 2 * margin
+            }
             markersDetected = true // the user aligned the corners by hand
         } else {
             let r = correctedRectified(cgImage, spec: spec, paper: paper, margin: margin)
@@ -131,6 +142,16 @@ public enum ShotDetector {
             warnings.append("Couldn't find the orange aim dot — using the photo center.")
         }
 
+        // 4b. True scale from a CONSENSUS of redundant printed anchors — border
+        // span, corner markers, QR size, and the aim dot (see consensusScale).
+        // No single shot-through anchor can skew the virtual MOA/MIL grid.
+        let cosmetic = min(3.0, max(1.0, paper.sizeInches.width / 8.5))
+        let aimDotInches = ((spec?.isLadder ?? false) ? 0.52 : 0.64) * cosmetic
+        let scale = consensusScale(
+            buf: buf, clean: clean, spec: spec, paper: paper, margin: margin,
+            flattenedToBorder: markersDetected, aimBlob: aimBlob,
+            aimDotDiameterInches: aimDotInches)
+
         // 5. Build exclusion zones: the QR plus the four corner fiducial markers
         // (so a marker near the page edge isn't mistaken for a bullet hole).
         var exclusions = qrExclusions(in: clean, bufWidth: buf.width, bufHeight: buf.height)
@@ -152,8 +173,8 @@ public enum ShotDetector {
         // 7. Merge ragged splits, convert to inch offsets from aim.
         let merged = mergeNearby(blobs, mergeDistPx: 0.14 * pxPerInch)
         var shots: [Shot] = merged.map { blob in
-            let dx = (blob.cx - aim.x) / pxPerInch
-            let dy = (aim.y - blob.cy) / pxPerInch // up positive
+            let dx = (blob.cx - aim.x) / scale
+            let dy = (aim.y - blob.cy) / scale // up positive
             return Shot(offsetInches: Vec2(dx, dy), confidence: blob.confidence)
         }
         // Stable ordering: nearest-to-aim first.
@@ -165,7 +186,7 @@ public enum ShotDetector {
             shots: shots, aimDetected: aimDetected, spec: spec, warnings: warnings,
             rectifiedImage: buf.makeCGImage(),
             aimPixel: CGPoint(x: aim.x, y: aim.y),
-            pixelsPerInch: pxPerInch,
+            pixelsPerInch: scale,
             imageSize: CGSize(width: buf.width, height: buf.height),
             markersDetected: markersDetected
         )
@@ -187,12 +208,16 @@ public enum ShotDetector {
         // gets the clean-image QR + orientation canonicalization. Pass spec: nil
         // to use the border path.
         let cr = correctedRectified(cgImage, spec: nil, paper: paper, margin: margin)
-        let (rect, physicalWidthInches) = (cr.image, cr.widthInches)
+        let rect = cr.image
         guard let buf = Bitmap(cgImage: rect, maxWidth: workingWidth) else {
             return LadderDetection(spec: spec, warnings: warnings + ["Could not read the photo."])
         }
-        let pxPerInch = Double(buf.width) / physicalWidthInches
         let clean = buf.makeCGImage() ?? rect
+        // Consensus scale (border span + corner markers + QR). The dot anchor is
+        // skipped — ladder dots are small and partially shot out by design.
+        let pxPerInch = consensusScale(buf: buf, clean: clean, spec: spec, paper: paper,
+                                       margin: margin, flattenedToBorder: cr.markers,
+                                       aimBlob: nil, aimDotDiameterInches: nil)
 
         let rows = spec?.ladderRows ?? 0, cols = spec?.ladderCols ?? 0
         // The white aim crosshair splits each orange dot into quadrant blobs, so
@@ -202,6 +227,9 @@ public enum ShotDetector {
             buf.orangeBlobs(minDiameterPx: 0.08 * pxPerInch, maxDiameterPx: 1.6 * pxPerInch),
             mergeDistPx: 0.7 * pxPerInch
         )
+            // The header's orange logo/subtitle live in the top band; ladder dot
+            // rows start well below it (~20% down the page).
+            .filter { $0.cy > 0.13 * Double(buf.height) }
             .sorted { $0.area > $1.area }
             .map { CGPoint(x: $0.cx, y: $0.cy) }
         if rows * cols > 0 && dots.count > rows * cols { dots = Array(dots.prefix(rows * cols)) }
@@ -316,21 +344,192 @@ public enum ShotDetector {
         return result
     }
 
-    /// Best-available rectification: prefer the AR-style 4-corner-fiducial
-    /// homography (most accurate — wide baseline markers), falling back to the
-    /// page-border rectangle. Both are then oriented upright via the QR corner.
-    /// Returns a clean, upright raster plus the physical width (inches) it spans.
+    /// Flattens + orients the page using the two things Vision detects reliably:
+    /// the bold black BORDER rectangle (wide-baseline flatten + known inner-page
+    /// scale) and the QR (which corner is bottom-left ⇒ orientation). Returns a
+    /// clean, upright raster, the physical width it spans, and whether the border
+    /// was found (false ⇒ the photo wasn't flattened; recommend manual correction).
     static func correctedRectified(_ cgImage: CGImage, spec: TargetSpec?, paper: PaperSize, margin: Double) -> (image: CGImage, widthInches: Double, markers: Bool) {
-        // Primary: the four corner markers give an upright flatten AND an exact
-        // scale (their physical spacing is known) — crop-invariant, no manual step.
-        if let spec, let (img, widthInches) = fiducialRectify(cgImage, spec: spec) {
-            return (canonicalizeByQR(img), widthInches, true)
-        }
-        // Fallback: flatten off the page border, oriented by the QR.
-        let (rect, widthInches) = rectify(cgImage, paper: paper, margin: margin)
+        let (rect, widthInches, found) = rectify(cgImage, paper: paper, margin: margin)
         guard let buf0 = Bitmap(cgImage: rect, maxWidth: workingWidth),
-              let clean = buf0.makeCGImage() else { return (rect, widthInches, false) }
-        return (canonicalizeByQR(clean), widthInches, false)
+              var clean = buf0.makeCGImage() else { return (rect, widthInches, found) }
+        // Targets are portrait; a landscape flatten means the page was sideways
+        // in the frame. Rotate a quarter turn — direction chosen so the QR's home
+        // corner heads to the bottom-left (QR on the right half ⇒ it sits at the
+        // sideways bottom-right ⇒ clockwise brings it home; left half ⇒ counter-
+        // clockwise). The 180° QR canonicalization after this absorbs a wrong
+        // guess when no QR is readable.
+        if clean.width > clean.height {
+            let qr = detectQRBox(in: clean, bufWidth: clean.width, bufHeight: clean.height)
+            let clockwise = qr.map { $0.midX > Double(clean.width) / 2 } ?? true
+            clean = rotated90(clean, clockwise: clockwise) ?? clean
+        }
+        let upright = canonicalizeByQR(clean)
+        // Refine the crop to the PRINTED BORDER by direct line-scan. The
+        // rectangle detector often locks onto the paper sheet (or a monitor)
+        // rather than the printed border — leaving margin inside the crop and
+        // making the assumed physical width (and thus the grid) wrong. The
+        // border is a near-full-span dark line on each side of a flattened
+        // image, so scanning for it is deterministic; after this crop the image
+        // spans exactly the inside of the border ink, the same known size on
+        // every scan.
+        let s = min(3.0, max(1.0, paper.sizeInches.width / 8.5))
+        if let buf1 = Bitmap(cgImage: upright, maxWidth: workingWidth),
+           let inner = borderInnerRect(buf1),
+           let croppedImg = buf1.cropped(inner).makeCGImage() {
+            let innerInkW = paper.sizeInches.width - 2 * margin - 0.06 * s
+            return (croppedImg, innerInkW, true)
+        }
+        return (upright, widthInches, found)
+    }
+
+    /// Finds the printed border frame in a flattened, roughly-upright image by
+    /// line-scan: each side's border is a dark line spanning most of the image,
+    /// so walk the outer band and keep the INNERMOST row/column that is mostly
+    /// dark. Returns the rect just inside the border ink, or nil if any side is
+    /// missing (image probably isn't flattened or the border is out of frame).
+    static func borderInnerRect(_ buf: Bitmap) -> CGRect? {
+        let W = buf.width, H = buf.height
+        let bandX = Int(0.20 * Double(W)), bandY = Int(0.20 * Double(H))
+        let step = 3
+        // A sample counts as dark if the line passes within ±1 px of this row/
+        // column (perpendicular max-pool): an oblique photo blurs and tilts the
+        // far border line so it straddles two pixel lines, each only partially
+        // dark on its own.
+        typealias LineStats = (frac: Double, span: Double, maxRun: Double)
+        func colStats(_ x: Int) -> LineStats {
+            var dark = 0, n = 0, first = -1, last = -1, run = 0, maxRun = 0, y = 0
+            let x0 = max(0, x - 1), x1 = min(W - 1, x + 1)
+            while y < H {
+                if buf.luma(x, y) < 0.5 || buf.luma(x0, y) < 0.5 || buf.luma(x1, y) < 0.5 {
+                    dark += 1; run += 1; maxRun = max(maxRun, run)
+                    if first < 0 { first = y }; last = y
+                } else { run = 0 }
+                n += 1; y += step
+            }
+            let span = first < 0 ? 0 : Double(last - first) / Double(max(1, H - 1))
+            return (Double(dark) / Double(max(1, n)), span, Double(maxRun) / Double(max(1, n)))
+        }
+        func rowStats(_ y: Int) -> LineStats {
+            var dark = 0, n = 0, first = -1, last = -1, run = 0, maxRun = 0, x = 0
+            let y0 = max(0, y - 1), y1 = min(H - 1, y + 1)
+            while x < W {
+                if buf.luma(x, y) < 0.5 || buf.luma(x, y0) < 0.5 || buf.luma(x, y1) < 0.5 {
+                    dark += 1; run += 1; maxRun = max(maxRun, run)
+                    if first < 0 { first = x }; last = x
+                } else { run = 0 }
+                n += 1; x += step
+            }
+            let span = first < 0 ? 0 : Double(last - first) / Double(max(1, W - 1))
+            return (Double(dark) / Double(max(1, n)), span, Double(maxRun) / Double(max(1, n)))
+        }
+        // A border line spans nearly the whole image AND is either almost
+        // entirely dark (frac) or one long CONTIGUOUS dark run (maxRun — a
+        // slightly blurred line). Rows of scattered features (footer text + QR +
+        // corner markers) can reach frac ~0.5 with pooling but fragment into
+        // tiny runs; a line with bullet holes through it keeps frac high.
+        func isLine(_ s: LineStats) -> Bool {
+            s.span > 0.85 && (s.frac > 0.7 || (s.frac > 0.4 && s.maxRun > 0.5))
+        }
+        func findEdge(_ values: [Int], inwardStep: Int,
+                      _ stats: (Int) -> LineStats) -> Int? {
+            var found: Int?
+            for v in values where isLine(stats(v)) && stats(v + inwardStep).frac < 0.25 {
+                found = v // innermost qualifying line wins
+            }
+            return found
+        }
+        let inX = max(8, W / 110), inY = max(8, H / 110)
+        guard let l = findEdge(Array(0..<bandX), inwardStep: inX, colStats),
+              let r = findEdge(Array(((W - bandX)..<W).reversed()), inwardStep: -inX, colStats),
+              let t = findEdge(Array(0..<bandY), inwardStep: inY, rowStats),
+              let b = findEdge(Array(((H - bandY)..<H).reversed()), inwardStep: -inY, rowStats),
+              r - l > W / 2, b - t > H / 2
+        else { return nil }
+        return CGRect(x: l + 2, y: t + 2, width: r - l - 3, height: b - t - 3)
+    }
+
+    // MARK: - Scale (consensus of anchors)
+
+    /// Pixels-per-inch from a CONSENSUS of every printed feature with known
+    /// physical geometry, so no single anchor can skew the virtual MOA/MIL grid:
+    ///
+    ///  • the page border — the flatten crop spans the known printable area, so
+    ///    width AND height each give an estimate,
+    ///  • the four corner markers — known center-to-center spans; any two that
+    ///    share an edge yield an estimate (up to four more),
+    ///  • the QR code — printed at a known size,
+    ///  • the orange aim dot — known diameter (area-derived, crosshair-safe).
+    ///
+    /// The median of the sane estimates wins. Redundancy is the point: a bullet
+    /// through any one anchor — even the aim dot, which is exactly where people
+    /// shoot — leaves the rest of the consensus intact.
+    static func consensusScale(
+        buf: Bitmap, clean: CGImage, spec: TargetSpec?, paper: PaperSize, margin: Double,
+        flattenedToBorder: Bool, aimBlob: Blob?, aimDotDiameterInches: Double?
+    ) -> Double {
+        let geom = spec ?? TargetSpec(serial: "", paperSize: paper, marginInches: margin)
+        let s = geom.cosmeticScale
+        // The refined crop sits just INSIDE the border ink (stroke straddles the
+        // margin line by ±0.03·s), so the image spans the inner-ink area.
+        let innerW = paper.sizeInches.width - 2 * margin - 0.06 * s
+        let innerH = paper.sizeInches.height - 2 * margin - 0.06 * s
+        let bootstrap = Double(buf.width) / (flattenedToBorder ? innerW : paper.sizeInches.width)
+
+        var estimates: [Double] = []
+
+        if flattenedToBorder {
+            // Border crop spans the inner-ink area on both axes.
+            estimates.append(Double(buf.width) / innerW)
+            estimates.append(Double(buf.height) / innerH)
+
+            // Corner markers: search a small window at each inner corner of the
+            // flattened image (the QR starts further in than the window reaches,
+            // so it can never be mistaken for the bottom-left marker).
+            let fid = geom.fiducialSizeInches
+            // Marker center from the inner-INK edge (0.08·s gap from the margin
+            // line, minus the half-stroke the crop already trimmed).
+            let insetIn = 0.05 * s + fid / 2
+            let spanH = innerW - 2 * insetIn
+            let spanV = innerH - 2 * insetIn
+            let winPx = 0.58 * s * bootstrap
+            let W = Double(buf.width), H = Double(buf.height)
+            let cands = buf.markerCandidateBlobs(
+                minDiameterPx: 0.55 * fid * bootstrap, maxDiameterPx: 1.45 * fid * bootstrap)
+            func corner(_ xr: ClosedRange<Double>, _ yr: ClosedRange<Double>) -> Blob? {
+                cands.filter { xr.contains($0.cx) && yr.contains($0.cy) }
+                    .max { $0.area < $1.area }
+            }
+            let tl = corner(0...winPx, 0...winPx)
+            let tr = corner((W - winPx)...W, 0...winPx)
+            let bl = corner(0...winPx, (H - winPx)...H)
+            let br = corner((W - winPx)...W, (H - winPx)...H)
+            func span(_ a: Blob?, _ b: Blob?, _ inches: Double) {
+                guard let a, let b, inches > 1 else { return }
+                estimates.append(hypot(b.cx - a.cx, b.cy - a.cy) / inches)
+            }
+            span(tl, tr, spanH); span(bl, br, spanH)
+            span(tl, bl, spanV); span(tr, br, spanV)
+        }
+
+        // The QR prints at a known size (0.9·cosmetic-scale inches; the CI
+        // generator adds no quiet zone, so Vision's box matches the printed size).
+        if let qr = detectQRBox(in: clean, bufWidth: buf.width, bufHeight: buf.height) {
+            estimates.append((qr.width + qr.height) / 2 / (0.9 * s))
+        }
+
+        // Aim dot diameter from AREA: the white crosshair splits the dot into
+        // quarters, so the merged blob's bounding box lies — its summed area ≈ πr².
+        if let a = aimBlob, let dotIn = aimDotDiameterInches, dotIn > 0.1 {
+            estimates.append(2 * (a.area / Double.pi).squareRoot() / dotIn)
+        }
+
+        // Median of the sane candidates (each within a sane factor of the
+        // bootstrap, guarding against a mis-locked blob or stray rectangle).
+        let sane = estimates.filter { $0 > bootstrap * 0.6 && $0 < bootstrap * 1.6 }.sorted()
+        guard !sane.isEmpty else { return bootstrap }
+        let mid = sane.count / 2
+        return sane.count % 2 == 1 ? sane[mid] : (sane[mid - 1] + sane[mid]) / 2
     }
 
     /// Flips a (already-flattened) image until the QR sits bottom-left, so the
@@ -340,10 +539,27 @@ public enum ShotDetector {
         guard let qr = detectQRBox(in: clean, bufWidth: clean.width, bufHeight: clean.height) else {
             return clean
         }
-        let flipX = qr.midX > w / 2          // QR should be on the left
-        let flipY = qr.midY < h / 2          // QR should be at the bottom (large y)
-        guard flipX || flipY else { return clean }
-        return flippedImage(clean, flipX: flipX, flipY: flipY) ?? clean
+        // A flattened photo of a printed page can never be MIRRORED (perspective
+        // preserves handedness), so the only legal correction here is a 180° turn
+        // — QR diagonally opposite its home corner (top-right instead of bottom-
+        // left). A single-axis flip would mirror the page; sideways cases are
+        // handled by the 90° rotation step before this.
+        guard qr.midX > w / 2, qr.midY < h / 2 else { return clean }
+        return flippedImage(clean, flipX: true, flipY: true) ?? clean
+    }
+
+    /// Rotates a quarter turn. Pin-tested: clockwise sends a visual top-left
+    /// corner to the top-right.
+    static func rotated90(_ image: CGImage, clockwise: Bool) -> CGImage? {
+        let w = image.width, h = image.height
+        guard let ctx = CGContext(
+            data: nil, width: h, height: w, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        ctx.translateBy(x: Double(h) / 2, y: Double(w) / 2)
+        ctx.rotate(by: clockwise ? -.pi / 2 : .pi / 2)
+        ctx.draw(image, in: CGRect(x: -Double(w) / 2, y: -Double(h) / 2, width: Double(w), height: Double(h)))
+        return ctx.makeImage()
     }
 
     /// A detected finder pattern: its center and outer side length (pixels).
@@ -481,7 +697,10 @@ public enum ShotDetector {
     /// Returns the perspective-corrected image and the physical width (inches)
     /// it represents. Falls back to the original image (full page) when no
     /// border rectangle is found.
-    static func rectify(_ cgImage: CGImage, paper: PaperSize, margin: Double) -> (CGImage, Double) {
+    /// Flattens off the page border. Returns the corrected image, the physical
+    /// width (inches) it spans, and whether the border rectangle was actually
+    /// found (false ⇒ the original image is returned as-is, scale unreliable).
+    static func rectify(_ cgImage: CGImage, paper: PaperSize, margin: Double) -> (image: CGImage, widthInches: Double, found: Bool) {
         let ci = CIImage(cgImage: cgImage)
         let aspect = paper.sizeInches.width / paper.sizeInches.height
 
@@ -495,17 +714,49 @@ public enum ShotDetector {
         let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
         try? handler.perform([request])
 
-        guard let obs = (request.results ?? [])
-            .max(by: { area($0) < area($1) })
-        else {
-            return (cgImage, paper.sizeInches.width)
+        let candidates = request.results ?? []
+        guard !candidates.isEmpty else {
+            return (cgImage, paper.sizeInches.width, false)
         }
+        // Pick the BOLD BLACK printed border, not the largest rectangle. On real
+        // paper the largest rectangle is usually the sheet's edge (or, in a photo
+        // of a screen, the monitor/window) — flattening to that leaves the printed
+        // border inset and the scale wrong. Score each candidate by how dark its
+        // perimeter is (the printed border is black ink on white) and prefer a
+        // clearly-dark one; fall back to the largest if none stands out.
+        let obs: VNRectangleObservation = {
+            guard let probe = Bitmap(cgImage: cgImage, maxWidth: 700) else {
+                return candidates.max(by: { area($0) < area($1) })!
+            }
+            func perimeterLuma(_ o: VNRectangleObservation) -> Double {
+                let corners = [o.topLeft, o.topRight, o.bottomRight, o.bottomLeft]
+                var sum = 0.0, n = 0.0
+                for i in 0..<4 {
+                    let a = corners[i], b = corners[(i + 1) % 4]
+                    for t in stride(from: 0.0, through: 1.0, by: 0.05) {
+                        let nx = a.x + (b.x - a.x) * t
+                        let ny = a.y + (b.y - a.y) * t
+                        let px = Int((nx * Double(probe.width)).rounded())
+                        let py = Int(((1 - ny) * Double(probe.height)).rounded()) // bottom-left → top-origin
+                        guard px >= 0, px < probe.width, py >= 0, py < probe.height else { continue }
+                        sum += probe.luma(px, py); n += 1
+                    }
+                }
+                return n > 0 ? sum / n : 1.0
+            }
+            let scored = candidates.map { (o: $0, dark: perimeterLuma($0), area: area($0)) }
+            // Among clearly dark-bordered rectangles, take the largest; else largest overall.
+            let darkOnes = scored.filter { $0.dark < 0.5 }
+            if let best = darkOnes.max(by: { $0.area < $1.area }) { return best.o }
+            return scored.max(by: { $0.area < $1.area })!.o
+        }()
 
         let e = ci.extent
         func denorm(_ p: CGPoint) -> CGPoint { CGPoint(x: e.minX + p.x * e.width, y: e.minY + p.y * e.height) }
         guard let filter = CIFilter(name: "CIPerspectiveCorrection") else {
-            return (cgImage, paper.sizeInches.width)
+            return (cgImage, paper.sizeInches.width, false)
         }
+        filter.setValue(ci, forKey: kCIInputImageKey)
         filter.setValue(CIVector(cgPoint: denorm(obs.topLeft)), forKey: "inputTopLeft")
         filter.setValue(CIVector(cgPoint: denorm(obs.topRight)), forKey: "inputTopRight")
         filter.setValue(CIVector(cgPoint: denorm(obs.bottomRight)), forKey: "inputBottomRight")
@@ -514,12 +765,12 @@ public enum ShotDetector {
         guard let output = filter.outputImage,
               let corrected = CIContext(options: nil).createCGImage(output, from: output.extent)
         else {
-            return (cgImage, paper.sizeInches.width)
+            return (cgImage, paper.sizeInches.width, false)
         }
         // The detected rectangle is the bold border ⇒ the corrected image spans
-        // the printable (inner) area.
+        // the printable (inner) area, a known physical size.
         let innerWidth = paper.sizeInches.width - 2 * margin
-        return (corrected, innerWidth)
+        return (corrected, innerWidth, true)
     }
 
     private static func area(_ o: VNRectangleObservation) -> CGFloat {
@@ -578,6 +829,25 @@ struct Bitmap {
     let height: Int
     var pixels: [UInt8] // RGBA8, row-major, top origin
 
+    init(width: Int, height: Int, pixels: [UInt8]) {
+        self.width = width
+        self.height = height
+        self.pixels = pixels
+    }
+
+    /// A copy of the given (top-origin) pixel rect, clamped to bounds.
+    func cropped(_ rect: CGRect) -> Bitmap {
+        let x0 = max(0, Int(rect.minX)), y0 = max(0, Int(rect.minY))
+        let x1 = min(width, Int(rect.maxX)), y1 = min(height, Int(rect.maxY))
+        let w = max(1, x1 - x0), h = max(1, y1 - y0)
+        var out = [UInt8](repeating: 0, count: w * h * 4)
+        for y in 0..<h {
+            let src = ((y + y0) * width + x0) * 4
+            out.replaceSubrange(y * w * 4 ..< y * w * 4 + w * 4, with: pixels[src ..< src + w * 4])
+        }
+        return Bitmap(width: w, height: h, pixels: out)
+    }
+
     init?(cgImage: CGImage, maxWidth: Int) {
         let scale = min(1.0, Double(maxWidth) / Double(cgImage.width))
         let w = max(1, Int((Double(cgImage.width) * scale).rounded()))
@@ -590,9 +860,12 @@ struct Bitmap {
                 space: CGColorSpaceCreateDeviceRGB(),
                 bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
             ) else { return false }
-            // Flip so buffer row 0 is the top of the image.
-            ctx.translateBy(x: 0, y: CGFloat(h))
-            ctx.scaleBy(x: 1, y: -1)
+            // A CGBitmapContext stores row 0 at the top of the raster in memory,
+            // matching CGImage's own layout — drawing without a coordinate flip
+            // gives a true top-origin buffer (row 0 = visual top). This makes
+            // Bitmap(cgImage:) → makeCGImage() an identity round-trip, so the
+            // detector's "up = +y" convention and the displayed/overlaid image
+            // stay in agreement (no accidental vertical flips downstream).
             ctx.draw(cgImage, in: CGRect(x: 0, y: 0, width: w, height: h))
             return true
         }

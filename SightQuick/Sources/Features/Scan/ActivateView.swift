@@ -16,6 +16,7 @@ struct ActivateView: View {
     @Environment(CloudKitTrust.self) private var cloudTrust
 
     @State private var showCamera = false
+    @State private var showLiveScanner = false
     @State private var photoItem: PhotosPickerItem?
     @State private var busy = false
     @State private var alert: ActivateAlert?
@@ -26,8 +27,12 @@ struct ActivateView: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         intro
-                        row("Scan with Camera", "camera.viewfinder", "Photograph the coded range target.",
-                            disabled: !VNDocumentCameraViewController.isSupported) { showCamera = true }
+                        if QRCodeScanner.isAvailable {
+                            row("Scan QR with Camera", "qrcode.viewfinder", "Point at the target's QR code to activate.") { showLiveScanner = true }
+                        } else {
+                            row("Scan with Camera", "camera.viewfinder", "Photograph the coded range target.",
+                                disabled: !VNDocumentCameraViewController.isSupported) { showCamera = true }
+                        }
                         PhotosPicker(selection: $photoItem, matching: .images) {
                             OptionRow(title: "Choose a Photo", icon: "photo.on.rectangle", subtitle: "Pick a photo of the range target.")
                         }.buttonStyle(.plain)
@@ -49,6 +54,30 @@ struct ActivateView: View {
                     showCamera = false
                     if let image { Task { await handle(image) } }
                 }.ignoresSafeArea()
+            }
+            .fullScreenCover(isPresented: $showLiveScanner) {
+                ZStack {
+                    QRCodeScanner(
+                        onCode: { token in
+                            showLiveScanner = false
+                            Task { await handleToken(token) }
+                        },
+                        onCancel: { showLiveScanner = false }
+                    )
+                    .ignoresSafeArea()
+                    VStack {
+                        HStack {
+                            Button("Cancel") { showLiveScanner = false }
+                                .padding(12).background(.regularMaterial, in: Capsule())
+                            Spacer()
+                        }
+                        Spacer()
+                        Text("Point at the target's QR code")
+                            .font(.subheadline).padding(10)
+                            .background(.regularMaterial, in: Capsule())
+                    }
+                    .padding()
+                }
             }
             .onChange(of: photoItem) { _, item in
                 guard let item else { return }
@@ -95,17 +124,22 @@ struct ActivateView: View {
     /// or record a forgery; it just shows the activation flow working.
     private func handle(_ image: UIImage, isSample: Bool = false) async {
         guard let cg = image.cgImage else { return }
-        busy = true
-        defer { busy = false }
-
         let token = ShotDetector.readQRToken(in: cg)
         // Accept both the legacy (SQV1) and compact (SQV2) vendor token formats.
         let looksVendor = token.map { $0.hasPrefix("SQV1.") || $0.hasPrefix("SQV2.") } ?? false
         guard let token, looksVendor else {
             alert = ActivateAlert(title: "Not a Range Target",
-                                  message: "No SightQuick range-target code found. Use a target purchased from a SightQuick vendor.")
+                                  message: "No SightQuick range-target code found. Move closer so the QR fills more of the frame, or use “Choose a Photo”. Targets must be purchased from a SightQuick vendor.")
             return
         }
+        await handleToken(token, isSample: isSample)
+    }
+
+    /// Shared activation from a verified-format vendor token, whether it came from
+    /// the live scanner or a still photo.
+    private func handleToken(_ token: String, isSample: Bool = false) async {
+        busy = true
+        defer { busy = false }
 
         // Verify the signature offline.
         let spec: TargetSpec

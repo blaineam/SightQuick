@@ -7,6 +7,48 @@ All notable changes to SightQuick are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- **Auto-flatten actually works now**: the border rectification filter was never
+  given its input image, so every "auto" scan silently returned the raw photo and
+  fell back to fragile marker detection. This was the root cause behind most
+  grid-misalignment reports.
+- **Elevation sign and orientation**: the working pixel buffer was vertically
+  flipped relative to its documented layout, which inverted the up/down offset of
+  every detected shot (and made the bundled sample render upside-down or
+  mirrored depending on whether the QR was readable). The buffer round-trip is
+  now an identity, locked in by tests.
+- **Sideways photos**: a landscape flatten (page rotated in the frame) is now
+  canonicalized with a true 90° rotation — direction chosen by the QR's corner —
+  and the QR orientation step only ever applies 180° turns, since a flattened
+  photo of a page can never be legitimately mirrored. Validated against real
+  oblique iPhone DNGs at multiple rotations.
+- **Grid scale no longer depends on the crop**: the rectangle detector often
+  locks onto the paper sheet (not the printed border), which used to leave
+  margin inside the crop and skew the virtual grid ~13%. After flattening, the
+  scanner now finds the printed border by direct line-scan (blur-tolerant
+  pooling; contiguity + thinness tests reject text rows, dark backgrounds, and
+  the footer/QR row) and crops to just inside the ink — the same known physical
+  size on every scan. Verified on four real countertop photos: grid within
+  0.7% of truth on all of them.
+- **Range-target activation from a live camera**: "Not a Range Target" no longer
+  appears just because a single still couldn't resolve the small QR. Activation
+  now uses a live scanner that locks onto the code across video frames (and
+  ignores non-SightQuick QR codes).
+
+### Added
+- **Consensus scale from redundant anchors**: pixels-per-inch is now the median
+  of every printed feature with known geometry — border width *and* height, the
+  four corner-marker spans, the QR's printed size, and the aim dot's diameter —
+  so a bullet through any single anchor (including the aim dot itself, which is
+  exactly where people shoot) cannot skew the MOA/MIL grid. Covered by a
+  shot-out-dot regression test.
+- **Live QR activation scanner**: a full-screen live scanner (VisionKit data
+  scanner) for activating range targets — far more reliable than photographing
+  the sheet, especially for codes shown on a screen or at a distance.
+- **SightQuick mark on printed targets**: the app icon's orange Q-bullseye now
+  prints to the left of the wordmark on every generated target (drawn
+  vectorially, scales with paper size). Bundled samples regenerated to match.
+
+### Fixed
 - **"Try a Sample" works again**: the sample PNGs weren't actually being bundled
   (they were under a `resources:` key XcodeGen ignores) so the button did nothing.
   They're now bundled, and the zeroing sample was regenerated with the new markers.

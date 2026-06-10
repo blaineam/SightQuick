@@ -14,11 +14,13 @@ small consumable in-app purchase, good for one complete zeroing session.
    **gridless** — an orange aim point, corner registration marks, and a signed QR
    code — so one printout works at any distance.
 2. **Shoot 3+ shots** at the orange dot from a steady rest.
-3. **Scan it** — photograph the page (angled is fine). SightQuick straightens
-   the image off the border, **overlays a virtual MOA/MIL grid sized to your
-   profile** (the rectified image is flat, so the grid sits square on the page),
-   finds the bullet holes, and measures them against
-   the aim point.
+3. **Scan it** — photograph the page (angled or sideways is fine). SightQuick
+   flattens the image, line-scans for the printed border so the crop spans an
+   exact known size, and **overlays a virtual MOA/MIL grid sized to your
+   profile**. Scale comes from a **consensus of redundant printed anchors**
+   (border spans, corner markers, QR size, aim-dot diameter — the median wins),
+   so shooting through any one of them can't skew the grid. Then it finds the
+   bullet holes and measures them against the aim point.
 4. **Dial the clicks.** Fire another group and scan again; SightQuick calibrates
    to your scope's real-world click value for a precise zero.
 

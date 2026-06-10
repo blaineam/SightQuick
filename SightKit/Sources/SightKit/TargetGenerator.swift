@@ -198,9 +198,19 @@ public enum TargetGenerator {
             }
         }
 
-        // Header.
-        drawText("SightQuick", at: cg(pageW / 2, margin + 0.5 * s), in: ctx,
-                 fontSize: pt(0.34 * s), color: ink, align: .center, weight: .bold)
+        // Header — the SightQuick mark (the app icon's Q-bullseye) + wordmark,
+        // centered together as a group.
+        let titleSize = pt(0.34 * s)
+        let titleBase = cg(pageW / 2, margin + 0.5 * s)
+        let titleW = textWidth("SightQuick", fontSize: titleSize, weight: .bold)
+        let logoR = 0.42 * titleSize
+        let logoW = 2.5 * logoR              // circle (2R) + tail overhang (0.5R)
+        let logoGap = 0.38 * titleSize
+        let groupLeft = titleBase.x - (logoW + logoGap + titleW) / 2
+        let capHalf = 0.36 * titleSize       // half the cap height — centers the mark on the wordmark
+        drawLogo(in: ctx, centerX: groupLeft + logoR, centerY: titleBase.y + capHalf, radius: logoR)
+        drawText("SightQuick", at: CGPoint(x: groupLeft + logoW + logoGap, y: titleBase.y), in: ctx,
+                 fontSize: titleSize, color: ink, align: .left, weight: .bold)
         drawText("The Faster, Smarter Target", at: cg(pageW / 2, margin + 0.92 * s), in: ctx,
                  fontSize: pt(0.16 * s), color: accent, align: .center, weight: .medium)
         if !spec.gridLabel.isEmpty {
@@ -236,6 +246,30 @@ public enum TargetGenerator {
 
     private enum TextAlign { case left, center, right }
     private enum Weight { case regular, medium, bold }
+
+    /// The SightQuick mark, as on the app icon: an orange bullseye-Q — outer
+    /// ring, solid center dot, and a tail running right along the bottom
+    /// tangent. Drawn in context (bottom-origin) points; spans x ∈ [cx−R, cx+1.5R].
+    private static func drawLogo(in ctx: CGContext, centerX cx: CGFloat, centerY cy: CGFloat, radius R: CGFloat) {
+        ctx.saveGState()
+        ctx.setStrokeColor(accent)
+        ctx.setFillColor(accent)
+        ctx.setLineWidth(0.28 * R)
+        ctx.strokeEllipse(in: CGRect(x: cx - 0.86 * R, y: cy - 0.86 * R, width: 1.72 * R, height: 1.72 * R))
+        ctx.fillEllipse(in: CGRect(x: cx - 0.40 * R, y: cy - 0.40 * R, width: 0.80 * R, height: 0.80 * R))
+        ctx.fill(CGRect(x: cx + 0.30 * R, y: cy - R, width: 1.20 * R, height: 0.28 * R))
+        ctx.restoreGState()
+    }
+
+    /// Typographic width of a string at the given size/weight (mirrors drawText's
+    /// font selection) — used to center the logo + wordmark as one group.
+    private static func textWidth(_ string: String, fontSize: CGFloat, weight: Weight) -> CGFloat {
+        let fontName: CFString = weight == .regular ? "Helvetica" as CFString : "Helvetica-Bold" as CFString
+        let font = CTFontCreateWithName(fontName, fontSize, nil)
+        let attrs: [CFString: Any] = [kCTFontAttributeName: font]
+        let attr = CFAttributedStringCreate(nil, string as CFString, attrs as CFDictionary)!
+        return CTLineGetBoundsWithOptions(CTLineCreateWithAttributedString(attr), .useOpticalBounds).width
+    }
 
     private static func drawText(
         _ string: String, at point: CGPoint, in ctx: CGContext,
