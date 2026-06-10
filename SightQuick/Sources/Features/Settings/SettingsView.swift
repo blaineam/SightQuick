@@ -60,6 +60,10 @@ struct SettingsView: View {
                 Text("Pick the discipline, your optic's click value, and the zero distance so SightQuick can turn a group into exact clicks (or sight movement for archery).")
             }
 
+            // DEBUG-only: a user-tappable reset would make the escalating
+            // lockout decorative in production. Wrongly-flagged users go
+            // through support (duplicate checks already only warn).
+            #if DEBUG
             Section {
                 if forgeryGuard.isLocked {
                     LabeledContent("Status", value: "Locked \(forgeryGuard.lockoutText)")
@@ -70,10 +74,11 @@ struct SettingsView: View {
                 }
                 .disabled(!forgeryGuard.isLocked && forgeryGuard.forgeryCount == 0)
             } header: {
-                Text("Troubleshooting")
+                Text("Troubleshooting (debug)")
             } footer: {
                 Text("Clears the forgery lockout on this device. Use if a valid target was wrongly flagged.")
             }
+            #endif
 
             Section("About") {
                 LabeledContent("Version", value: appVersion)

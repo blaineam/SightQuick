@@ -32,12 +32,14 @@ final class AppEnvironment {
 
         // One-time cleanup: clear any stale forgery lockout and purge queued
         // claims left by older builds (an unstable device id was wrongly flagging
-        // a device's own targets as duplicates and locking the app).
+        // a device's own targets as duplicates and locking the app). The "ran"
+        // flag MUST live in the Keychain: in UserDefaults it resets on every
+        // reinstall, which would turn delete-and-reinstall into a lockout bypass.
         let migrationKey = "sq.migration.unlock.v2"
-        if !UserDefaults.standard.bool(forKey: migrationKey) {
+        if (Keychain.int(migrationKey) ?? 0) == 0 {
             forgeryGuard.reset()
             cloudTrust.clearPending()
-            UserDefaults.standard.set(true, forKey: migrationKey)
+            Keychain.setInt(1, migrationKey)
         }
 
         // Only a deliberate remote VOID applies a retroactive lockout now;

@@ -6,7 +6,24 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-06-10
+
+First App Store release.
+
+### Security
+- **Forgery lockout can no longer be bypassed**: the in-app "Reset anti-abuse
+  lock" button is DEBUG-only (a production tap-to-clear made the escalating
+  lockout decorative); the one-time unlock migration's flag moved from
+  UserDefaults to the Keychain (it re-ran on every reinstall, so
+  delete-and-reinstall cleared the lockout); and the demo seam (`-SQDemo`,
+  seeded credits/sessions) is compiled out of Release builds (launch arguments
+  can be injected into a production app from any Mac with Developer Mode).
+
 ### Fixed
+- **Printed brand mark matches the app icon**: the target-header logo is now
+  drawn from pixel-measured icon geometry (two concentric rings, center disc,
+  bottom tail bar) instead of an eyeballed approximation. Bundled samples
+  regenerated.
 - **Auto-flatten actually works now**: the border rectification filter was never
   given its input image, so every "auto" scan silently returned the raw photo and
   fell back to fragile marker detection. This was the root cause behind most
