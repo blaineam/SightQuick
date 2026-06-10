@@ -62,8 +62,10 @@ struct SettingsView: View {
 
             // DEBUG-only: a user-tappable reset would make the escalating
             // lockout decorative in production. Wrongly-flagged users go
-            // through support (duplicate checks already only warn).
+            // through support (duplicate checks already only warn). Hidden in
+            // demo mode so App Store screenshots match the shipping UI.
             #if DEBUG
+            if !LaunchConfig.isDemo {
             Section {
                 if forgeryGuard.isLocked {
                     LabeledContent("Status", value: "Locked \(forgeryGuard.lockoutText)")
@@ -77,6 +79,7 @@ struct SettingsView: View {
                 Text("Troubleshooting (debug)")
             } footer: {
                 Text("Clears the forgery lockout on this device. Use if a valid target was wrongly flagged.")
+            }
             }
             #endif
 
