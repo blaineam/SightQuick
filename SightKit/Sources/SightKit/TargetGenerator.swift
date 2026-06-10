@@ -203,8 +203,8 @@ public enum TargetGenerator {
         let titleSize = pt(0.34 * s)
         let titleBase = cg(pageW / 2, margin + 0.5 * s)
         let titleW = textWidth("SightQuick", fontSize: titleSize, weight: .bold)
-        let logoR = 0.42 * titleSize
-        let logoW = 2.5 * logoR              // circle (2R) + tail overhang (0.5R)
+        let logoR = 0.46 * titleSize
+        let logoW = 2.0 * logoR              // the tail bar ends at the right tangent
         let logoGap = 0.38 * titleSize
         let groupLeft = titleBase.x - (logoW + logoGap + titleW) / 2
         let capHalf = 0.36 * titleSize       // half the cap height — centers the mark on the wordmark
@@ -247,17 +247,23 @@ public enum TargetGenerator {
     private enum TextAlign { case left, center, right }
     private enum Weight { case regular, medium, bold }
 
-    /// The SightQuick mark, as on the app icon: an orange bullseye-Q — outer
-    /// ring, solid center dot, and a tail running right along the bottom
-    /// tangent. Drawn in context (bottom-origin) points; spans x ∈ [cx−R, cx+1.5R].
+    /// The SightQuick mark, as on the app icon — proportions MEASURED from
+    /// icon_1024.png (pixel-scanned): two concentric rings + a solid center
+    /// disc, with a tail bar along the bottom, right-aligned to the circle's
+    /// right tangent. Drawn in context (bottom-origin) points; spans 2R wide.
     private static func drawLogo(in ctx: CGContext, centerX cx: CGFloat, centerY cy: CGFloat, radius R: CGFloat) {
+        func circle(_ r: CGFloat) -> CGRect { CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r) }
         ctx.saveGState()
         ctx.setStrokeColor(accent)
         ctx.setFillColor(accent)
-        ctx.setLineWidth(0.28 * R)
-        ctx.strokeEllipse(in: CGRect(x: cx - 0.86 * R, y: cy - 0.86 * R, width: 1.72 * R, height: 1.72 * R))
-        ctx.fillEllipse(in: CGRect(x: cx - 0.40 * R, y: cy - 0.40 * R, width: 0.80 * R, height: 0.80 * R))
-        ctx.fill(CGRect(x: cx + 0.30 * R, y: cy - R, width: 1.20 * R, height: 0.28 * R))
+        ctx.setLineWidth(0.234 * R)
+        ctx.strokeEllipse(in: circle(0.883 * R))   // outer ring
+        ctx.setLineWidth(0.239 * R)
+        ctx.strokeEllipse(in: circle(0.524 * R))   // inner ring
+        ctx.fillEllipse(in: circle(0.270 * R))     // center disc
+        // Tail: bottom bar, bottom edge on the circle's bottom tangent, ending
+        // at the right tangent (merges into the rings — same ink).
+        ctx.fill(CGRect(x: cx - 0.32 * R, y: cy - R, width: 1.32 * R, height: 0.215 * R))
         ctx.restoreGState()
     }
 
