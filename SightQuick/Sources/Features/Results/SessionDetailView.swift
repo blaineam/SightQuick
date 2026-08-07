@@ -10,6 +10,7 @@ struct SessionDetailView: View {
     @Environment(ForgeryGuard.self) private var forgeryGuard
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var rating: RatingManager
+    @State private var didShowAdjustment = false
 
     @State private var share: SharePayload?
     @State private var confirmDelete = false
@@ -27,9 +28,14 @@ struct SessionDetailView: View {
         .onAppear {
             // A session with a solved adjustment is the completed, valuable
             // outcome — the shooter now knows how to move their turrets.
-            if session != nil { rating.recordSignificantAction() }
+            guard session != nil, !didShowAdjustment else { return }
+            didShowAdjustment = true
+            rating.recordSignificantAction()
         }
-        .requestReviewAfterSuccess(rating, when: session != nil)
+        // Must start false: `session != nil` is already true on first render, and
+        // onChange only fires on a TRANSITION — so gating on it directly meant the
+        // ask could never fire at all.
+        .requestReviewAfterSuccess(rating, when: didShowAdjustment)
         .navigationTitle(session?.title ?? "Target")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
