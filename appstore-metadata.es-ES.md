@@ -30,6 +30,7 @@ POR QUÉ ENCANTA A LOS TIRADORES
 • Guarda un perfil para cada configuración y conserva el historial de todas las sesiones.
 • Cada serie indica su tamaño: dispersión extrema y radio medio, en pulgadas/cm y MOA/MIL.
 • Recargadores: imprime una escalera numerada de desarrollo de cargas, dispara una serie por cada peso de carga y escanea todo el pliego en una sola foto. SightQuick clasifica las agrupaciones y señala tu nodo de precisión.
+• ¿Vas a disparar en un campo de tiro asociado? Activa una diana SightQuick escaneando su código: no necesitas créditos.
 
 FRECIOS JUSTOS Y SENCILLOS
 Tu primera diana es gratis. Después, compra créditos de impresión: cada crédito crea una diana con código único, válida para una sesión completa de puesta a cero que puedes volver a fotografiar mientras ajustas. Nada que enviar, nada que tirar.
