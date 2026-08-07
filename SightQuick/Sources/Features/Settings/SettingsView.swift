@@ -1,4 +1,5 @@
 import SwiftUI
+import MillerKit
 import SightKit
 
 struct SettingsView: View {
@@ -89,6 +90,9 @@ struct SettingsView: View {
                     Label("How SightQuick works", systemImage: "questionmark.circle")
                 }
             }
+
+            SupportSection(app: .sightQuick)
+            LoveThisAppSection(app: .sightQuick)
         }
         .navigationTitle("Settings")
         .sheet(item: $editing) { profile in

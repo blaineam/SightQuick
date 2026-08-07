@@ -19,6 +19,9 @@ settings:
 # Local engine package — pure scope math + Vision detection + target generation.
 # The app target depends only on this; no third-party dependencies.
 packages:
+  # Shared feedback / rating / "other apps" kit (Libraries/MillerKit).
+  MillerKit:
+    path: ../Libraries/MillerKit
   SightKit:
     path: SightKit
 
@@ -36,6 +39,7 @@ targets:
       - path: SightQuick/Resources/sample-ladder.png
       - path: SightQuick/Resources/Products.storekit
     dependencies:
+      - package: MillerKit
       - package: SightKit
         product: SightKit
     settings:
