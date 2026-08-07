@@ -1,4 +1,5 @@
 import SwiftUI
+import MillerKit
 
 /// Owns the app's long-lived stores and seeds demo state for screenshots.
 @MainActor
@@ -55,6 +56,8 @@ final class AppEnvironment {
 @MainActor
 struct SightQuickApp: App {
     @State private var env = AppEnvironment()
+    // .utility gates: 10 launches / 7 days / 3 zeroed scopes.
+    @StateObject private var rating = RatingManager(gates: .utility)
 
     var body: some Scene {
         WindowGroup {
@@ -69,6 +72,8 @@ struct SightQuickApp: App {
                 .environment(env.forgeryGuard)
                 .environment(env.cloudTrust)
                 .environment(env.router)
+                .environmentObject(rating)
+                .task { rating.recordLaunch() }
                 .tint(.sqOrange)
         }
     }

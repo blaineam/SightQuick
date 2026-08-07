@@ -1,5 +1,6 @@
 import SwiftUI
 import SightKit
+import MillerKit
 
 struct SessionDetailView: View {
     let sessionID: UUID
@@ -8,6 +9,7 @@ struct SessionDetailView: View {
     @Environment(SessionStore.self) private var sessions
     @Environment(ForgeryGuard.self) private var forgeryGuard
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var rating: RatingManager
 
     @State private var share: SharePayload?
     @State private var confirmDelete = false
@@ -22,6 +24,12 @@ struct SessionDetailView: View {
                 ContentUnavailableView("Session not found", systemImage: "questionmark.folder")
             }
         }
+        .onAppear {
+            // A session with a solved adjustment is the completed, valuable
+            // outcome — the shooter now knows how to move their turrets.
+            if session != nil { rating.recordSignificantAction() }
+        }
+        .requestReviewAfterSuccess(rating, when: session != nil)
         .navigationTitle(session?.title ?? "Target")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
