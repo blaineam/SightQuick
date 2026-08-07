@@ -34,7 +34,10 @@ func option(_ name: String) -> String? {
 }
 
 func keyFileURL() -> URL {
-    FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".sightquick/vendor_key")
+    // NSHomeDirectory() rather than homeDirectoryForCurrentUser: the latter is
+    // macOS-only, and `xcodebuild -exportLocalizations` compiles every package
+    // target — including this vendor CLI — for iOS during string extraction.
+    URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent(".sightquick/vendor_key")
 }
 
 func loadPrivateKey() -> Curve25519.Signing.PrivateKey {

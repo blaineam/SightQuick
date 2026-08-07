@@ -1,6 +1,7 @@
 name: SightQuick
 options:
   bundleIdPrefix: com.blainemiller
+  developmentLanguage: en
   deploymentTarget:
     iOS: "26.0"
   xcodeVersion: "26.0"
@@ -15,6 +16,9 @@ settings:
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEVELOPMENT_TEAM: 8ZVSPZYSVF
     CODE_SIGN_STYLE: Automatic
+    # In-app localization: let the compiler extract Swift string literals into
+    # the string catalog workflow (xcodebuild -exportLocalizations).
+    SWIFT_EMIT_LOC_STRINGS: YES
 
 # Local engine package — pure scope math + Vision detection + target generation.
 # The app target depends only on this; no third-party dependencies.
@@ -38,6 +42,8 @@ targets:
       - path: SightQuick/Resources/vendor-sample.png
       - path: SightQuick/Resources/sample-ladder.png
       - path: SightQuick/Resources/Products.storekit
+      - path: SightQuick/Resources/Localizable.xcstrings
+      - path: SightQuick/Resources/InfoPlist.xcstrings
     dependencies:
       - package: MillerKit
       - package: SightKit

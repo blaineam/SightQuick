@@ -1,0 +1,110 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Shoot 3+ shots at the orange dot, then scan with SightQuick." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "向橙色圆点射击 3 发以上，然后使用 SightQuick 扫描。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オレンジ色のドットに3発以上射撃してから、SightQuick でスキャンします。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib 3 oder mehr Schüsse auf den orangefarbenen Punkt ab und scanne dann mit SightQuick."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tirez au moins 3 coups sur le point orange, puis scannez avec SightQuick."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispara 3 o más tiros al punto naranja y luego escanea con SightQuick."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주황색 점에 3발 이상 사격한 후 SightQuick으로 스캔하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dispare 3 ou mais tiros no ponto laranja e escaneie com o SightQuick."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spara almeno 3 colpi sul punto arancione, poi scansiona con SightQuick."
+          }
+        }
+      }
+    },
+    "The Faster, Smarter Target" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更快、更智能的靶纸"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "より速く、よりスマートなターゲット"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die schnellere, intelligentere Zielscheibe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cible plus rapide et plus intelligente"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La diana más rápida e inteligente"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 빠르고 똑똑한 표적지"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O alvo mais rápido e inteligente"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il bersaglio più veloce e intelligente"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

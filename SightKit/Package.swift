@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "SightKit",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v18),
         .macOS(.v14),
@@ -14,6 +15,11 @@ let package = Package(
     targets: [
         .target(
             name: "SightKit",
+            resources: [
+                // Printed-target copy (tagline + footer instructions) lives in
+                // the package's own string catalog, loaded via `bundle: .module`.
+                .process("Resources"),
+            ],
             swiftSettings: [
                 .swiftLanguageMode(.v6),
             ]

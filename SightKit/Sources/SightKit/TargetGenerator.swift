@@ -211,7 +211,7 @@ public enum TargetGenerator {
         drawLogo(in: ctx, centerX: groupLeft + logoR, centerY: titleBase.y + capHalf, radius: logoR)
         drawText("SightQuick", at: CGPoint(x: groupLeft + logoW + logoGap, y: titleBase.y), in: ctx,
                  fontSize: titleSize, color: ink, align: .left, weight: .bold)
-        drawText("The Faster, Smarter Target", at: cg(pageW / 2, margin + 0.92 * s), in: ctx,
+        drawText(String(localized: "The Faster, Smarter Target", bundle: .module), at: cg(pageW / 2, margin + 0.92 * s), in: ctx,
                  fontSize: pt(0.16 * s), color: accent, align: .center, weight: .medium)
         if !spec.gridLabel.isEmpty {
             drawText(spec.gridLabel, at: cg(pageW / 2, margin + 1.18 * s), in: ctx,
@@ -237,7 +237,7 @@ public enum TargetGenerator {
         }
 
         // Footer instructions bottom-center.
-        drawText("Shoot 3+ shots at the orange dot, then scan with SightQuick.",
+        drawText(String(localized: "Shoot 3+ shots at the orange dot, then scan with SightQuick.", bundle: .module),
                  at: cg(pageW / 2, pageH - margin - 0.22 * s), in: ctx,
                  fontSize: pt(0.13 * s), color: ink, align: .center, weight: .regular)
     }
