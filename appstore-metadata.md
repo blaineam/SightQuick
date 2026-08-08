@@ -43,7 +43,12 @@ scope,zero,rifle,pistol,red dot,archery,sight in,MOA,MIL,turret,windage,target,b
 Print a target, shoot a group, snap a photo — SightQuick reads your shots and tells you exactly how many clicks to dial. Your first target is free.
 
 ## whats_new
-Initial release. Generate coded targets, scan your groups, and get precise scope-adjustment clicks with smart two-group calibration.
+SightQuick now speaks your language:
+
+• Full localization into eight languages — Japanese, German, French, Spanish, Korean, Portuguese (Brazil), Simplified Chinese, and Italian.
+• New Feedback & Support: contact the developer and leave a rating right from the app.
+• Fixed a review prompt that could never fire.
+• Reliability fixes and polish throughout.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/
