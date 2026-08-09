@@ -84,8 +84,7 @@ struct SettingsView: View {
             }
             #endif
 
-            Section("About") {
-                LabeledContent("Version", value: appVersion)
+            Section("How it works") {
                 NavigationLink { HowItWorksView() } label: {
                     Label("How SightQuick works", systemImage: "questionmark.circle")
                 }
@@ -93,6 +92,9 @@ struct SettingsView: View {
 
             SupportSection(app: .sightQuick)
             LoveThisAppSection(app: .sightQuick)
+            // Was a hand-rolled Info.plist read with no privacy row.
+            // AboutSection owns the version and the one policy URL.
+            AboutSection(app: .sightQuick)
         }
         .navigationTitle("Settings")
         .sheet(item: $editing) { profile in
@@ -120,11 +122,6 @@ struct SettingsView: View {
         return "\(v) \(p.clickUnit.displayName)/click"
     }
 
-    private var appVersion: String {
-        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "1"
-        return "\(v) (\(b))"
-    }
 }
 
 private struct ProfileEditor: View {
