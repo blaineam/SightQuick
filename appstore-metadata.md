@@ -43,11 +43,10 @@ scope,zero,rifle,pistol,red dot,archery,sight in,MOA,MIL,turret,windage,target,b
 Print a target, shoot a group, snap a photo — SightQuick reads your shots and tells you exactly how many clicks to dial. Your first target is free.
 
 ## whats_new
-SightQuick now speaks your language:
+Corrected the in-app Privacy Policy and Support links. Both rows pointed at pages that no longer existed, so neither one opened. They now reach the real privacy policy and a support mailbox that is actually read.
 
-• Full localization into eight languages — Japanese, German, French, Spanish, Korean, Portuguese (Brazil), Simplified Chinese, and Italian.
-• New Feedback & Support: contact the developer and leave a rating right from the app.
-• Fixed a review prompt that could never fire.
+Also in this update:
+• The About block shows the correct version and build number again.
 • Reliability fixes and polish throughout.
 
 ## marketing_url
