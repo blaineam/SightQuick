@@ -71,6 +71,21 @@ for entry in "${DEVICES[@]}"; do
     # 5. Settings — rifle profiles
     launch "settings"; shot "05-settings"
 
+
+    # Localized hero captures for the OS 27 creative-asset variants
+    # (CAP_LOCALES=big8): the banner scenes per listing locale into
+    # <rawKey>/<locale>/ — cap_launch appends CAP_EXTRA_LAUNCH_ARGS.
+    if [[ "$OUTPUT_KEY" == iphone* ]] && [ -n "$(cap_locales)" ]; then
+        for LOCALE in $(cap_locales); do
+            echo "  — locale $LOCALE"
+            mkdir -p "$DEVICE_OUT/$LOCALE"
+            export CAP_EXTRA_LAUNCH_ARGS="$(cap_locale_args "$LOCALE")"
+            launch "home";    sleep 1.2; cap_screenshot "$UDID" "$DEVICE_OUT/$LOCALE/01-home.png"
+            launch "session"; sleep 1.2; cap_screenshot "$UDID" "$DEVICE_OUT/$LOCALE/02-results.png"
+            unset CAP_EXTRA_LAUNCH_ARGS
+        done
+    fi
+
     cap_teardown "$UDID" "$BUNDLE_ID"
 done
 
