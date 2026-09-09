@@ -85,9 +85,13 @@ Miller
 blaine@wemiller.com
 
 ## availability
-<!-- Store policy — applied by: rocket territories "SightQuick" --apply   (_shared/rocket/docs/compliance.md)
-     has IAP — monetised, so out of the EU (DSA trader status not declared; owner call 2026-09-01) -->
-exclude: eu
+<!-- Store policy — applied by: rocket territories "SightQuick" --apply
+     (_shared/rocket/docs/compliance.md)
+     Available in the EU as a non-trader (owner call 2026-09-09). Trader status stays
+     undeclared because it would publish a home address; the owner accepts that Apple may
+     remove the app from the EU rather than withdrawing it pre-emptively.
+     Encryption is exempt (plist NO), so no ANSSI filing applies and France rides with the EU. -->
+exclude:
 new_territories: yes
 
 ## price
