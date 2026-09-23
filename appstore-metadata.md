@@ -31,8 +31,8 @@ WHY SHOOTERS LOVE IT
 • Reloaders: print a numbered load-development ladder, shoot a group per charge weight, and scan the whole sheet in one photo — SightQuick ranks the groups and highlights your accuracy node.
 • Shooting at a partner range? Activate a SightQuick range target by scanning its code — no credit needed.
 
-FAIR, SIMPLE PRICING
-Your first target is free. After that, buy print credits — each credit creates one uniquely-coded target, good for a complete zeroing session you can re-photograph as you dial in. Nothing to ship, nothing to throw away.
+FAIR, SIMPLE PRICING — IN-APP PURCHASES
+Your first target is free. Every target after that needs a print credit, sold as an in-app purchase in packs of 1, 5 or 20. Each credit creates one uniquely-coded target (a load-development ladder uses 2), good for a complete zeroing session you can re-photograph as you dial in. Nothing to ship, nothing to throw away.
 
 Get to your zero faster. Download SightQuick and make your next range trip count.
 
@@ -40,7 +40,7 @@ Get to your zero faster. Download SightQuick and make your next range trip count
 scope,zero,rifle,pistol,red dot,archery,sight in,MOA,MIL,turret,windage,target,bow,metric
 
 ## promotional_text
-Print a target, shoot a group, snap a photo — SightQuick reads your shots and tells you exactly how many clicks to dial. Your first target is free.
+Print a target, shoot a group, snap a photo — SightQuick tells you how many clicks to dial. First target free; more use print credits (in-app purchase).
 
 ## whats_new
 Corrected the in-app Privacy Policy and Support links. Both rows pointed at pages that no longer existed, so neither one opened. They now reach the real privacy policy and a support mailbox that is actually read.

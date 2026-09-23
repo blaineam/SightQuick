@@ -32,8 +32,8 @@ DARUM LIEBEN SCHÜTZEN ES
 • Für Wiederlader: nummerierte Ladeleiter drucken, pro Pulverladung eine Gruppe schießen und den ganzen Bogen in einem Foto scannen – SightQuick sortiert die Gruppen und markiert deinen Genauigkeitsknoten.
 • Auf einem Partner-Schießstand? SightQuick-Standscheibe einfach per Code-Scan aktivieren – ganz ohne Guthaben.
 
-FAIRE, EINFACHE PREISE
-Die erste Scheibe ist gratis. Danach kaufst du Druck-Guthaben – jedes Guthaben erzeugt eine individuell codierte Scheibe für eine komplette Einschieß-Session, die du beim Justieren beliebig oft neu fotografieren kannst. Nichts zu versenden, nichts wegzuwerfen.
+FAIRE, EINFACHE PREISE — IN-APP-KÄUFE
+Die erste Scheibe ist gratis. Jede weitere Scheibe braucht ein Druck-Guthaben, erhältlich als In-App-Kauf in Paketen zu 1, 5 oder 20. Jedes Guthaben erzeugt eine individuell codierte Scheibe (eine Laborier-Leiter braucht 2) für eine komplette Einschieß-Session, die du beim Justieren beliebig oft neu fotografieren kannst. Nichts zu versenden, nichts wegzuwerfen.
 
 Schneller auf den Punkt. Lade SightQuick und mach deinen nächsten Besuch am Schießstand zum Erfolg.
 
@@ -41,7 +41,7 @@ Schneller auf den Punkt. Lade SightQuick und mach deinen nächsten Besuch am Sch
 Zielfernrohr,einschießen,Optik,Rotpunkt,Bogen,MOA,MIL,Absehen,Turm,Seitenwind,Ziel,Gewehr,Pistole
 
 ## promotional_text
-Ziel drucken, Gruppe schießen, Foto machen — SightQuick liest deine Schüsse und sagt dir exakt, wie viele Klicks du drehen musst. Erstes Ziel gratis.
+Scheibe drucken, schießen, fotografieren — SightQuick sagt dir, wie viele Klicks du drehst. Erste Scheibe gratis; weitere per Druck-Guthaben (In-App-Kauf).
 
 ## whats_new
 Wir haben die In-App-Links zu Datenschutzerklärung und Support korrigiert. Beide Zeilen verwiesen auf Seiten, die es nicht mehr gab, und ließen sich deshalb nicht öffnen. Jetzt führen sie zur echten Datenschutzerklärung und zu einem Support-Postfach, das auch wirklich gelesen wird.

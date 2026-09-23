@@ -32,8 +32,8 @@ POR QUÉ ENCANTA A LOS TIRADORES
 • Recargadores: imprime una escalera numerada de desarrollo de cargas, dispara una serie por cada peso de carga y escanea todo el pliego en una sola foto. SightQuick clasifica las agrupaciones y señala tu nodo de precisión.
 • ¿Vas a disparar en un campo de tiro asociado? Activa una diana SightQuick escaneando su código: no necesitas créditos.
 
-FRECIOS JUSTOS Y SENCILLOS
-Tu primera diana es gratis. Después, compra créditos de impresión: cada crédito crea una diana con código único, válida para una sesión completa de puesta a cero que puedes volver a fotografiar mientras ajustas. Nada que enviar, nada que tirar.
+PRECIOS JUSTOS Y SENCILLOS — COMPRAS DENTRO DE LA APP
+Tu primera diana es gratis. Cada diana posterior necesita un crédito de impresión, que se vende como compra dentro de la app en paquetes de 1, 5 o 20. Cada crédito crea una diana con código único (una escalera de desarrollo de carga usa 2), válida para una sesión completa de puesta a cero que puedes volver a fotografiar mientras ajustas. Nada que enviar, nada que tirar.
 
 Llega antes a tu cero. Descarga SightQuick y aprovecha tu próxima visita al campo de tiro.
 
@@ -41,7 +41,7 @@ Llega antes a tu cero. Descarga SightQuick y aprovecha tu próxima visita al cam
 mira,zeroing,rifle,pistola,punto rojo,tiro con arco,MOA,MIL,torreta,deriva,diana,arco,balística
 
 ## promotional_text
-Imprime una diana, dispara una serie y haz una foto: SightQuick lee tus impactos y te dice cuántos clics ajustar. Tu primera diana es gratis.
+Imprime una diana, dispara y haz una foto: SightQuick te dice cuántos clics ajustar. Primera diana gratis; las demás usan créditos (compra dentro de la app).
 
 ## whats_new
 Se han corregido los enlaces de Política de Privacidad y Soporte dentro de la app. Ambas filas apuntaban a páginas que ya no existían, así que ninguna se abría. Ahora llevan a la política de privacidad real y a un buzón de soporte que se lee de verdad.

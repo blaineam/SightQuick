@@ -32,8 +32,8 @@ POR QUE OS ATIRADORES ADORAM
 • Recarregadores: imprima uma escada numerada de desenvolvimento de carga, dispare um grupo por peso de pólvora e escaneie a folha inteira em uma única foto — o SightQuick classifica os grupos e destaca seu nó de precisão.
 • Atirando em um estande parceiro? Ative um alvo SightQuick do local escaneando o código — sem precisar de créditos.
 
-PREÇOS JUSTOS E SIMPLES
-Seu primeiro alvo é grátis. Depois, compre créditos de impressão — cada crédito cria um alvo com código exclusivo, válido para uma sessão completa de zeragem que você pode refotografar enquanto acerta os ajustes. Nada para enviar, nada para jogar fora.
+PREÇOS JUSTOS E SIMPLES — COMPRAS NO APP
+Seu primeiro alvo é grátis. Cada alvo seguinte precisa de um crédito de impressão, vendido como compra no app em pacotes de 1, 5 ou 20. Cada crédito cria um alvo com código exclusivo (uma escada de desenvolvimento de carga usa 2), válido para uma sessão completa de zeragem que você pode refotografar enquanto acerta os ajustes. Nada para enviar, nada para jogar fora.
 
 Chegue ao seu zero mais rápido. Baixe o SightQuick e faça sua próxima ida ao estande valer a pena.
 
@@ -41,7 +41,7 @@ Chegue ao seu zero mais rápido. Baixe o SightQuick e faça sua próxima ida ao 
 mira,zerar,fuzil,pistola,red dot,arco,ajuste,MOA,MIL,torre,deriva,alvo,arco e flecha
 
 ## promotional_text
-Imprima um alvo, dispare um grupo, tire uma foto — o SightQuick lê seus tiros e diz exatamente quantos cliques ajustar. Seu primeiro alvo é grátis.
+Imprima, atire e fotografe: o SightQuick diz quantos cliques ajustar. Primeiro alvo grátis; os demais usam créditos de impressão (compra no app).
 
 ## whats_new
 Corrigimos os links de Política de Privacidade e Suporte dentro do app. As duas linhas apontavam para páginas que não existiam mais e nenhuma delas abria. Agora elas levam à política de privacidade real e a uma caixa de e-mail de suporte que é de fato lida.

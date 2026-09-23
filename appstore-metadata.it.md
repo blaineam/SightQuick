@@ -32,8 +32,8 @@ PERCHÉ PIACE AI TIRATORI
 • Per chi ricarica: stampa una scala numerata di sviluppo carica, spara una rosata per ogni dose e scansiona l'intero foglio in una sola foto — SightQuick classifica le rosate ed evidenzia il nodo di precisione.
 • Sei in un poligono partner? Attiva un bersaglio SightQuick del poligono scansionandone il codice: nessun credito richiesto.
 
-PREZZI CHIARI E ONESTI
-Il primo bersaglio è gratuito. Poi acquisti crediti di stampa: ogni credito genera un bersaglio con codice univoco, valido per un'intera sessione di azzeramento che puoi rifotografare mentre regoli. Niente spedizioni, niente sprechi.
+PREZZI CHIARI E ONESTI — ACQUISTI IN-APP
+Il primo bersaglio è gratuito. Ogni bersaglio successivo richiede un credito di stampa, venduto come acquisto in-app in pacchetti da 1, 5 o 20. Ogni credito genera un bersaglio con codice univoco (una scala di sviluppo carica ne usa 2), valido per un'intera sessione di azzeramento che puoi rifotografare mentre regoli. Niente spedizioni, niente sprechi.
 
 Raggiungi lo zero più in fretta. Scarica SightQuick e rendi utile la tua prossima uscita al poligono.
 
@@ -41,7 +41,7 @@ Raggiungi lo zero più in fretta. Scarica SightQuick e rendi utile la tua prossi
 ottica,zero,fucile,pistola,punto rosso,arco,taratura,MOA,MIL,torretta,deriva,bersaglio,alzo,mira
 
 ## promotional_text
-Stampa un bersaglio, spara una serie, scatta una foto: SightQuick legge i colpi e ti dice quanti click regolare. Il primo bersaglio è gratis.
+Stampa, spara, scatta: SightQuick ti dice quanti click regolare. Primo bersaglio gratis; gli altri usano crediti di stampa (acquisto in-app).
 
 ## whats_new
 Corretti i link a Informativa sulla privacy e Supporto nell'app. Entrambe le voci puntavano a pagine non più esistenti e quindi non si aprivano. Ora portano all'informativa sulla privacy reale e a una casella di posta di supporto che viene davvero letta.

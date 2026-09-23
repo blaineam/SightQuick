@@ -32,8 +32,8 @@ POURQUOI LES TIREURS L'ADORENT
 • Rechargement : imprimez une échelle de développement de charges numérotée, tirez un groupement par masse de poudre et scannez toute la feuille en une seule photo — SightQuick classe les groupements et met en évidence votre nœud de précision.
 • Vous tirez dans un stand partenaire ? Activez une cible SightQuick du stand en scannant son code — aucun crédit requis.
 
-DES TARIFS JUSTES ET SIMPLES
-Votre première cible est offerte. Ensuite, achetez des crédits d'impression : chaque crédit crée une cible à code unique, valable pour une séance de réglage complète que vous pouvez rephotographier au fil de vos ajustements. Rien à expédier, rien à jeter.
+DES TARIFS JUSTES ET SIMPLES — ACHATS INTÉGRÉS
+Votre première cible est offerte. Chaque cible suivante nécessite un crédit d'impression, vendu en achat intégré par lots de 1, 5 ou 20. Chaque crédit crée une cible à code unique (une échelle de développement de charge en utilise 2), valable pour une séance de réglage complète que vous pouvez rephotographier au fil de vos ajustements. Rien à expédier, rien à jeter.
 
 Atteignez votre zéro plus vite. Téléchargez SightQuick et faites de votre prochaine sortie au stand une réussite.
 
@@ -41,7 +41,7 @@ Atteignez votre zéro plus vite. Téléchargez SightQuick et faites de votre pro
 lunette,zéro,carabine,pistolet,point rouge,tir à l'arc,réglage,MOA,MIL,tourelle,dérive,cible,arc
 
 ## promotional_text
-Imprimez une cible, tirez un groupement, photographiez : SightQuick analyse vos impacts et indique exactement le nombre de clics à régler. Première cible offerte.
+Imprimez, tirez, photographiez : SightQuick indique le nombre de clics à régler. Première cible offerte ; les suivantes utilisent des crédits (achat intégré).
 
 ## whats_new
 Correction des liens Politique de confidentialité et Assistance dans l'app. Les deux renvoyaient vers des pages qui n'existaient plus et ne s'ouvraient donc pas. Ils mènent désormais à la véritable politique de confidentialité et à une adresse d'assistance réellement consultée.
