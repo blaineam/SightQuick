@@ -9,12 +9,17 @@ final class SessionStore {
     private let url: URL
     private let persists: Bool
 
-    init(persists: Bool = true) {
+    /// `url` overrides the backing file (tests use a temp dir). Default: App Support.
+    init(persists: Bool = true, url: URL? = nil) {
         self.persists = persists
-        let dir = FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        url = dir.appendingPathComponent("sightquick-sessions.json")
+        if let url {
+            self.url = url
+        } else {
+            let dir = FileManager.default
+                .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            self.url = dir.appendingPathComponent("sightquick-sessions.json")
+        }
         load()
     }
 

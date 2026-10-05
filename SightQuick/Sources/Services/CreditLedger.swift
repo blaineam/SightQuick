@@ -18,11 +18,11 @@ final class CreditLedger {
     var balance: Int
     private(set) var openedSerials: Set<String>
 
-    init() {
+    /// `defaults` is where pre-Keychain builds kept the ledger (migration source).
+    init(defaults: UserDefaults = .standard) {
         // First run on the Keychain-backed ledger: migrate any prior
         // UserDefaults state, else grant the one free target.
         if !Keychain.bool(kFree) {
-            let defaults = UserDefaults.standard
             if defaults.bool(forKey: kFree) {
                 Keychain.setInt(defaults.integer(forKey: kBalance), kBalance)
                 if let arr = defaults.stringArray(forKey: kOpened) {

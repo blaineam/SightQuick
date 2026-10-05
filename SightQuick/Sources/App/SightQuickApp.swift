@@ -36,12 +36,7 @@ final class AppEnvironment {
         // a device's own targets as duplicates and locking the app). The "ran"
         // flag MUST live in the Keychain: in UserDefaults it resets on every
         // reinstall, which would turn delete-and-reinstall into a lockout bypass.
-        let migrationKey = "sq.migration.unlock.v2"
-        if (Keychain.int(migrationKey) ?? 0) == 0 {
-            forgeryGuard.reset()
-            cloudTrust.clearPending()
-            Keychain.setInt(1, migrationKey)
-        }
+        Self.runUnlockMigrationIfNeeded(forgeryGuard: forgeryGuard, cloudTrust: cloudTrust)
 
         // Only a deliberate remote VOID applies a retroactive lockout now;
         // fragile duplicate checks warn instead (handled in CloudKitTrust).
@@ -49,6 +44,18 @@ final class AppEnvironment {
         cloudTrust.onRetroactiveForgery = { reason in
             if reason == .voided { guardRef.recordForgery() }
         }
+    }
+
+    static let unlockMigrationKey = "sq.migration.unlock.v2"
+
+    /// The one-time v2 unlock cleanup (see `init`). Returns true if it ran.
+    @discardableResult
+    static func runUnlockMigrationIfNeeded(forgeryGuard: ForgeryGuard, cloudTrust: CloudKitTrust) -> Bool {
+        guard (Keychain.int(unlockMigrationKey) ?? 0) == 0 else { return false }
+        forgeryGuard.reset()
+        cloudTrust.clearPending()
+        Keychain.setInt(1, unlockMigrationKey)
+        return true
     }
 }
 

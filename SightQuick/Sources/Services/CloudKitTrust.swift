@@ -13,6 +13,15 @@ struct PendingClaim: Codable, Identifiable, Sendable, Equatable {
     let queuedAt: Date
 }
 
+/// The server-side verdict source. Production uses CloudKit (``CloudKitTrust``
+/// itself); unit tests inject a fake so the store-and-forward logic runs
+/// without a network or an iCloud account.
+@MainActor
+protocol ClaimVerifier: AnyObject {
+    func verifyAndClaim(serial: String, vendorID: String?) async -> CloudKitTrust.Verdict
+    func recordAbuse(serial: String, vendorID: String?, reason: String) async
+}
+
 /// Always-on online trust layer over the CloudKit **public** database:
 /// remote-void checks, first-claim-wins duplicate detection, and abuse logging.
 ///
@@ -42,6 +51,9 @@ final class CloudKitTrust {
     }()
     @ObservationIgnored private let monitor = NWPathMonitor()
     private let outboxKey = "sq.vendor.outbox"
+    @ObservationIgnored private let defaults: UserDefaults
+    /// Injected verdict source; nil = CloudKit (production).
+    @ObservationIgnored private let verifier: (any ClaimVerifier)?
 
     /// Pending claims still awaiting online verification.
     private(set) var pending: [PendingClaim]
@@ -54,20 +66,23 @@ final class CloudKitTrust {
     /// a graceful no-op and the offline single-use-per-device guarantee stands.
     var available: Bool { Self.containerEnabled }
 
-    init() {
-        if let data = UserDefaults.standard.data(forKey: outboxKey),
+    init(defaults: UserDefaults = .standard, verifier: (any ClaimVerifier)? = nil, startMonitor: Bool = true) {
+        self.defaults = defaults
+        self.verifier = verifier
+        if let data = defaults.data(forKey: outboxKey),
            let decoded = try? JSONDecoder().decode([PendingClaim].self, from: data) {
             pending = decoded
         } else {
             pending = []
         }
-        startMonitoring()
+        if startMonitor { startMonitoring() }
     }
 
     // MARK: - Online verification
 
     func verifyAndClaim(serial: String, vendorID: String?) async -> Verdict {
         guard available else { return .unknown }
+        if let verifier { return await verifier.verifyAndClaim(serial: serial, vendorID: vendorID) }
         let db = container.publicCloudDatabase
         do {
             if (try? await db.record(for: CKRecord.ID(recordName: "void_\(serial)"))) != nil {
@@ -93,6 +108,7 @@ final class CloudKitTrust {
 
     func recordAbuse(serial: String, vendorID: String?, reason: String) async {
         guard available, let vendorID else { return }
+        if let verifier { return await verifier.recordAbuse(serial: serial, vendorID: vendorID, reason: reason) }
         let record = CKRecord(recordType: "Abuse")
         record["serial"] = serial as CKRecordValue
         record["vendorID"] = vendorID as CKRecordValue
@@ -145,7 +161,7 @@ final class CloudKitTrust {
 
     private func persist() {
         if let data = try? JSONEncoder().encode(pending) {
-            UserDefaults.standard.set(data, forKey: outboxKey)
+            defaults.set(data, forKey: outboxKey)
         }
     }
 

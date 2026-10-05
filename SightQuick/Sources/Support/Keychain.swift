@@ -5,7 +5,9 @@ import Security
 /// app reinstall (so credits + the "first target free" grant can't be farmed by
 /// deleting and reinstalling).
 enum Keychain {
-    private static let service = "com.blainemiller.SightQuick.credits"
+    /// Keychain service namespace. Production never changes it; unit tests point
+    /// it at a throwaway per-test namespace so they never touch the real ledger.
+    nonisolated(unsafe) static var service = "com.blainemiller.SightQuick.credits"
 
     static func data(_ key: String) -> Data? {
         let query: [String: Any] = [
@@ -31,6 +33,25 @@ enum Keychain {
         add[kSecValueData as String] = value
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
         SecItemAdd(add as CFDictionary, nil)
+    }
+
+    /// Removes one item (tests use this to clean up their namespace).
+    static func delete(_ key: String) {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key,
+        ]
+        SecItemDelete(query as CFDictionary)
+    }
+
+    /// Removes every item in the current `service` namespace.
+    static func deleteAll() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+        ]
+        SecItemDelete(query as CFDictionary)
     }
 
     static func string(_ key: String) -> String? { data(key).flatMap { String(data: $0, encoding: .utf8) } }

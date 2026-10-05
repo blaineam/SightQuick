@@ -136,72 +136,26 @@ struct ActivateView: View {
     }
 
     /// Shared activation from a verified-format vendor token, whether it came from
-    /// the live scanner or a still photo.
+    /// the live scanner or a still photo. The decision logic lives in
+    /// `VendorActivation`; this maps its outcome to navigation / alerts.
     private func handleToken(_ token: String, isSample: Bool = false) async {
         busy = true
         defer { busy = false }
 
-        // Verify the signature offline.
-        let spec: TargetSpec
-        do {
-            spec = try TargetSerial.decode(token)
-        } catch {
-            // A SightQuick vendor token that fails verification. The bundled demo
-            // should never be a forgery — only real scans are penalized.
-            if isSample {
-                alert = ActivateAlert(title: "Sample Unavailable",
-                                      message: "Couldn't read the demo target on this build.")
-            } else {
-                let n = forgeryGuard.recordForgery()
-                alert = forgeryAlert(.counterfeit, count: n)
-            }
-            return
-        }
-
-        // The demo sample: show it works, but don't claim or hit CloudKit.
-        if isSample {
+        let activation = VendorActivation(forgeryGuard: forgeryGuard, vendorLedger: vendorLedger, cloudTrust: cloudTrust)
+        switch await activation.activate(token: token, isSample: isSample) {
+        case .open(let spec):
             openOrCreateSession(from: spec)
-            return
-        }
-
-        // Already activated on this device → just open its session.
-        if vendorLedger.isClaimed(spec.serial) {
-            openOrCreateSession(from: spec)
-            return
-        }
-
-        // Optional online void/duplicate check.
-        let verdict = await cloudTrust.verifyAndClaim(serial: spec.serial, vendorID: spec.vendorID)
-        switch verdict {
-        case .voided:
-            let n = forgeryGuard.recordForgery()
-            await cloudTrust.recordAbuse(serial: spec.serial, vendorID: spec.vendorID, reason: ForgeryReason.voided.rawValue)
-            alert = forgeryAlert(.voided, count: n)
-        case .duplicate:
-            let n = forgeryGuard.recordForgery()
-            await cloudTrust.recordAbuse(serial: spec.serial, vendorID: spec.vendorID, reason: ForgeryReason.duplicate.rawValue)
-            alert = forgeryAlert(.duplicate, count: n)
-        case .ok:
-            vendorLedger.claim(spec.serial)
-            openOrCreateSession(from: spec)
-        case .unknown:
-            // Offline (or CloudKit not yet deployed): activate now, verify later.
-            vendorLedger.claim(spec.serial)
-            cloudTrust.enqueue(serial: spec.serial, vendorID: spec.vendorID)
-            openOrCreateSession(from: spec)
+        case .sampleUnavailable:
+            alert = ActivateAlert(title: "Sample Unavailable",
+                                  message: "Couldn't read the demo target on this build.")
+        case .forgery(let reason, let count):
+            alert = forgeryAlert(reason, count: count)
         }
     }
 
     private func openOrCreateSession(from spec: TargetSpec) {
-        if let existing = sessions.sessions.first(where: { $0.serial == spec.serial }) {
-            dismiss(); router.push(.session(existing.id)); return
-        }
-        let vendorName = spec.vendorID.map { "Range target · \($0)" } ?? "Range target"
-        let session = ZeroingSession(
-            serial: spec.serial, paperSize: spec.paperSize, system: spec.system,
-            createdAt: Date(), profile: profiles.selected, title: vendorName,
-            origin: .vendor, vendorID: spec.vendorID)
-        sessions.upsert(session)
+        let session = VendorActivation.openOrCreateSession(for: spec, in: sessions, profile: profiles.selected)
         dismiss(); router.push(.session(session.id))
     }
 

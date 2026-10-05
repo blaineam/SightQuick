@@ -14,8 +14,11 @@ final class ForgeryGuard {
 
     private(set) var forgeryCount: Int
     private(set) var lockoutUntil: Date?
+    /// Clock seam (tests inject a fixed/advancing time). Production: `Date()`.
+    private let now: () -> Date
 
-    init() {
+    init(now: @escaping () -> Date = { Date() }) {
+        self.now = now
         forgeryCount = Keychain.int(kCount) ?? 0
         if let t = Keychain.int(kUntil), t > 0 {
             lockoutUntil = Date(timeIntervalSince1970: Double(t))
@@ -25,11 +28,11 @@ final class ForgeryGuard {
 
     var isLocked: Bool {
         guard let until = lockoutUntil else { return false }
-        return Date() < until
+        return now() < until
     }
 
     var lockoutRemaining: TimeInterval {
-        max(0, (lockoutUntil ?? .distantPast).timeIntervalSinceNow)
+        max(0, (lockoutUntil ?? .distantPast).timeIntervalSince(now()))
     }
 
     /// Records a forgery and applies the escalating cooldown. Returns the count.
@@ -37,7 +40,7 @@ final class ForgeryGuard {
     func recordForgery() -> Int {
         forgeryCount += 1
         let cooldown = LockoutPolicy.cooldown(forgeryCount: forgeryCount)
-        if cooldown > 0 { lockoutUntil = Date().addingTimeInterval(cooldown) }
+        if cooldown > 0 { lockoutUntil = now().addingTimeInterval(cooldown) }
         Keychain.setInt(forgeryCount, kCount)
         Keychain.setInt(Int(lockoutUntil?.timeIntervalSince1970 ?? 0), kUntil)
         return forgeryCount
@@ -47,9 +50,9 @@ final class ForgeryGuard {
     /// lockout look further away. We still record the high-water time so a future
     /// online step can re-anchor; rolling the clock *forward* is the honest gap.
     func noteActivity() {
-        let now = Int(Date().timeIntervalSince1970)
-        let seen = Keychain.int(kSeen) ?? now
-        Keychain.setInt(max(now, seen), kSeen)
+        let t = Int(now().timeIntervalSince1970)
+        let seen = Keychain.int(kSeen) ?? t
+        Keychain.setInt(max(t, seen), kSeen)
     }
 
     /// Human-readable remaining lockout, e.g. "6h 12m".

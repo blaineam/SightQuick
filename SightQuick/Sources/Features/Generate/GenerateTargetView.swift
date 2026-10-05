@@ -20,9 +20,7 @@ struct GenerateTargetView: View {
     @State private var editingLabels = false
     @State private var previewSpec = TargetSpec.mint(paperSize: .letter)
 
-    /// A ladder is one sheet but many groups, so it costs a little more.
-    private let ladderCost = 2
-    private var cost: Int { type == .ladder ? ladderCost : 1 }
+    private var cost: Int { GeneratePricing.cost(isLadder: type == .ladder) }
 
     /// Effective dot labels — manual override if set for this dot count, else the
     /// auto charge-ladder fill.
@@ -231,12 +229,10 @@ struct GenerateTargetView: View {
     }
 
     private var generateButton: some View {
-        let blocked = !ledger.canAfford(cost) || forgeryGuard.isLocked
-        let title: String = {
-            if forgeryGuard.isLocked { return "Locked \(forgeryGuard.lockoutText)" }
-            if cost == 1 && ledger.balance == 1 { return "Generate Free Target" }
-            return type == .ladder ? "Generate Ladder (\(cost) credits)" : "Generate Target"
-        }()
+        let pricing = GeneratePricing(isLadder: type == .ladder, balance: ledger.balance,
+                                      isLocked: forgeryGuard.isLocked, lockoutText: forgeryGuard.lockoutText)
+        let blocked = pricing.isBlocked
+        let title = pricing.buttonTitle
         return Button {
             generate()
         } label: {
@@ -308,5 +304,30 @@ private struct GenerateLabelEditor: View {
                 }
             }
         }
+    }
+}
+
+/// The Generate screen's credit rules, kept out of the view so they're testable.
+struct GeneratePricing {
+    /// A ladder is one sheet but many groups, so it costs a little more.
+    static let ladderCost = 2
+
+    static func cost(isLadder: Bool) -> Int { isLadder ? ladderCost : 1 }
+
+    let isLadder: Bool
+    let balance: Int
+    let isLocked: Bool
+    let lockoutText: String
+
+    var cost: Int { Self.cost(isLadder: isLadder) }
+    var canAfford: Bool { balance >= cost }
+    /// Generating is blocked when the balance can't cover it or a forgery
+    /// lockout is active.
+    var isBlocked: Bool { !canAfford || isLocked }
+
+    var buttonTitle: String {
+        if isLocked { return "Locked \(lockoutText)" }
+        if cost == 1 && balance == 1 { return "Generate Free Target" }
+        return isLadder ? "Generate Ladder (\(cost) credits)" : "Generate Target"
     }
 }

@@ -64,11 +64,42 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         ENABLE_PREVIEWS: YES
 
+  # Unit tests (Swift Testing), hosted in the app so @testable import works and
+  # the Keychain / StoreKit test session are available. Tests isolate their
+  # Keychain namespace, UserDefaults suite, and files — they never touch the
+  # simulator's real ledger.
+  SightQuickTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SightQuickTests
+      # The StoreKit test session loads the same config the app ships with.
+      - path: SightQuick/Resources/Products.storekit
+        buildPhase: resources
+    dependencies:
+      - target: SightQuick
+      - package: SightKit
+        product: SightKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.SightQuickTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SightQuick.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/SightQuick"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TARGETED_DEVICE_FAMILY: "1"
+
 schemes:
   SightQuick:
     build:
       targets:
         SightQuick: all
+        SightQuickTests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - SightQuickTests
+      storeKitConfiguration: SightQuick/Resources/Products.storekit
     run:
       config: Debug
       storeKitConfiguration: SightQuick/Resources/Products.storekit
