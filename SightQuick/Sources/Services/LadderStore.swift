@@ -41,8 +41,12 @@ final class LadderStore {
     }
 
     func load() {
-        guard persists, let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode([LadderSession].self, from: data) else { return }
+        guard persists, let data = try? Data(contentsOf: url) else { return }
+        guard let decoded = try? JSONDecoder().decode([LadderSession].self, from: data) else {
+            // See SessionStore.load(): never let the next save() overwrite it.
+            StoreFile.preserveUnreadable(url)
+            return
+        }
         ladders = decoded.sorted { $0.createdAt > $1.createdAt }
     }
 

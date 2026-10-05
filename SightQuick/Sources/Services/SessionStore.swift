@@ -46,6 +46,10 @@ final class SessionStore {
         guard persists, let data = try? Data(contentsOf: url) else { return }
         if let decoded = try? JSONDecoder().decode([ZeroingSession].self, from: data) {
             sessions = decoded.sorted { $0.createdAt > $1.createdAt }
+        } else {
+            // Undecodable (corrupt, or written by a newer build): move it aside
+            // so the next save() can't silently overwrite the user's history.
+            StoreFile.preserveUnreadable(url)
         }
     }
 
@@ -59,5 +63,18 @@ final class SessionStore {
     /// Demo/screenshot seam — replaces sessions in memory without persisting.
     func seed(_ list: [ZeroingSession]) {
         sessions = list.sorted { $0.createdAt > $1.createdAt }
+    }
+}
+
+/// Shared helper for the JSON-backed stores.
+enum StoreFile {
+    /// Renames an unreadable store file to `<name>.unreadable-<epoch>.json`
+    /// (never deletes it), so it can be recovered after an app update.
+    static func preserveUnreadable(_ url: URL) {
+        let stamp = Int(Date().timeIntervalSince1970)
+        let base = url.deletingPathExtension().lastPathComponent
+        let backup = url.deletingLastPathComponent()
+            .appendingPathComponent("\(base).unreadable-\(stamp).\(url.pathExtension)")
+        try? FileManager.default.moveItem(at: url, to: backup)
     }
 }
