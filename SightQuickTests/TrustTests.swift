@@ -84,10 +84,8 @@ extension AppTests {
             fake.verdicts = ["v1": .voided, "v2": .voided, "d": .duplicate]
             let trust = make(fake)
             let guardRef = ForgeryGuard()
-            // Same closure AppEnvironment installs.
-            trust.onRetroactiveForgery = { reason in
-                if reason == .voided { guardRef.recordForgery() }
-            }
+            // The real wiring AppEnvironment.init installs.
+            AppEnvironment.wireRetroactiveForgery(cloudTrust: trust, forgeryGuard: guardRef)
             for s in ["v1", "d", "v2"] { trust.enqueue(serial: s, vendorID: "V") }
             await trust.reconcile()
             #expect(guardRef.forgeryCount == 2)

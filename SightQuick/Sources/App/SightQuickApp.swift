@@ -40,6 +40,12 @@ final class AppEnvironment {
 
         // Only a deliberate remote VOID applies a retroactive lockout now;
         // fragile duplicate checks warn instead (handled in CloudKitTrust).
+        Self.wireRetroactiveForgery(cloudTrust: cloudTrust, forgeryGuard: forgeryGuard)
+    }
+
+    /// Installs the reconcile callback: only a remote VOID escalates the device
+    /// lockout; a duplicate just warns.
+    static func wireRetroactiveForgery(cloudTrust: CloudKitTrust, forgeryGuard: ForgeryGuard) {
         let guardRef = forgeryGuard
         cloudTrust.onRetroactiveForgery = { reason in
             if reason == .voided { guardRef.recordForgery() }
