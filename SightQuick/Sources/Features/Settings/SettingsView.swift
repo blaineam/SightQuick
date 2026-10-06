@@ -6,8 +6,7 @@ struct SettingsView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(AppSettings.self) private var settings
     @Environment(ForgeryGuard.self) private var forgeryGuard
-    @State private var editing: Profile?
-    @State private var isNew = false
+    @State private var editing: ProfileDraft?
 
     var body: some View {
         @Bindable var settings = settings
@@ -40,8 +39,7 @@ struct SettingsView: View {
                                     .accessibilityIdentifier("settings.profile.\(profile.name).selected")
                             }
                             Button {
-                                isNew = false
-                                editing = profile
+                                editing = ProfileDraft(profile: profile, isNew: false)
                             } label: {
                                 Image(systemName: "pencil").foregroundStyle(.sqOrange)
                             }
@@ -59,8 +57,7 @@ struct SettingsView: View {
                     indexSet.map { profiles.profiles[$0] }.forEach(profiles.delete)
                 }
                 Button {
-                    isNew = true
-                    editing = Profile(name: "New Profile")
+                    editing = ProfileDraft(profile: Profile(name: "New Profile"), isNew: true)
                 } label: {
                     Label("Add Profile", systemImage: "plus")
                 }
@@ -110,8 +107,8 @@ struct SettingsView: View {
             AboutSection(app: .sightQuick)
         }
         .navigationTitle("Settings")
-        .sheet(item: $editing) { profile in
-            ProfileEditor(profile: profile, isNew: isNew) { profiles.upsert($0) }
+        .sheet(item: $editing) { draft in
+            ProfileEditor(profile: draft.profile, isNew: draft.isNew) { profiles.upsert($0) }
         }
     }
 
@@ -135,6 +132,15 @@ struct SettingsView: View {
         return "\(v) \(p.clickUnit.displayName)/click"
     }
 
+}
+
+/// The profile being edited, and whether it's new. `isNew` travels WITH the
+/// sheet item: as a separate @State it was read stale by the sheet's content,
+/// so "Add Profile" opened a sheet titled "Edit Profile".
+private struct ProfileDraft: Identifiable {
+    let profile: Profile
+    let isNew: Bool
+    var id: UUID { profile.id }
 }
 
 private struct ProfileEditor: View {
