@@ -37,6 +37,10 @@ extension XCTestCase {
                     "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if let credits { args += ["-SQUITestCredits", String(credits)] }
         app.launchArguments = args + extra
+        // Fixture dates sit near midnight UTC (the ladder's is 2024-06-01
+        // 00:00Z), so the labels the tests assert ("May 31, 2024") depend on the
+        // time zone; pin it instead of inheriting the host Mac's.
+        app.launchEnvironment["TZ"] = "America/Los_Angeles"
         app.launch()
         if route == "none" && fixture != .trustWarning { // that one opens on an alert
             // The launch zoom can leave Home un-hittable for a beat.
@@ -91,14 +95,19 @@ extension XCUIApplication {
         navigationBars.buttons.element(boundBy: 0).tap()
     }
 
-    /// Waits for the system share sheet, then drags it closed. Its content is
-    /// remote (no accessible Close button), so it's dismissed by a drag.
-    func dismissShareSheet() {
+    /// Waits for the system share sheet, then closes it with its own Close
+    /// button (`header.closeButton`, exposed through the remote container once
+    /// the PDF preview header has loaded). A blind screen drag was flaky: one
+    /// that lands while the sheet is still presenting is ignored by UIKit.
+    func dismissShareSheet(file: StaticString = #filePath, line: UInt = #line) {
         let sheet = otherElements["ActivityListView"]
-        XCTAssertTrue(sheet.waitForExistence(timeout: 15), "share sheet never appeared")
-        coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-            .press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.99)))
-        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "share sheet didn't close")
+        XCTAssertTrue(sheet.waitForExistence(timeout: 15), "share sheet never appeared", file: file, line: line)
+        let close = sheet.buttons["header.closeButton"]
+        XCTAssertTrue(close.waitForExistence(timeout: 15), "share sheet has no Close button", file: file, line: line)
+        XCTAssertTrue(sheet.otherElements["LP.CaptionBar.BottomCaption"].label.hasPrefix("PDF Document"),
+                      "share sheet isn't sharing a PDF", file: file, line: line)
+        close.tap()
+        XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "share sheet didn't close", file: file, line: line)
     }
 
     /// Opens the Generate (New Target) screen from Home.
