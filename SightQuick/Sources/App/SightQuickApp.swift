@@ -39,7 +39,7 @@ final class AppEnvironment {
         self.forgeryGuard = ForgeryGuard()
         self.cloudTrust = CloudKitTrust()
         #endif
-        self.store = CreditStore(ledger: ledger, observesTransactions: !uiTest)
+        self.store = CreditStore(ledger: ledger, observesTransactions: !uiTest && !Self.isUnitTestHost)
 
         if LaunchConfig.isDemo {
             ledger.seed(balance: LaunchConfig.demoCredits)
@@ -62,6 +62,18 @@ final class AppEnvironment {
         // After the unlock migration, which would otherwise clear a seeded
         // lockout / pending claim.
         if uiTest { UITestSupport.seed(self) }
+        #endif
+    }
+
+    /// True while hosting SightQuickTests. The host's own Transaction.updates
+    /// listener would race the tests' StoreKitTest purchases (and finish them
+    /// first), so the host doesn't attach one. DEBUG-only.
+    static var isUnitTestHost: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            && !LaunchConfig.isUITest
+        #else
+        false
         #endif
     }
 
