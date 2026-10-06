@@ -234,7 +234,7 @@ struct GenerateTargetView: View {
                 Text("Balance: \(ledger.balance)").font(.subheadline).foregroundStyle(.secondary)
                     .accessibilityIdentifier("generate.balanceText")
             } else {
-                Text(cost > ledger.balance ? "Needs \(cost) credits" : "You're out of credits")
+                Text(ledger.balance == 0 ? "You're out of credits" : "Needs \(cost) credits")
                     .font(.subheadline)
                     .accessibilityIdentifier("generate.costText")
                 Spacer()
