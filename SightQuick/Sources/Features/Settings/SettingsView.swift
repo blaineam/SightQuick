@@ -51,6 +51,9 @@ struct SettingsView: View {
                         }
                     }
                     .accessibilityIdentifier("settings.profile.\(profile.name)")
+                    // The store keeps at least one profile; don't offer a
+                    // swipe-delete it would refuse (the row vanished anyway).
+                    .deleteDisabled(profiles.profiles.count <= 1)
                 }
                 .onDelete { indexSet in
                     indexSet.map { profiles.profiles[$0] }.forEach(profiles.delete)
