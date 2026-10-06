@@ -98,7 +98,7 @@ export default {
 
     // ── XCUITest: every iPhone screen + the key flows (generate, scan → confirm,
     //    manual corner stage, ladder scan → save, activate, store, profiles,
-    //    lockout reset, trust alert), ~50 tests, in the hermetic -UITestMode
+    //    lockout reset, trust alert), 28 tests, in the hermetic -UITestMode
     //    above. Own scheme (SightQuickUITests) so `ios` stays fast.
     //
     //    Runs on a DEDICATED simulator so a concurrent session's UI tests on a
@@ -119,6 +119,11 @@ export default {
       // Parity with `ios`; the in-memory Keychain means UI tests don't need it.
       signing: { team: '8ZVSPZYSVF' },
       derivedDataPath: `${DD}-ui`,
+      // On a failure xcodebuild otherwise runs `simctl diagnose`, which can
+      // hang ~10 min before the result is reported.
+      extraArgs: ['-collect-test-diagnostics', 'never'],
+      // The device is dedicated to this suite: don't leave it booted.
+      shutdownSimulator: true,
       description: 'XCUITest: every screen + key flows in hermetic -UITestMode (in-memory keychain/stores, stub StoreKit/CloudKit)',
       tags: ['regression', 'ui'],
     },

@@ -49,7 +49,7 @@ for entry in "${DEVICES[@]}"; do
 
     echo "  Building…"
     cap_build_install "$UDID" "$PROJECT" "$SCHEME" "$BUNDLE_ID" \
-        "/tmp/sightquick-shots-dd-$OUTPUT_KEY"
+        "$HOME/Library/Developer/Xcode/DerivedData/sightquick-shots-$OUTPUT_KEY"
 
     seed()      { cap_seed      "$UDID" "$BUNDLE_ID" "$1" "$2"; }
     seed_bool() { cap_seed_bool "$UDID" "$BUNDLE_ID" "$1" "$2"; }
