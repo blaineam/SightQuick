@@ -167,9 +167,9 @@ final class CloudKitTrust {
 
     private func startMonitoring() {
         guard available else { return }
-        monitor.pathUpdateHandler = { path in
+        monitor.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
-            Task { @MainActor [weak self] in await self?.reconcile() }
+            Task { @MainActor in await self?.reconcile() }
         }
         monitor.start(queue: DispatchQueue(label: "com.blainemiller.SightQuick.netmonitor"))
     }

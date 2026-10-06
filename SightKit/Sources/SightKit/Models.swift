@@ -47,10 +47,8 @@ public enum MeasurementSystem: String, CaseIterable, Sendable, Codable, Identifi
 
     /// Best default for the current device locale.
     public static var deviceDefault: MeasurementSystem {
-        if #available(iOS 16, macOS 13, *) {
-            return Locale.current.measurementSystem == .metric ? .metric : .imperial
-        }
-        return (Locale.current.usesMetricSystem) ? .metric : .imperial
+        // Package minimums (iOS 18 / macOS 14) always have `measurementSystem`.
+        Locale.current.measurementSystem == .metric ? .metric : .imperial
     }
 }
 
