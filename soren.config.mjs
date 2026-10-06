@@ -20,6 +20,22 @@
 //     tests of the built `sqvendor` binary (pack/samplepng/targetsample/
 //     laddersample with a throwaway key; `genkey` is never run — it would
 //     overwrite the real key, NSHomeDirectory() ignores $HOME).
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+
+// Persistent, per-suite DerivedData OUTSIDE /tmp (wiped on reboot) and outside
+// iCloud: incremental builds and coverage .xcresult bundles survive restarts.
+const DD = join(homedir(), 'Library/Developer/Xcode/DerivedData/soren-sightquick');
+
+// UI-TEST MODE (SightQuickUITests, the `ui` suite): XCUITest launches the app
+// with `-UITestMode` — DEBUG-only, compiled out of Release — which swaps the
+// Keychain for an in-memory dictionary, uses a throwaway UserDefaults suite,
+// seeds unpersisted stores from `-SQUITestFixtures demo|empty|rangeTarget|
+// lockout|trustWarning` (+ `-SQUITestCredits N`), stubs StoreKit (static packs,
+// in-memory purchase) and CloudKit (stub verifier, no network monitor), fixes
+// the lockout clock and turns animations off. Hooks for simulator-unreachable
+// paths: `-SQUITestManualAlign`, `-SQUITestActivateImage target`,
+// `-SQUITestVendorToken`. The screenshot rig's -SQDemo/-SQRoute are untouched.
 export default {
   name: 'SightQuick',
   suites: {
@@ -75,8 +91,36 @@ export default {
       // Signed simulator build: an unsigned (CODE_SIGNING_ALLOWED=NO) test host
       // gets no Keychain access, and the ledger/lockout/profile tests need it.
       signing: { team: '8ZVSPZYSVF' },
+      derivedDataPath: `${DD}-ios`,
       description: 'SightQuick app unit tests (ledger, StoreKit, lockout, activation, trust, persistence)',
       tags: ['regression', 'migration'],
+    },
+
+    // ── XCUITest: every iPhone screen + the key flows (generate, scan → confirm,
+    //    manual corner stage, ladder scan → save, activate, store, profiles,
+    //    lockout reset, trust alert), ~50 tests, in the hermetic -UITestMode
+    //    above. Own scheme (SightQuickUITests) so `ios` stays fast.
+    //
+    //    Runs on a DEDICATED simulator so a concurrent session's UI tests on a
+    //    shared "iPhone 17 Pro Max" can't steal focus mid-test (seen 2026-10-05:
+    //    another app's XCUITest run activated over ours and broke taps). Create
+    //    it once if missing:
+    //      xcrun simctl create "SightQuick UI iPhone 17 Pro Max" "iPhone 17 Pro Max"
+    //    iOS 27 simulator note: Vision can't read QR codes there, so the
+    //    activate-sample test passes the sample's token via -SQUITestVendorToken
+    //    (still fully signature-verified); on-device QR reading is covered by
+    //    core's AppSampleTests.
+    ui: {
+      type: 'xcodebuild-test',
+      project: 'SightQuick.xcodeproj',
+      scheme: 'SightQuickUITests',
+      destination: 'platform=iOS Simulator,name=SightQuick UI iPhone 17 Pro Max',
+      xcodegen: true,
+      // Parity with `ios`; the in-memory Keychain means UI tests don't need it.
+      signing: { team: '8ZVSPZYSVF' },
+      derivedDataPath: `${DD}-ui`,
+      description: 'XCUITest: every screen + key flows in hermetic -UITestMode (in-memory keychain/stores, stub StoreKit/CloudKit)',
+      tags: ['regression', 'ui'],
     },
   },
 
