@@ -61,6 +61,7 @@ struct ReviewView: View {
                     Button(role: .destructive) { deleteSelected() } label: {
                         Image(systemName: "trash")
                     }
+                    .accessibilityIdentifier("review.delete")
                 } else {
                     gridMenu
                 }
@@ -85,17 +86,21 @@ struct ReviewView: View {
         } label: {
             Image(systemName: "grid")
         }
+        .accessibilityLabel("Grid")
+        .accessibilityIdentifier("review.gridMenu")
     }
 
     private var header: some View {
         VStack(spacing: 4) {
             Text("\(shots.count) shot\(shots.count == 1 ? "" : "s") detected")
                 .font(.headline)
+                .accessibilityIdentifier("review.header")
             Text("Tap to add • drag to move • select then delete")
                 .font(.caption).foregroundStyle(.secondary)
             if gridUnit != .none {
                 Text(gridUnit.label(distanceText: profile.distanceText) + " · virtual grid")
                     .font(.caption2).foregroundStyle(.sqOrange)
+                    .accessibilityIdentifier("review.gridLabel")
             }
             if let warning = result.warnings.first {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
@@ -155,6 +160,7 @@ struct ReviewView: View {
         .coordinateSpace(name: canvasSpace)
         .background(Color(white: 0.12))
         .clipped()
+        .accessibilityIdentifier("review.canvas")
     }
 
     /// Grid lines in view space, anchored at the aim point and spaced per the
@@ -234,6 +240,7 @@ struct ReviewView: View {
                     .foregroundStyle(.sqOrange)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("review.addShot")
 
             Button {
                 confirm()
@@ -248,6 +255,7 @@ struct ReviewView: View {
             }
             .buttonStyle(.plain)
             .disabled(shots.isEmpty)
+            .accessibilityIdentifier("review.confirm")
         }
         .padding()
     }

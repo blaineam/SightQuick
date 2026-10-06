@@ -34,6 +34,7 @@ struct HomeView: View {
                     Image(systemName: "gearshape")
                 }
                 .accessibilityLabel("Settings")
+                .accessibilityIdentifier("home.settings")
             }
         }
     }
@@ -71,6 +72,7 @@ struct HomeView: View {
         }
         .buttonStyle(.plain)
         .disabled(forgeryGuard.isLocked)
+        .accessibilityIdentifier("home.newTarget")
     }
 
     private var activateButton: some View {
@@ -91,6 +93,7 @@ struct HomeView: View {
         .buttonStyle(.plain)
         .disabled(forgeryGuard.isLocked)
         .opacity(forgeryGuard.isLocked ? 0.5 : 1)
+        .accessibilityIdentifier("home.activate")
     }
 
     private var lockoutBanner: some View {
@@ -98,6 +101,7 @@ struct HomeView: View {
             Image(systemName: "exclamationmark.shield.fill").font(.title2).foregroundStyle(.red)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Locked for \(forgeryGuard.lockoutText)").font(.subheadline.bold())
+                    .accessibilityIdentifier("home.lockoutBanner")
                 Text("A forged or voided target was used. Scanning and new targets are paused.")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -118,11 +122,13 @@ struct HomeView: View {
             .foregroundStyle(.sqOrange)
         }
         .accessibilityLabel("\(ledger.balance) credits")
+        .accessibilityIdentifier("home.creditChip")
     }
 
     private var howItWorks: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("How it works").font(.headline)
+                .accessibilityIdentifier("home.howItWorks")
             step(1, "target", "Generate & print a target", "Each target is uniquely coded and good for one zeroing.")
             step(2, "camera.viewfinder", "Shoot 3+ shots, then scan", "Photograph the target — even at an angle.")
             step(3, "dial.medium", "Dial the clicks we calculate", "Fire another group to fine-tune to a perfect zero.")
@@ -146,11 +152,13 @@ struct HomeView: View {
     private var sessionList: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Recent targets").font(.headline)
+                .accessibilityIdentifier("home.sessionList")
             ForEach(sessions.sessions) { session in
                 Button { router.push(.session(session.id)) } label: {
                     SessionRow(session: session)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("home.session.\(session.serial)")
             }
         }
     }
@@ -158,11 +166,13 @@ struct HomeView: View {
     private var ladderList: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Load ladders").font(.headline)
+                .accessibilityIdentifier("home.ladderList")
             ForEach(ladders.ladders) { ladder in
                 Button { router.push(.ladder(ladder.id)) } label: {
                     LadderRow(ladder: ladder)
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("home.ladder.\(ladder.serial)")
             }
         }
     }

@@ -10,13 +10,15 @@ import SightKit
 @Observable
 final class AppSettings {
     private let key = "sq.units"
+    private let defaults: UserDefaults
 
     var system: MeasurementSystem {
-        didSet { UserDefaults.standard.set(system.rawValue, forKey: key) }
+        didSet { defaults.set(system.rawValue, forKey: key) }
     }
 
-    init() {
-        let raw = UserDefaults.standard.string(forKey: key)
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let raw = defaults.string(forKey: key)
         system = raw.flatMap(MeasurementSystem.init(rawValue:)) ?? .deviceDefault
     }
 }

@@ -16,6 +16,7 @@ struct SettingsView: View {
                 Picker("Units", selection: $settings.system) {
                     ForEach(MeasurementSystem.allCases) { Text($0.displayName).tag($0) }
                 }
+                .accessibilityIdentifier("settings.units")
             } header: {
                 Text("Units")
             } footer: {
@@ -35,6 +36,8 @@ struct SettingsView: View {
                             Spacer()
                             if profile.id == profiles.selectedID {
                                 Image(systemName: "checkmark").foregroundStyle(.sqOrange).bold()
+                                    .accessibilityLabel("Selected")
+                                    .accessibilityIdentifier("settings.profile.\(profile.name).selected")
                             }
                             Button {
                                 isNew = false
@@ -43,8 +46,11 @@ struct SettingsView: View {
                                 Image(systemName: "pencil").foregroundStyle(.sqOrange)
                             }
                             .buttonStyle(.borderless)
+                            .accessibilityLabel("Edit \(profile.name)")
+                            .accessibilityIdentifier("settings.profile.\(profile.name).edit")
                         }
                     }
+                    .accessibilityIdentifier("settings.profile.\(profile.name)")
                 }
                 .onDelete { indexSet in
                     indexSet.map { profiles.profiles[$0] }.forEach(profiles.delete)
@@ -55,6 +61,7 @@ struct SettingsView: View {
                 } label: {
                     Label("Add Profile", systemImage: "plus")
                 }
+                .accessibilityIdentifier("settings.addProfile")
             } header: {
                 Text("Sighting Profiles")
             } footer: {
@@ -71,10 +78,12 @@ struct SettingsView: View {
                 if forgeryGuard.isLocked {
                     LabeledContent("Status", value: "Locked \(forgeryGuard.lockoutText)")
                         .foregroundStyle(.red)
+                        .accessibilityIdentifier("settings.lockStatus")
                 }
                 Button(role: .destructive) { forgeryGuard.reset() } label: {
                     Label("Reset anti-abuse lock", systemImage: "lock.open")
                 }
+                .accessibilityIdentifier("settings.resetLock")
                 .disabled(!forgeryGuard.isLocked && forgeryGuard.forgeryCount == 0)
             } header: {
                 Text("Troubleshooting (debug)")
@@ -88,6 +97,7 @@ struct SettingsView: View {
                 NavigationLink { HowItWorksView() } label: {
                     Label("How SightQuick works", systemImage: "questionmark.circle")
                 }
+                .accessibilityIdentifier("settings.howItWorks")
             }
 
             SupportSection(app: .sightQuick)
@@ -145,12 +155,14 @@ private struct ProfileEditor: View {
             Form {
                 Section("Name") {
                     TextField("Profile name", text: $profile.name)
+                        .accessibilityIdentifier("profileEditor.name")
                 }
                 Section("Discipline") {
                     Picker("Discipline", selection: $profile.discipline) {
                         ForEach(Discipline.allCases) { Text($0.displayName).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityIdentifier("profileEditor.discipline")
                 }
 
                 if profile.discipline.usesClicks {
@@ -159,6 +171,7 @@ private struct ProfileEditor: View {
                             ForEach(ClickUnit.allCases) { Text($0.displayName).tag($0) }
                         }
                         .pickerStyle(.segmented)
+                        .accessibilityIdentifier("profileEditor.clickUnit")
                         .onChange(of: profile.clickUnit) { _, newUnit in
                             // Snap to a sensible default for the unit.
                             profile.clickValue = newUnit == .moa ? 0.25 : 0.1
@@ -168,25 +181,31 @@ private struct ProfileEditor: View {
                                 Text("\(clickValueLabel(profile.clickUnit, v)) \(profile.clickUnit.displayName)").tag(v)
                             }
                         }
+                        .accessibilityIdentifier("profileEditor.perClick")
                     }
                 }
 
                 Section("Zero distance") {
                     Stepper("\(Int(profile.distanceValue)) \(profile.distanceUnit.short)",
                             value: $profile.distanceValue, in: 5...1000, step: 5)
+                        .accessibilityIdentifier("profileEditor.distance")
                     Picker("Distance unit", selection: $profile.distanceUnit) {
                         ForEach(DistanceUnit.allCases) { Text($0.short).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    .accessibilityIdentifier("profileEditor.distanceUnit")
                 }
             }
             .navigationTitle(isNew ? "New Profile" : "Edit Profile")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("profileEditor.cancel")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { onSave(profile); dismiss() }
                         .disabled(profile.name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .accessibilityIdentifier("profileEditor.save")
                 }
             }
         }

@@ -44,6 +44,7 @@ struct LadderReviewView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 if selectedID != nil {
                     Button(role: .destructive) { deleteSelected() } label: { Image(systemName: "trash") }
+                        .accessibilityIdentifier("ladderReview.delete")
                 }
             }
         }
@@ -53,6 +54,7 @@ struct LadderReviewView: View {
         VStack(spacing: 4) {
             Text("\(holes.count) shots · \(firedDots) of \(dotCount) dots")
                 .font(.headline)
+                .accessibilityIdentifier("ladderReview.header")
             Text("Tap to add • drag onto a dot to reassign • select then delete")
                 .font(.caption).foregroundStyle(.secondary)
             if let warning = detection.warnings.first {
@@ -90,6 +92,7 @@ struct LadderReviewView: View {
         .coordinateSpace(name: canvasSpace)
         .background(Color(white: 0.12))
         .clipped()
+        .accessibilityIdentifier("ladderReview.canvas")
     }
 
     private func dotMarker(index: Int, at point: CGPoint) -> some View {
@@ -130,6 +133,7 @@ struct LadderReviewView: View {
         }
         .buttonStyle(.plain)
         .disabled(firedDots == 0)
+        .accessibilityIdentifier("ladderReview.save")
         .padding()
     }
 

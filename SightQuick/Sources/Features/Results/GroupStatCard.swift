@@ -17,6 +17,7 @@ struct GroupStatCard: View {
                 Spacer()
                 Text("\(group.shots.count) shots · \(profile.distanceText)")
                     .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("session.groupStat")
             }
             HStack(spacing: 12) {
                 stat(title: "Group size",

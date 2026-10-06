@@ -30,21 +30,25 @@ struct ScanView: View {
                             "One photo — corners detected automatically.",
                             disabled: !cameraAvailable
                         ) { showCamera = true }
+                        .accessibilityIdentifier("scan.camera")
 
                         PhotosPicker(selection: $photoItem, matching: .images) {
                             CaptureLabel(title: "Choose a Photo", icon: "photo.on.rectangle",
                                          subtitle: "Pick an existing photo of your target.")
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("scan.photo")
 
                         captureButton("Align Corners by Hand", "hand.draw",
                                       "Manual override if auto-detect struggles.",
                                       disabled: !cameraAvailable) { showManualCamera = true }
+                            .accessibilityIdentifier("scan.manual")
 
                         captureButton("Try a Sample", "wand.and.stars",
                                       "See how detection works with a demo target.") {
                             loadSample()
                         }
+                        .accessibilityIdentifier("scan.sample")
                     }
                     .padding()
                 }
@@ -54,6 +58,7 @@ struct ScanView: View {
                     ProgressView("Reading shots…")
                         .padding(24)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityIdentifier("scan.progress")
                 }
             }
             .navigationTitle("Scan Target")
@@ -61,6 +66,7 @@ struct ScanView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
+                        .accessibilityIdentifier("scan.cancel")
                 }
             }
             .navigationDestination(isPresented: $showReview) {
@@ -164,6 +170,11 @@ struct ScanView: View {
     private func loadSample() {
         if let url = Bundle.main.url(forResource: "sample-target", withExtension: "png"),
            let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
+            #if DEBUG
+            // UI tests: reach the manual corner stage, which otherwise needs a
+            // real camera capture (or a failed auto-detect).
+            if LaunchConfig.uiTestManualAlign { captured = CapturedImage(image: image); return }
+            #endif
             autoDetect(image) // markers present → auto; demonstrates the real flow
         }
     }

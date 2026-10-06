@@ -9,7 +9,18 @@ enum Keychain {
     /// it at a throwaway per-test namespace so they never touch the real ledger.
     nonisolated(unsafe) static var service = "com.blainemiller.SightQuick.credits"
 
+    #if DEBUG
+    /// UI-test backend: when non-nil every read/write goes to this dictionary
+    /// instead of the real Keychain (`-UITestMode` sets it to `[:]` before any
+    /// store is built), so XCUITest runs never touch the simulator's ledger.
+    nonisolated(unsafe) static var memory: [String: Data]?
+    private static func memoryKey(_ key: String) -> String { "\(service)/\(key)" }
+    #endif
+
     static func data(_ key: String) -> Data? {
+        #if DEBUG
+        if let memory { return memory[memoryKey(key)] }
+        #endif
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -23,6 +34,9 @@ enum Keychain {
     }
 
     static func set(_ value: Data, _ key: String) {
+        #if DEBUG
+        if memory != nil { memory?[memoryKey(key)] = value; return }
+        #endif
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -37,6 +51,9 @@ enum Keychain {
 
     /// Removes one item (tests use this to clean up their namespace).
     static func delete(_ key: String) {
+        #if DEBUG
+        if memory != nil { memory?[memoryKey(key)] = nil; return }
+        #endif
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -47,6 +64,9 @@ enum Keychain {
 
     /// Removes every item in the current `service` namespace.
     static func deleteAll() {
+        #if DEBUG
+        if memory != nil { memory = memory?.filter { !$0.key.hasPrefix("\(service)/") }; return }
+        #endif
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

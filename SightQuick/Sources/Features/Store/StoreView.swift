@@ -14,7 +14,7 @@ struct StoreView: View {
                     ForEach(store.available, id: \.id) { product in
                         productRow(product)
                     }
-                } else if LaunchConfig.isDemo {
+                } else if LaunchConfig.isDemo || LaunchConfig.isUITest {
                     ForEach(DemoPack.all) { pack in
                         demoRow(pack)
                     }
@@ -34,8 +34,10 @@ struct StoreView: View {
             Text("\(ledger.balance)")
                 .font(.system(size: 56, weight: .bold, design: .rounded))
                 .foregroundStyle(.sqOrange)
+                .accessibilityIdentifier("store.balance")
             Text(ledger.balance == 1 ? "credit remaining" : "credits remaining")
                 .font(.subheadline).foregroundStyle(.secondary)
+                .accessibilityIdentifier("store.balanceCaption")
         }
         .frame(maxWidth: .infinity)
         .sqCard()
@@ -89,12 +91,32 @@ struct StoreView: View {
                 Text("\(pack.credits) targets").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Text(pack.price).bold()
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(.sqOrange, in: Capsule())
-                .foregroundStyle(.white)
+            demoPrice(pack)
         }
         .sqCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("store.pack.\(pack.credits)")
+    }
+
+    /// Static price capsule. Inert in demo/screenshot mode; in UI-test mode it
+    /// is a button that grants the pack via the in-memory purchase stub.
+    @ViewBuilder
+    private func demoPrice(_ pack: DemoPack) -> some View {
+        let price = Text(pack.price).bold()
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .background(.sqOrange, in: Capsule())
+            .foregroundStyle(.white)
+        #if DEBUG
+        if LaunchConfig.isUITest {
+            Button { store.purchaseStub(credits: pack.credits) } label: { price }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("store.pack.\(pack.credits).buy")
+        } else {
+            price
+        }
+        #else
+        price
+        #endif
     }
 
     private var placeholder: some View {

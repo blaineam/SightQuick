@@ -28,17 +28,20 @@ struct LadderScanView: View {
                             "Best results — auto-crops the page.",
                             disabled: !VNDocumentCameraViewController.isSupported
                         ) { showCamera = true }
+                        .accessibilityIdentifier("ladderScan.camera")
 
                         PhotosPicker(selection: $photoItem, matching: .images) {
                             CaptureRow(title: "Choose a Photo", icon: "photo.on.rectangle",
                                        subtitle: "Pick an existing photo of your ladder.")
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("ladderScan.photo")
 
                         captureButton("Try a Sample", "wand.and.stars",
                                       "See how detection works with a demo ladder.") {
                             loadSample()
                         }
+                        .accessibilityIdentifier("ladderScan.sample")
                     }
                     .padding()
                 }
@@ -47,12 +50,15 @@ struct LadderScanView: View {
                     ProgressView("Reading groups…")
                         .padding(24)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityIdentifier("ladderScan.progress")
                 }
             }
             .navigationTitle("Scan Ladder")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("ladderScan.cancel")
+                }
             }
             .navigationDestination(isPresented: $showReview) {
                 if let detection {

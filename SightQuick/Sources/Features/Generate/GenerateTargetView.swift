@@ -71,6 +71,7 @@ struct GenerateTargetView: View {
             Text("Load Ladder").tag(TargetType.ladder)
         }
         .pickerStyle(.segmented)
+        .accessibilityIdentifier("generate.type")
     }
 
     private var ladderOptions: some View {
@@ -82,18 +83,23 @@ struct GenerateTargetView: View {
                 Text("10 dots (2×5)").tag(10)
             }
             .pickerStyle(.segmented)
+            .accessibilityIdentifier("generate.ladderDots")
             Stepper("Start charge: \(chargeStart, format: .number.precision(.fractionLength(1)))",
                     value: $chargeStart, in: 1...200, step: 0.1)
+                .accessibilityIdentifier("generate.chargeStart")
             Stepper("Step: +\(chargeStep, format: .number.precision(.fractionLength(1)))",
                     value: $chargeStep, in: 0.1...5, step: 0.1)
+                .accessibilityIdentifier("generate.chargeStep")
             HStack(alignment: .firstTextBaseline) {
                 Text((customLabels != nil ? "Custom: " : "Labels: ")
                      + ladderLabels().prefix(4).joined(separator: ", ")
                      + (ladderDots > 4 ? " …" : ""))
                     .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("generate.labelsText")
                 Spacer()
                 Button("Edit") { editingLabels = true }
                     .font(.caption.bold()).foregroundStyle(.sqOrange)
+                    .accessibilityIdentifier("generate.editLabels")
             }
             if customLabels != nil {
                 Text("Manual labels — charge stepper changes will reset them.")
@@ -102,6 +108,8 @@ struct GenerateTargetView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sqCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("generate.ladderOptions")
     }
 
     private var gridNote: some View {
@@ -110,6 +118,7 @@ struct GenerateTargetView: View {
             .font(.caption).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .sqCard()
+            .accessibilityIdentifier("generate.gridNote")
     }
 
     private var preview: some View {
@@ -122,6 +131,7 @@ struct GenerateTargetView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary))
                     .shadow(color: .black.opacity(0.1), radius: 8, y: 4)
+                    .accessibilityIdentifier("generate.preview")
             } else {
                 ProgressView().frame(height: 320)
             }
@@ -142,14 +152,17 @@ struct GenerateTargetView: View {
             } label: {
                 HStack {
                     Text(paperSize.displayName)
+                        .accessibilityIdentifier("generate.paperValue")
                     Spacer()
                     Text(paperSize.dimensionsText).foregroundStyle(.secondary)
                     Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
                 }
             }
+            .accessibilityIdentifier("generate.paperMenu")
             if paperSize.isLargeFormat {
                 Label("Take the PDF to a print shop for this size.", systemImage: "printer.dotmatrix")
                     .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("generate.largeFormatNote")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,11 +204,13 @@ struct GenerateTargetView: View {
             } label: {
                 HStack {
                     Text(profiles.selected.name)
+                        .accessibilityIdentifier("generate.profileValue")
                     Spacer()
                     Text(profileSummary(profiles.selected)).foregroundStyle(.secondary)
                     Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
                 }
             }
+            .accessibilityIdentifier("generate.profileMenu")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .sqCard()
@@ -214,15 +229,19 @@ struct GenerateTargetView: View {
             Image(systemName: "ticket.fill").foregroundStyle(.sqOrange)
             if ledger.canAfford(cost) {
                 Text(cost == 1 ? "Uses 1 credit" : "Uses \(cost) credits").font(.subheadline)
+                    .accessibilityIdentifier("generate.costText")
                 Spacer()
                 Text("Balance: \(ledger.balance)").font(.subheadline).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("generate.balanceText")
             } else {
                 Text(cost > ledger.balance ? "Needs \(cost) credits" : "You're out of credits")
                     .font(.subheadline)
+                    .accessibilityIdentifier("generate.costText")
                 Spacer()
                 Button("Buy credits") { router.push(.store) }
                     .font(.subheadline.bold())
                     .foregroundStyle(.sqOrange)
+                    .accessibilityIdentifier("generate.buyCredits")
             }
         }
         .sqCard()
@@ -245,6 +264,7 @@ struct GenerateTargetView: View {
         }
         .buttonStyle(.plain)
         .disabled(blocked)
+        .accessibilityIdentifier("generate.generateButton")
     }
 
     private func generate() {
@@ -291,6 +311,7 @@ private struct GenerateLabelEditor: View {
                         HStack {
                             Text("Dot \(i + 1)").foregroundStyle(.secondary)
                             TextField("Label", text: $labels[i]).multilineTextAlignment(.trailing)
+                                .accessibilityIdentifier("labelEditor.field.\(i)")
                         }
                     }
                 }
@@ -298,9 +319,11 @@ private struct GenerateLabelEditor: View {
             .navigationTitle("Edit Labels")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("labelEditor.cancel")
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { onSave(labels); dismiss() }
+                    Button("Save") { onSave(labels); dismiss() }.accessibilityIdentifier("labelEditor.save")
                 }
             }
         }

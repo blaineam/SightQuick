@@ -33,9 +33,12 @@ struct PerspectiveCorrectView: View {
             .navigationTitle("Line Up the Target")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button("Cancel") { onCancel() } }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") { onCancel() }.accessibilityIdentifier("persp.cancel")
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { autoDetect() } label: { Label("Auto", systemImage: "wand.and.stars") }
+                        .accessibilityIdentifier("persp.auto")
                 }
             }
             .onAppear { if !seeded { autoDetect(); seeded = true } }
@@ -79,6 +82,7 @@ struct PerspectiveCorrectView: View {
             .coordinateSpace(name: space)
         }
         .clipped()
+        .accessibilityIdentifier("persp.canvas")
     }
 
     private func handle(at point: CGPoint) -> some View {
@@ -98,6 +102,7 @@ struct PerspectiveCorrectView: View {
                 .foregroundStyle(.white)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("persp.confirm")
         .padding()
     }
 

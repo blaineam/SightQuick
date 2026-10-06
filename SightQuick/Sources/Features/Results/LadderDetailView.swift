@@ -28,6 +28,8 @@ struct LadderDetailView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(role: .destructive) { confirmDelete = true } label: { Image(systemName: "trash") }
+                    .accessibilityLabel("Delete")
+                    .accessibilityIdentifier("ladder.delete")
             }
         }
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
@@ -59,6 +61,7 @@ struct LadderDetailView: View {
         VStack(spacing: 6) {
             Text("ACCURACY NODE").font(.caption2.bold()).foregroundStyle(.secondary)
             Text(best.label).font(.system(size: 34, weight: .bold, design: .rounded))
+                .accessibilityIdentifier("ladder.nodeLabel")
             Text(sizeText(best, ladder)).font(.subheadline.bold()).foregroundStyle(.sqOrange)
             Text("Tightest of \(ladder.shotDotCount) groups fired").font(.caption).foregroundStyle(.secondary)
         }
@@ -67,6 +70,8 @@ struct LadderDetailView: View {
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(.sqOrange.opacity(0.25)))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ladder.nodeCard")
     }
 
     private func scanButton(_ ladder: LadderSession) -> some View {
@@ -82,25 +87,31 @@ struct LadderDetailView: View {
                 .foregroundStyle(.white)
         }
         .buttonStyle(.plain).disabled(forgeryGuard.isLocked)
+        .accessibilityIdentifier("ladder.scanButton")
     }
 
     private func rankedSection(_ ladder: LadderSession) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Ranked groups").font(.headline)
+                    .accessibilityIdentifier("ladder.ranked")
                 Spacer()
                 Button("Edit labels") { editingLabels = true }.font(.caption.bold()).foregroundStyle(.sqOrange)
+                    .accessibilityIdentifier("ladder.editLabels")
             }
             ForEach(Array(ladder.ranked.enumerated()), id: \.element.index) { rank, dot in
                 HStack(spacing: 12) {
                     Text(medal(rank)).font(.title3).frame(width: 30)
+                        .accessibilityIdentifier("ladder.rank.\(rank + 1).medal")
                     VStack(alignment: .leading, spacing: 2) {
                         Text(dot.label).font(.subheadline.bold())
+                            .accessibilityIdentifier("ladder.rank.\(rank + 1)")
                         Text("\(dot.shots.count) shots · MR \(ladder.system.length(dot.group.meanRadiusInches))")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
                     Text(sizeText(dot, ladder)).font(.subheadline.bold().monospacedDigit())
+                        .accessibilityIdentifier("ladder.rank.\(rank + 1).size")
                         .foregroundStyle(rank == 0 ? .sqOrange : .primary)
                 }
                 .sqCard()
@@ -114,6 +125,7 @@ struct LadderDetailView: View {
             Text("Not yet fired").font(.subheadline.bold()).foregroundStyle(.secondary)
             Text(dots.map(\.label).joined(separator: " · "))
                 .font(.caption).foregroundStyle(.secondary)
+                .accessibilityIdentifier("ladder.unfired")
         }
         .frame(maxWidth: .infinity, alignment: .leading).sqCard()
     }
@@ -124,6 +136,7 @@ struct LadderDetailView: View {
                 Label("Your ladder target", systemImage: "list.number").font(.subheadline.bold())
                 Spacer()
                 Text("SN \(ladder.shortSerial)").font(.caption.monospaced()).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("ladder.serial")
             }
             if let image = try? TargetGenerator.makePreviewImage(spec: ladder.targetSpec, pixelsPerInch: 80) {
                 Image(cgImage: image).resizable().aspectRatio(contentMode: .fit)
@@ -135,12 +148,14 @@ struct LadderDetailView: View {
                     Label("Print", systemImage: "printer").frame(maxWidth: .infinity).padding(.vertical, 10)
                         .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12)).foregroundStyle(.sqOrange)
                 }.buttonStyle(.plain)
+                .accessibilityIdentifier("ladder.print")
                 Button {
                     if let url = TargetExport.pdfURL(for: ladder.targetSpec) { share = SharePayload(url: url) }
                 } label: {
                     Label("Share PDF", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity).padding(.vertical, 10)
                         .background(.sqOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 12)).foregroundStyle(.sqOrange)
                 }.buttonStyle(.plain)
+                .accessibilityIdentifier("ladder.sharePDF")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading).sqCard()
@@ -176,14 +191,19 @@ private struct LabelEditor: View {
                         Text("Dot \(dot.index + 1)").foregroundStyle(.secondary)
                         TextField("Label", text: $dot.label)
                             .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("labelEditor.field.\(dot.index)")
                     }
                 }
             }
             .navigationTitle("Edit Labels")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Save") { onSave(ladder); dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("labelEditor.cancel")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { onSave(ladder); dismiss() }.accessibilityIdentifier("labelEditor.save")
+                }
             }
         }
     }

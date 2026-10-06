@@ -8,22 +8,38 @@ final class AppEnvironment {
     let ledger: CreditLedger
     let store: CreditStore
     let sessions: SessionStore
-    let ladders = LadderStore()
+    let ladders: LadderStore
     let profiles: ProfileStore
-    let settings = AppSettings()
-    let vendorLedger = VendorLedger()
-    let forgeryGuard = ForgeryGuard()
+    let settings: AppSettings
+    let vendorLedger: VendorLedger
+    let forgeryGuard: ForgeryGuard
     let cloudTrust: CloudKitTrust
     let router = Router()
 
     init() {
-        let ledger = CreditLedger()
-        let sessions = SessionStore()
+        #if DEBUG
+        // UI tests: swap the Keychain for an in-memory dictionary BEFORE any
+        // store reads it, so XCUITest never touches the simulator's ledger.
+        if LaunchConfig.isUITest { UITestSupport.prepare() }
+        #endif
+        let uiTest = LaunchConfig.isUITest // always false in Release
+        let defaults = LaunchConfig.appDefaults
+        let ledger = CreditLedger(defaults: defaults)
+        let sessions = SessionStore(persists: !uiTest)
         self.ledger = ledger
         self.sessions = sessions
-        self.profiles = ProfileStore()
-        self.store = CreditStore(ledger: ledger)
+        self.ladders = LadderStore(persists: !uiTest)
+        self.profiles = ProfileStore(defaults: defaults)
+        self.settings = AppSettings(defaults: defaults)
+        self.vendorLedger = VendorLedger()
+        #if DEBUG
+        self.forgeryGuard = uiTest ? ForgeryGuard(now: { LaunchConfig.uiTestNow }) : ForgeryGuard()
+        self.cloudTrust = uiTest ? UITestSupport.makeCloudTrust() : CloudKitTrust()
+        #else
+        self.forgeryGuard = ForgeryGuard()
         self.cloudTrust = CloudKitTrust()
+        #endif
+        self.store = CreditStore(ledger: ledger, observesTransactions: !uiTest)
 
         if LaunchConfig.isDemo {
             ledger.seed(balance: LaunchConfig.demoCredits)
@@ -41,6 +57,12 @@ final class AppEnvironment {
         // Only a deliberate remote VOID applies a retroactive lockout now;
         // fragile duplicate checks warn instead (handled in CloudKitTrust).
         Self.wireRetroactiveForgery(cloudTrust: cloudTrust, forgeryGuard: forgeryGuard)
+
+        #if DEBUG
+        // After the unlock migration, which would otherwise clear a seeded
+        // lockout / pending claim.
+        if uiTest { UITestSupport.seed(self) }
+        #endif
     }
 
     /// Installs the reconcile callback: only a remote VOID escalates the device
@@ -70,7 +92,7 @@ final class AppEnvironment {
 struct SightQuickApp: App {
     @State private var env = AppEnvironment()
     // .utility gates: 10 launches / 7 days / 3 zeroed scopes.
-    @StateObject private var rating = RatingManager(gates: .utility)
+    @StateObject private var rating = RatingManager(gates: .utility, defaults: LaunchConfig.appDefaults)
 
     var body: some Scene {
         WindowGroup {
@@ -88,6 +110,7 @@ struct SightQuickApp: App {
                 .environmentObject(rating)
                 .task { rating.recordLaunch() }
                 .tint(.sqOrange)
+                .uiTestAnimationsOff()
         }
     }
 }

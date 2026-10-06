@@ -43,6 +43,8 @@ struct SessionDetailView: View {
                 Button(role: .destructive) { confirmDelete = true } label: {
                     Image(systemName: "trash")
                 }
+                .accessibilityLabel("Delete")
+                .accessibilityIdentifier("session.delete")
             }
         }
         .sheet(item: $share) { payload in
@@ -59,6 +61,8 @@ struct SessionDetailView: View {
         ScrollView {
             VStack(spacing: 18) {
                 AdjustmentCard(session: session)
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("session.adjustmentCard")
 
                 if let latest = session.groups.last {
                     GroupStatCard(group: latest, profile: session.profile, system: session.system)
@@ -77,6 +81,7 @@ struct SessionDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(forgeryGuard.isLocked)
+                .accessibilityIdentifier("session.scanButton")
 
                 targetCard(session)
 
@@ -96,6 +101,7 @@ struct SessionDetailView: View {
                 Spacer()
                 Text("SN \(session.shortSerial)")
                     .font(.caption.monospaced()).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("session.serial")
             }
             if session.isRangeTarget {
                 // A range target belongs to a vendor and is single-use on this
@@ -104,6 +110,7 @@ struct SessionDetailView: View {
                       systemImage: "lock.fill")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("session.rangeNote")
             } else {
                 if let image = try? TargetGenerator.makePreviewImage(spec: session.targetSpec, pixelsPerInch: 80) {
                     Image(cgImage: image)
@@ -122,6 +129,7 @@ struct SessionDetailView: View {
                             .foregroundStyle(.sqOrange)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("session.print")
                     Button {
                         if let url = TargetExport.pdfURL(for: session.targetSpec) {
                             share = SharePayload(url: url)
@@ -133,6 +141,7 @@ struct SessionDetailView: View {
                             .foregroundStyle(.sqOrange)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("session.sharePDF")
                 }
             }
         }
@@ -143,6 +152,7 @@ struct SessionDetailView: View {
     private func groupsSection(_ session: ZeroingSession) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Groups").font(.headline)
+                .accessibilityIdentifier("session.groupsList")
             ForEach(Array(session.groups.enumerated()), id: \.offset) { index, group in
                 let c = group.centroidInches()
                 HStack {
@@ -152,6 +162,7 @@ struct SessionDetailView: View {
                     }.frame(width: 36, height: 36)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("\(group.shots.count) shots").font(.subheadline.bold())
+                            .accessibilityIdentifier("session.group.\(index + 1)")
                         Text("Center \(session.system.length(c.x)), \(session.system.length(c.y)) · spread \(session.system.length(group.extremeSpreadInches))")
                             .font(.caption).foregroundStyle(.secondary)
                     }

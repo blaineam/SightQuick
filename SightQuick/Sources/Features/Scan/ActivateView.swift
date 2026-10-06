@@ -29,14 +29,18 @@ struct ActivateView: View {
                         intro
                         if QRCodeScanner.isAvailable {
                             row("Scan QR with Camera", "qrcode.viewfinder", "Point at the target's QR code to activate.") { showLiveScanner = true }
+                                .accessibilityIdentifier("activate.camera")
                         } else {
                             row("Scan with Camera", "camera.viewfinder", "Photograph the coded range target.",
                                 disabled: !VNDocumentCameraViewController.isSupported) { showCamera = true }
+                                .accessibilityIdentifier("activate.camera")
                         }
                         PhotosPicker(selection: $photoItem, matching: .images) {
                             OptionRow(title: "Choose a Photo", icon: "photo.on.rectangle", subtitle: "Pick a photo of the range target.")
                         }.buttonStyle(.plain)
+                        .accessibilityIdentifier("activate.photo")
                         row("Try a Sample", "wand.and.stars", "Activate a demo range target.") { loadSample() }
+                            .accessibilityIdentifier("activate.sample")
                     }
                     .padding()
                 }
@@ -44,11 +48,16 @@ struct ActivateView: View {
                     Color.black.opacity(0.35).ignoresSafeArea()
                     ProgressView("Checking target…").padding(24)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .accessibilityIdentifier("activate.progress")
                 }
             }
             .navigationTitle("Activate Range Target")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Cancel") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("activate.cancel")
+                }
+            }
             .fullScreenCover(isPresented: $showCamera) {
                 DocumentScanner { image in
                     showCamera = false
@@ -111,8 +120,17 @@ struct ActivateView: View {
             .buttonStyle(.plain).disabled(disabled).opacity(disabled ? 0.5 : 1)
     }
 
+    /// The bundled demo range target. UI tests can swap in the plain zeroing
+    /// sample (no vendor QR) to reach "Not a Range Target".
+    private var sampleResource: String {
+        #if DEBUG
+        if LaunchConfig.uiTestActivateImage == "target" { return "sample-target" }
+        #endif
+        return "vendor-sample"
+    }
+
     private func loadSample() {
-        if let url = Bundle.main.url(forResource: "vendor-sample", withExtension: "png"),
+        if let url = Bundle.main.url(forResource: sampleResource, withExtension: "png"),
            let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
             Task { await handle(image, isSample: true) }
         }
@@ -124,7 +142,7 @@ struct ActivateView: View {
     /// or record a forgery; it just shows the activation flow working.
     private func handle(_ image: UIImage, isSample: Bool = false) async {
         guard let cg = image.cgImage else { return }
-        let token = ShotDetector.readQRToken(in: cg)
+        let token = Self.resolveToken(ShotDetector.readQRToken(in: cg), isSample: isSample)
         // Accept both the legacy (SQV1) and compact (SQV2) vendor token formats.
         let looksVendor = token.map { $0.hasPrefix("SQV1.") || $0.hasPrefix("SQV2.") } ?? false
         guard let token, looksVendor else {
@@ -133,6 +151,17 @@ struct ActivateView: View {
             return
         }
         await handleToken(token, isSample: isSample)
+    }
+
+    /// The token read from the photo. DEBUG UI tests only: Vision can't read
+    /// barcodes in the iOS 27 simulator, so a test may supply the bundled
+    /// sample's token (`-SQUITestVendorToken`); it still goes through the full
+    /// offline signature check. Never applies to a real (non-sample) scan.
+    private static func resolveToken(_ read: String?, isSample: Bool) -> String? {
+        #if DEBUG
+        if read == nil, isSample, let supplied = LaunchConfig.uiTestVendorToken { return supplied }
+        #endif
+        return read
     }
 
     /// Shared activation from a verified-format vendor token, whether it came from

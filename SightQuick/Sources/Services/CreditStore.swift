@@ -20,12 +20,18 @@ final class CreditStore {
     private let ledger: CreditLedger
     private var updatesTask: Task<Void, Never>?
 
-    init(ledger: CreditLedger) {
+    /// `observesTransactions: false` skips the `Transaction.updates` listener
+    /// (UI-test mode never talks to StoreKit).
+    init(ledger: CreditLedger, observesTransactions: Bool = true) {
         self.ledger = ledger
-        updatesTask = listenForTransactions()
+        if observesTransactions { updatesTask = listenForTransactions() }
     }
 
     func load() async {
+        #if DEBUG
+        // UI tests: never reach StoreKit; StoreView shows the static packs.
+        if LaunchConfig.isUITest { return }
+        #endif
         do {
             let products = try await Product.products(for: Array(Self.creditAmounts.keys))
             available = products.sorted { $0.price < $1.price }
@@ -52,6 +58,15 @@ final class CreditStore {
             lastError = error.localizedDescription
         }
     }
+
+    #if DEBUG
+    /// UI-test stand-in for a purchase: grants the pack's credits in memory.
+    /// The real StoreKit path is covered by CreditStoreTests (StoreKitTest).
+    func purchaseStub(credits: Int) {
+        guard LaunchConfig.isUITest else { return }
+        ledger.grant(credits)
+    }
+    #endif
 
     private func grant(for productID: String) {
         if let amount = Self.creditAmounts[productID] {
