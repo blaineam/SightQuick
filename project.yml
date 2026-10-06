@@ -88,7 +88,39 @@ targets:
         BUNDLE_LOADER: "$(TEST_HOST)"
         TARGETED_DEVICE_FAMILY: "1"
 
+  # XCUITest suite: every screen + key flow, driven in the hermetic
+  # `-UITestMode` (in-memory Keychain/stores, stub StoreKit/CloudKit; see
+  # SightQuick/Sources/Support/UITestSupport.swift). Own scheme so the unit
+  # suite stays fast and the screenshot rig's scheme is untouched.
+  SightQuickUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SightQuickUITests
+    dependencies:
+      - target: SightQuick
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.blainemiller.SightQuickUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: SightQuick
+        TARGETED_DEVICE_FAMILY: "1"
+
 schemes:
+  SightQuickUITests:
+    build:
+      targets:
+        SightQuick: all
+        SightQuickUITests: [test]
+    test:
+      config: Debug
+      gatherCoverageData: true
+      coverageTargets:
+        - SightQuick
+      targets:
+        - SightQuickUITests
+      # Speed: no per-action screenshots (failures still log the hierarchy).
+      captureScreenshotsAutomatically: false
   SightQuick:
     build:
       targets:
