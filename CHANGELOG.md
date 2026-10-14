@@ -6,6 +6,16 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Two-column layouts on wide canvases** (iPhone Duo opened inner panel, iPad
+  landscape), decided from the size the view is given via `WideLayout.isWide`
+  rather than size class. Target result: clicks, group stats and group history
+  on the left; target image, Print/Share and Scan Next Group on the right. New
+  Target: paper preview on the left; options form on the right with the cost
+  and Generate button pinned beneath. Home: recent targets on the left; hero,
+  New Target and Activate on the right. Settings and Credits cap to a centered
+  600pt column. Phone and folded-cover layouts are unchanged.
+
 ## [1.0.0] - 2026-06-10
 
 First App Store release.

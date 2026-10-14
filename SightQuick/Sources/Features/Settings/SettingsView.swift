@@ -106,6 +106,7 @@ struct SettingsView: View {
             // AboutSection owns the version and the one policy URL.
             AboutSection(app: .sightQuick)
         }
+        .cappedWhenWide(background: Color(.systemGroupedBackground))
         .navigationTitle("Settings")
         .sheet(item: $editing) { draft in
             ProfileEditor(profile: draft.profile, isNew: draft.isNew) { profiles.upsert($0) }

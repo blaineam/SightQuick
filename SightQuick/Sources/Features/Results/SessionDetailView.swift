@@ -58,42 +58,81 @@ struct SessionDetailView: View {
     }
 
     private func content(_ session: ZeroingSession) -> some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                AdjustmentCard(session: session)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("session.adjustmentCard")
-
-                if let latest = session.groups.last {
-                    GroupStatCard(group: latest, profile: session.profile, system: session.system)
-                }
-
-                Button {
-                    router.scanRequest = ScanRequest(sessionID: sessionID)
-                } label: {
-                    Label(forgeryGuard.isLocked ? "Locked \(forgeryGuard.lockoutText)" : (session.groups.isEmpty ? "Scan Your First Group" : "Scan Next Group"),
-                          systemImage: forgeryGuard.isLocked ? "lock.fill" : "camera.viewfinder")
-                        .bold()
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(forgeryGuard.isLocked ? Color.gray : Color.sqOrange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .foregroundStyle(.white)
-                }
-                .buttonStyle(.plain)
-                .disabled(forgeryGuard.isLocked)
-                .accessibilityIdentifier("session.scanButton")
-
-                targetCard(session)
-
-                if !session.groups.isEmpty {
-                    groupsSection(session)
+        GeometryReader { geo in
+            if WideLayout.isWide(geo.size) {
+                wideContent(session, size: geo.size)
+            } else {
+                ScrollView {
+                    VStack(spacing: 18) {
+                        adjustmentCard(session)
+                        latestGroupCard(session)
+                        scanButton(session)
+                        targetCard(session)
+                        if !session.groups.isEmpty {
+                            groupsSection(session)
+                        }
+                    }
+                    .padding()
                 }
             }
-            .padding()
         }
     }
 
-    private func targetCard(_ session: ZeroingSession) -> some View {
+    /// Two columns: the answer (clicks, group stats, group history) on the
+    /// left; the target and the Scan Next Group action on the right.
+    private func wideContent(_ session: ZeroingSession, size: CGSize) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                VStack(spacing: 18) {
+                    adjustmentCard(session)
+                    latestGroupCard(session)
+                    if !session.groups.isEmpty {
+                        groupsSection(session)
+                    }
+                }
+                .padding()
+            }
+            ScrollView {
+                VStack(spacing: 18) {
+                    targetCard(session, imageMaxHeight: max(220, size.height - 300))
+                    scanButton(session)
+                }
+                .padding()
+            }
+        }
+    }
+
+    private func adjustmentCard(_ session: ZeroingSession) -> some View {
+        AdjustmentCard(session: session)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("session.adjustmentCard")
+    }
+
+    @ViewBuilder
+    private func latestGroupCard(_ session: ZeroingSession) -> some View {
+        if let latest = session.groups.last {
+            GroupStatCard(group: latest, profile: session.profile, system: session.system)
+        }
+    }
+
+    private func scanButton(_ session: ZeroingSession) -> some View {
+        Button {
+            router.scanRequest = ScanRequest(sessionID: sessionID)
+        } label: {
+            Label(forgeryGuard.isLocked ? "Locked \(forgeryGuard.lockoutText)" : (session.groups.isEmpty ? "Scan Your First Group" : "Scan Next Group"),
+                  systemImage: forgeryGuard.isLocked ? "lock.fill" : "camera.viewfinder")
+                .bold()
+                .frame(maxWidth: .infinity)
+                .padding()
+                .background(forgeryGuard.isLocked ? Color.gray : Color.sqOrange, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .foregroundStyle(.white)
+        }
+        .buttonStyle(.plain)
+        .disabled(forgeryGuard.isLocked)
+        .accessibilityIdentifier("session.scanButton")
+    }
+
+    private func targetCard(_ session: ZeroingSession, imageMaxHeight: CGFloat = 220) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("Your target", systemImage: "doc.text")
@@ -115,7 +154,7 @@ struct SessionDetailView: View {
                 if let image = try? TargetGenerator.makePreviewImage(spec: session.targetSpec, pixelsPerInch: 80) {
                     Image(cgImage: image)
                         .resizable().aspectRatio(contentMode: .fit)
-                        .frame(maxHeight: 220)
+                        .frame(maxHeight: imageMaxHeight)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
                 }

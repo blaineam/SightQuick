@@ -24,6 +24,7 @@ struct StoreView: View {
             }
             .padding()
         }
+        .cappedWhenWide(background: Color(.systemBackground))
         .navigationTitle("Credits")
         .navigationBarTitleDisplayMode(.inline)
         .task { await store.load() }

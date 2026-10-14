@@ -30,17 +30,23 @@ struct GenerateTargetView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 20) {
-                preview
-                typePicker
-                paperPicker
-                profilePicker
-                if type == .ladder { ladderOptions } else { gridNote }
-                costRow
-                generateButton
+        GeometryReader { geo in
+            if WideLayout.isWide(geo.size) {
+                wideForm(size: geo.size)
+            } else {
+                ScrollView {
+                    VStack(spacing: 20) {
+                        preview(maxHeight: 320)
+                        typePicker
+                        paperPicker
+                        profilePicker
+                        if type == .ladder { ladderOptions } else { gridNote }
+                        costRow
+                        generateButton
+                    }
+                    .padding()
+                }
             }
-            .padding()
         }
         .navigationTitle("New Target")
         .navigationBarTitleDisplayMode(.inline)
@@ -52,6 +58,36 @@ struct GenerateTargetView: View {
         .onAppear { previewSpec = makeSpec() }
         .sheet(isPresented: $editingLabels) {
             GenerateLabelEditor(labels: ladderLabels()) { customLabels = $0 }
+        }
+    }
+
+    /// Paper preview on the left; the options form on the right with the cost
+    /// and the Generate action pinned beneath it so the primary action never
+    /// scrolls away.
+    private func wideForm(size: CGSize) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack {
+                preview(maxHeight: max(240, size.height - 80))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .padding()
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 16) {
+                        typePicker
+                        paperPicker
+                        profilePicker
+                        if type == .ladder { ladderOptions } else { gridNote }
+                    }
+                    .padding([.horizontal, .top])
+                    .padding(.bottom, 8)
+                }
+                VStack(spacing: 12) {
+                    costRow
+                    generateButton
+                }
+                .padding()
+            }
         }
     }
 
@@ -121,19 +157,19 @@ struct GenerateTargetView: View {
             .accessibilityIdentifier("generate.gridNote")
     }
 
-    private var preview: some View {
+    private func preview(maxHeight: CGFloat) -> some View {
         Group {
             if let image = try? TargetGenerator.makePreviewImage(spec: previewSpec, pixelsPerInch: 90) {
                 Image(cgImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
-                    .frame(maxHeight: 320)
+                    .frame(maxHeight: maxHeight)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary))
                     .shadow(color: .black.opacity(0.1), radius: 8, y: 4)
                     .accessibilityIdentifier("generate.preview")
             } else {
-                ProgressView().frame(height: 320)
+                ProgressView().frame(height: maxHeight)
             }
         }
     }

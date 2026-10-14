@@ -9,20 +9,23 @@ struct HomeView: View {
     @Environment(ForgeryGuard.self) private var forgeryGuard
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                hero
-                if forgeryGuard.isLocked { lockoutBanner }
-                newTargetButton
-                activateButton
-                if sessions.sessions.isEmpty && ladders.ladders.isEmpty {
-                    howItWorks
+        GeometryReader { geo in
+            Group {
+                if WideLayout.isWide(geo.size) {
+                    wideContent
                 } else {
-                    if !sessions.sessions.isEmpty { sessionList }
-                    if !ladders.ladders.isEmpty { ladderList }
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 20) {
+                            hero
+                            if forgeryGuard.isLocked { lockoutBanner }
+                            newTargetButton
+                            activateButton
+                            recents
+                        }
+                        .padding()
+                    }
                 }
             }
-            .padding()
         }
         .background(backdrop)
         .navigationTitle("SightQuick")
@@ -36,6 +39,36 @@ struct HomeView: View {
                 .accessibilityLabel("Settings")
                 .accessibilityIdentifier("home.settings")
             }
+        }
+    }
+
+    /// Recent targets (or the how-it-works primer) on the left; the hero and
+    /// the New Target / Activate actions on the right.
+    private var wideContent: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) { recents }
+                    .padding()
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    hero
+                    if forgeryGuard.isLocked { lockoutBanner }
+                    newTargetButton
+                    activateButton
+                }
+                .padding()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var recents: some View {
+        if sessions.sessions.isEmpty && ladders.ladders.isEmpty {
+            howItWorks
+        } else {
+            if !sessions.sessions.isEmpty { sessionList }
+            if !ladders.ladders.isEmpty { ladderList }
         }
     }
 
