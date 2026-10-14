@@ -6,9 +6,17 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-10-14
+
+Optimized for iPhone Duo.
+
+### Added
+- **Optimized for iPhone Duo.** App Store screenshots for the iPhone Duo in
+  all nine listing languages.
+
 ### Changed
-- **Two-column layouts on wide canvases** (iPhone Duo opened inner panel, iPad
-  landscape), decided from the size the view is given via `WideLayout.isWide`
+- **Two-column layouts on wide canvases** (the opened iPhone Duo inner panel),
+  decided from the size the view is given via `WideLayout.isWide`
   rather than size class. Target result: clicks, group stats and group history
   on the left; target image, Print/Share and Scan Next Group on the right. New
   Target: paper preview on the left; options form on the right with the cost

@@ -43,11 +43,8 @@ scope,zero,rifle,pistol,red dot,archery,sight in,MOA,MIL,turret,windage,target,b
 Print a target, shoot a group, snap a photo — SightQuick tells you how many clicks to dial. First target free; more use print credits (in-app purchase).
 
 ## whats_new
-Corrected the in-app Privacy Policy and Support links. Both rows pointed at pages that no longer existed, so neither one opened. They now reach the real privacy policy and a support mailbox that is actually read.
-
-Also in this update:
-• The About block shows the correct version and build number again.
-• Reliability fixes and polish throughout.
+Optimized for iPhone Duo. On the unfolded inner display, SightQuick now uses the extra width: results show your clicks and group stats on the left with the target image and sharing on the right, New Target puts the paper preview beside your options, and Home splits into two columns. Settings keeps a comfortable column width.
+• Phone and folded-cover layouts are unchanged.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/
