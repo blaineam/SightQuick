@@ -1,0 +1,77 @@
+{
+ "targets": [
+  {
+   "key": "iphone-6.9",
+   "device": "${DEVICE_IPHONE_6_9}",
+   "boot": true,
+   "appearance": "light",
+   "seed": [
+    {
+     "domain": "com.blainemiller.SightQuick",
+     "key": "SQDemo",
+     "kind": "bool",
+     "value": "true"
+    },
+    {
+     "domain": "com.blainemiller.SightQuick",
+     "key": "SQDemoCredits",
+     "kind": "int",
+     "value": "12"
+    }
+   ],
+   "locales": "${HANK_LOCALES}"
+  }
+ ],
+ "scenes": [
+  {
+   "name": "home",
+   "settleMs": 3700,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute home {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "results",
+   "settleMs": 3700,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute session {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "generate",
+   "settleMs": 3700,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute generate {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "store",
+   "settleMs": 3700,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute store {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "settings",
+   "settleMs": 3700,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute settings {locale_args}"
+    }
+   ]
+  }
+ ]
+}

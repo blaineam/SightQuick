@@ -29,7 +29,7 @@ DEVICES=(
     "iPhone 17 Pro Max:iphone-6.9"
 )
 
-OUT_DIR="$PROJECT_ROOT/screenshots"
+OUT_DIR="${SHOTS_OUT:-$PROJECT_ROOT/screenshots}"
 
 echo "==> Generating Xcode project"
 xcodegen generate > /dev/null
