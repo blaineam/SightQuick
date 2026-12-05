@@ -29,3 +29,5 @@ screenshots/*/raw/
 .build/
 Package.resolved
 SightQuick/SightQuick.entitlements
+
+soren-artifacts/
