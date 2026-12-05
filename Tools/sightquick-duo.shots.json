@@ -1,0 +1,230 @@
+{
+ "targets": [
+  {
+   "key": "iphone-duo-cover",
+   "device": "${DEVICE_DUO_COVER}",
+   "boot": false,
+   "prepare": true,
+   "appearance": "light",
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "SightQuick",
+    "strip": 0.032
+   },
+   "content": true,
+   "app": "com.blainemiller.SightQuick",
+   "locales": "${HANK_LOCALES}",
+   "base": ${HANK_BASE},
+   "scenes": [
+    {
+     "name": "home",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute home {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "results",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute session {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "generate",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute generate {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "store",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute store {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "settings",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute settings {locale_args}"
+      }
+     ]
+    }
+   ],
+   "seed": {
+    "SQDemo": true,
+    "SQDemoCredits": 12
+   }
+  },
+  {
+   "key": "iphone-duo-inner",
+   "device": "${DEVICE_DUO_INNER}",
+   "boot": false,
+   "prepare": true,
+   "appearance": "light",
+   "baseArgs": "-AppleLanguages ({lang}) -AppleLocale {locale}",
+   "guard": {
+    "appName": "SightQuick",
+    "strip": 0.032
+   },
+   "content": true,
+   "app": "com.blainemiller.SightQuick",
+   "locales": "${HANK_LOCALES}",
+   "base": ${HANK_BASE},
+   "scenes": [
+    {
+     "name": "home",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute home {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "results",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute session {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "generate",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute generate {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "store",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute store {locale_args}"
+      }
+     ]
+    },
+    {
+     "name": "settings",
+     "settleMs": 3700,
+     "content": true,
+     "attempts": 3,
+     "steps": [
+      {
+       "do": "launch",
+       "app": "com.blainemiller.SightQuick -SQRoute settings {locale_args}"
+      }
+     ]
+    }
+   ],
+   "seed": {
+    "SQDemo": true,
+    "SQDemoCredits": 12
+   }
+  }
+ ],
+ "scenes": [
+  {
+   "name": "home",
+   "settleMs": 3700,
+   "content": true,
+   "attempts": 3,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute home {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "results",
+   "settleMs": 3700,
+   "content": true,
+   "attempts": 3,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute session {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "generate",
+   "settleMs": 3700,
+   "content": true,
+   "attempts": 3,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute generate {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "store",
+   "settleMs": 3700,
+   "content": true,
+   "attempts": 3,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute store {locale_args}"
+    }
+   ]
+  },
+  {
+   "name": "settings",
+   "settleMs": 3700,
+   "content": true,
+   "attempts": 3,
+   "steps": [
+    {
+     "do": "launch",
+     "app": "com.blainemiller.SightQuick -SQRoute settings {locale_args}"
+    }
+   ]
+  }
+ ]
+}
