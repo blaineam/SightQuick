@@ -4,7 +4,7 @@ All notable changes to SightQuick are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.3] - 2026-12-09
 
 ### Security
 - Scanned QR targets are now bounds-checked: a forged consumer token (the
