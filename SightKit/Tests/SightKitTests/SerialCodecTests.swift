@@ -202,4 +202,16 @@ struct SerialCodecTests {
         #expect(back.aimPointInches == CGPoint(x: 3.0, y: 4.0))
         #expect(back.createdAt == spec.createdAt)
     }
+
+    @Test("Forged consumer token with an absurd ladder grid is rejected, not looped over")
+    func rejectsHugeLadder() throws {
+        for (r, c) in [(2_000_000_000, 5), (-3, 4), (2, 65)] {
+            var spec = TargetSpec(serial: UUID().uuidString, paperSize: .letter)
+            spec.ladderRows = r; spec.ladderCols = c
+            let tok = try legacyConsumerToken(spec)
+            #expect(throws: SerialError.self) { _ = try TargetSerial.decode(tok) }
+        }
+        let ok = TargetSpec(serial: UUID().uuidString, paperSize: .letter, ladderRows: 2, ladderCols: 5)
+        #expect(try TargetSerial.decode(try TargetSerial.encode(ok)).ladderCols == 5)
+    }
 }

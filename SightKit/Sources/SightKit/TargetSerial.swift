@@ -55,14 +55,14 @@ public enum TargetSerial {
             let (payload, sig) = try splitParts(String(token.dropFirst(vendorPrefixV2.count)))
             guard let pub = vendorPublicKey ?? VendorKeys.publicKey,
                   pub.isValidSignature(sig, for: payload) else { throw SerialError.badSignature }
-            return try binDecode(payload)
+            return try validated(binDecode(payload))
         }
         // v2 consumer — HMAC over binary payload.
         if token.hasPrefix(consumerPrefixV2) {
             let (payload, mac) = try splitParts(String(token.dropFirst(consumerPrefixV2.count)))
             let expected = HMAC<SHA256>.authenticationCode(for: payload, using: key)
             guard Data(expected) == mac else { throw SerialError.badSignature }
-            return try binDecode(payload)
+            return try validated(binDecode(payload))
         }
         // v1 vendor (legacy) — Ed25519 over base64url(JSON).
         if token.hasPrefix(vendorPrefix) {
@@ -76,7 +76,21 @@ public enum TargetSerial {
         else { throw SerialError.malformed }
         let expected = HMAC<SHA256>.authenticationCode(for: Data(parts[0].utf8), using: key)
         guard Data(expected) == signature else { throw SerialError.badSignature }
-        return try decodeSpec(payloadData)
+        return try validated(decodeSpec(payloadData))
+    }
+
+    /// Sanity bounds on decoded specs. The consumer HMAC key ships in the app, so
+    /// a consumer token is forgeable by design; its fields must never be able to
+    /// drive unbounded work (a huge ladder grid would loop/allocate without limit,
+    /// a negative one would trap on `0..<n`) or oversized strings.
+    static let maxLadderAxis = 64
+    static func validated(_ spec: TargetSpec) throws -> TargetSpec {
+        guard (0...maxLadderAxis).contains(spec.ladderRows),
+              (0...maxLadderAxis).contains(spec.ladderCols),
+              spec.serial.utf8.count <= 255,
+              (spec.vendorID?.utf8.count ?? 0) <= 255
+        else { throw SerialError.malformed }
+        return spec
     }
 
     /// Splits a `payload.signature` v2 body into raw bytes.
@@ -165,7 +179,7 @@ public enum TargetSerial {
         guard let pub = override ?? VendorKeys.publicKey,
               pub.isValidSignature(signature, for: Data(parts[0].utf8))
         else { throw SerialError.badSignature }
-        return try decodeSpec(payloadData)
+        return try validated(decodeSpec(payloadData))
     }
 
     private static func decodeSpec(_ data: Data) throws -> TargetSpec {

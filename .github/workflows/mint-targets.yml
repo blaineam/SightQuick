@@ -22,29 +22,41 @@ on:
         required: true
         default: "imperial"
 
+permissions:
+  contents: read
+
 jobs:
   mint:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Mint pack
         env:
           SIGHTQUICK_VENDOR_KEY: ${{ secrets.SIGHTQUICK_VENDOR_KEY }}
+          # Inputs go through env, never interpolated into the script (injection).
+          IN_VENDOR: ${{ inputs.vendor }}
+          IN_COUNT: ${{ inputs.count }}
+          IN_PAPER: ${{ inputs.paper }}
+          IN_SYSTEM: ${{ inputs.system }}
         run: |
+          [[ "${IN_VENDOR}" =~ ^[A-Za-z0-9_-]{1,64}$ ]] || { echo "::error::invalid vendor id"; exit 1; }
+          [[ "${IN_COUNT}" =~ ^[0-9]{1,5}$ ]] || { echo "::error::invalid count"; exit 1; }
+          [[ "${IN_PAPER}" =~ ^[A-Za-z0-9]{1,16}$ ]] || { echo "::error::invalid paper"; exit 1; }
+          [[ "${IN_SYSTEM}" == "imperial" || "${IN_SYSTEM}" == "metric" ]] || { echo "::error::invalid system"; exit 1; }
           if [ -z "${SIGHTQUICK_VENDOR_KEY}" ]; then
             echo "::error::SIGHTQUICK_VENDOR_KEY secret is not set"; exit 1
           fi
           cd SightKit
           swift run -c release sqvendor pack \
-            --vendor "${{ inputs.vendor }}" \
-            --count "${{ inputs.count }}" \
-            --paper "${{ inputs.paper }}" \
-            --system "${{ inputs.system }}" \
-            --out "${GITHUB_WORKSPACE}/pack-${{ inputs.vendor }}.pdf"
+            --vendor "${IN_VENDOR}" \
+            --count "${IN_COUNT}" \
+            --paper "${IN_PAPER}" \
+            --system "${IN_SYSTEM}" \
+            --out "${GITHUB_WORKSPACE}/pack-${IN_VENDOR}.pdf"
 
       - name: Upload pack
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: vendor-pack-${{ inputs.vendor }}
           path: |

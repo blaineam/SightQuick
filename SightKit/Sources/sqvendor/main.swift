@@ -62,9 +62,14 @@ case "genkey":
     let key = Curve25519.Signing.PrivateKey()
     let url = keyFileURL()
     do {
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try key.rawRepresentation.base64EncodedString().write(to: url, atomically: true, encoding: .utf8)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        // Created 0600 from the start (no world-readable window before a chmod).
+        guard FileManager.default.createFile(atPath: url.path,
+                                             contents: Data(key.rawRepresentation.base64EncodedString().utf8),
+                                             attributes: [.posixPermissions: 0o600]) else {
+            fail("Couldn't save key: could not create \(url.path)")
+        }
     } catch {
         fail("Couldn't save key: \(error.localizedDescription)")
     }

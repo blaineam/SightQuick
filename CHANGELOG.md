@@ -6,6 +6,16 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Scanned QR targets are now bounds-checked: a forged consumer token (the
+  consumer HMAC key ships in the app) can no longer carry a huge or negative
+  ladder grid or oversized serial/vendor strings that would hang or crash the
+  app. Exported-PDF filenames derived from a scanned serial are sanitised.
+- `mint-targets` workflow: inputs no longer interpolated into the shell
+  (injection hardening, validated), actions pinned to commit SHAs, read-only
+  token permissions. `sqvendor genkey` creates the key file 0600 in a 0700
+  directory from the start.
+
 ## [1.1.2] - 2026-10-14
 
 Optimized for iPhone Duo.

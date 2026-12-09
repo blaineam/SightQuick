@@ -7,8 +7,11 @@ enum TargetExport {
 
     static func pdfURL(for spec: TargetSpec) -> URL? {
         guard let data = try? TargetGenerator.makePDF(spec: spec) else { return nil }
+        // The serial comes from a scanned QR; keep it out of the path unless it
+        // is plain alphanumerics/dashes.
+        let safe = String(spec.shortSerial.filter { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") })
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("SightQuick-\(spec.shortSerial).pdf")
+            .appendingPathComponent("SightQuick-\(safe.isEmpty ? "target" : safe).pdf")
         do {
             try data.write(to: url, options: .atomic)
             return url
