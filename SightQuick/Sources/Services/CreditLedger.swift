@@ -14,6 +14,7 @@ final class CreditLedger {
     private let kBalance = "sq.credits.balance"
     private let kFree = "sq.credits.freeGranted"
     private let kOpened = "sq.credits.openedSerials"
+    private let kProcessed = "sq.credits.processedTx"
 
     var balance: Int
     private(set) var openedSerials: Set<String>
@@ -46,6 +47,33 @@ final class CreditLedger {
     func grant(_ count: Int) {
         balance += count
         persist()
+    }
+
+    /// Grants a StoreKit transaction's credits at most once (re-delivery after a
+    /// crash between grant and `finish()` must not pay out twice).
+    @discardableResult
+    func grantOnce(_ count: Int, transactionID: UInt64) -> Bool {
+        guard markProcessed("g\(transactionID)") else { return false }
+        grant(count)
+        return true
+    }
+
+    /// Claws back a refunded/revoked purchase's credits (once, never below zero).
+    @discardableResult
+    func revokeOnce(_ count: Int, transactionID: UInt64) -> Bool {
+        guard markProcessed("r\(transactionID)") else { return false }
+        balance = max(0, balance - count)
+        persist()
+        return true
+    }
+
+    /// Records `tag` as handled; false if it already was. Keeps the last 200.
+    private func markProcessed(_ tag: String) -> Bool {
+        var seen = (Keychain.string(kProcessed) ?? "").split(separator: ",").map(String.init)
+        guard !seen.contains(tag) else { return false }
+        seen.append(tag)
+        Keychain.setString(seen.suffix(200).joined(separator: ","), kProcessed)
+        return true
     }
 
     /// Spends `cost` credits to open a new target serial. Returns false if broke.

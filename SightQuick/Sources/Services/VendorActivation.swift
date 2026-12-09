@@ -29,7 +29,12 @@ struct VendorActivation {
         // Verify the signature offline.
         let spec: TargetSpec
         do {
+            // Only an Ed25519-signed (SQV*) token can activate a range target. A
+            // consumer token's HMAC key ships in the app, so it must never get
+            // here no matter what origin its payload claims.
+            guard token.hasPrefix("SQV1.") || token.hasPrefix("SQV2.") else { throw SerialError.badSignature }
             spec = try TargetSerial.decode(token, vendorPublicKey: vendorPublicKey)
+            guard spec.origin == .vendor else { throw SerialError.badSignature }
         } catch {
             // A SightQuick vendor token that fails verification. The bundled demo
             // should never be a forgery — only real scans are penalized.

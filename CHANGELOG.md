@@ -15,6 +15,18 @@ All notable changes to SightQuick are documented here. The format follows
   (injection hardening, validated), actions pinned to commit SHAs, read-only
   token permissions. `sqvendor genkey` creates the key file 0600 in a 0700
   directory from the start.
+- Refunded/revoked credit packs no longer grant credits a second time: the
+  StoreKit transaction listener now claws back a revoked pack (never below zero)
+  and applies each transaction id at most once.
+- Legacy (v1) QR tokens also bound their margin, grid, aim point and string
+  fields, and a token authenticated only by the shipped consumer HMAC key can no
+  longer assert vendor origin (range activation additionally requires an
+  Ed25519 `SQV` token). Photo analysis caps the working-buffer height.
+- CloudKit claim check: a transient fetch error no longer reads as "no claim"
+  (which could surface as a false duplicate and a wrongful lockout), and losing
+  a claim race to this same device is `ok`, not `duplicate`.
+- `sqvendor`: `genkey` refuses to overwrite an existing signing key, key files
+  readable by other users are refused, `--vendor` is length-checked.
 
 ## [1.1.2] - 2026-10-14
 

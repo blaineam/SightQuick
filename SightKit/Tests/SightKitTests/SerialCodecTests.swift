@@ -214,4 +214,50 @@ struct SerialCodecTests {
         let ok = TargetSpec(serial: UUID().uuidString, paperSize: .letter, ladderRows: 2, ladderCols: 5)
         #expect(try TargetSerial.decode(try TargetSerial.encode(ok)).ladderCols == 5)
     }
+
+    @Test("Forged legacy consumer token with hostile geometry is rejected")
+    func rejectsHostileGeometry() throws {
+        // Built through the real v1 wire path (custom encode, short keys, HMAC over base64url JSON).
+        let cases: [(String, (inout TargetSpec) -> Void)] = [
+            ("margin too big", { $0.marginInches = 50 }),
+            ("margin negative", { $0.marginInches = -3 }),
+            ("margin half the page", { $0.marginInches = 4.25 }),
+            ("margin huge", { $0.marginInches = 1e300 }),
+            ("grid huge", { $0.gridSpacingInches = 1e9 }),
+            ("grid negative", { $0.gridSpacingInches = -1 }),
+            ("aim off page", { $0.aimPointInches = CGPoint(x: 1e9, y: 4) }),
+            ("aim negative", { $0.aimPointInches = CGPoint(x: -5, y: 4) }),
+            ("label too long", { $0.gridLabel = String(repeating: "x", count: 300) }),
+            ("packID too long", { $0.packID = String(repeating: "p", count: 300) }),
+        ]
+        for (name, mutate) in cases {
+            var spec = TargetSpec(serial: UUID().uuidString, paperSize: .letter)
+            mutate(&spec)
+            let tok = try legacyConsumerToken(spec)
+            #expect(throws: SerialError.self, Comment(rawValue: name)) { _ = try TargetSerial.decode(tok) }
+        }
+        // Control: the same wire path with sane values still decodes (so the cases above
+        // are rejected for their field, not because the fixture is malformed).
+        var ok = TargetSpec(serial: UUID().uuidString, paperSize: .a4)
+        ok.marginInches = 0.75; ok.gridSpacingInches = 0.25; ok.gridLabel = "1 MOA grid · 100 yd"
+        ok.aimPointInches = CGPoint(x: 3, y: 4)
+        let back = try TargetSerial.decode(try legacyConsumerToken(ok))
+        #expect(back.marginInches == 0.75 && back.gridSpacingInches == 0.25)
+        #expect(back.aimPointInches == CGPoint(x: 3, y: 4))
+    }
+
+    @Test("An HMAC-only (consumer) token can never claim vendor origin")
+    func consumerTokenCannotClaimVendor() throws {
+        // v2: build a consumer-prefixed token whose binary payload has the vendor flag set.
+        let spec = TargetSpec(serial: UUID().uuidString, paperSize: .letter, origin: .vendor, vendorID: "Fake")
+        let bin = TargetSerial.binEncode(spec)
+        #expect(bin[1] & 1 == 1)   // the vendor flag really is in the payload
+        let key = SymmetricKey(data: Data("SightQuick/v1/turret-key/9f3c1a".utf8))
+        let mac = HMAC<SHA256>.authenticationCode(for: bin, using: key)
+        let v2 = "SQC2." + TargetSerial.base64url(bin) + "." + TargetSerial.base64url(Data(mac))
+        #expect(try TargetSerial.decode(v2).origin == .consumer)
+        // v1: consumer HMAC over JSON that says origin "vendor".
+        let v1 = try legacyConsumerToken(spec)
+        #expect(try TargetSerial.decode(v1).origin == .consumer)
+    }
 }

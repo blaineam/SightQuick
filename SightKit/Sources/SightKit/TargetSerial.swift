@@ -62,7 +62,7 @@ public enum TargetSerial {
             let (payload, mac) = try splitParts(String(token.dropFirst(consumerPrefixV2.count)))
             let expected = HMAC<SHA256>.authenticationCode(for: payload, using: key)
             guard Data(expected) == mac else { throw SerialError.badSignature }
-            return try validated(binDecode(payload))
+            return try consumerOnly(validated(binDecode(payload)))
         }
         // v1 vendor (legacy) — Ed25519 over base64url(JSON).
         if token.hasPrefix(vendorPrefix) {
@@ -76,7 +76,16 @@ public enum TargetSerial {
         else { throw SerialError.malformed }
         let expected = HMAC<SHA256>.authenticationCode(for: Data(parts[0].utf8), using: key)
         guard Data(expected) == signature else { throw SerialError.badSignature }
-        return try validated(decodeSpec(payloadData))
+        return try consumerOnly(validated(decodeSpec(payloadData)))
+    }
+
+    /// A token authenticated only by the shipped HMAC key is forgeable by anyone,
+    /// so it must never be able to *claim* vendor origin (that is proven only by
+    /// an Ed25519 signature). Whatever origin flag the payload carries is dropped.
+    private static func consumerOnly(_ spec: TargetSpec) -> TargetSpec {
+        var s = spec
+        s.origin = .consumer
+        return s
     }
 
     /// Sanity bounds on decoded specs. The consumer HMAC key ships in the app, so
@@ -85,10 +94,22 @@ public enum TargetSerial {
     /// a negative one would trap on `0..<n`) or oversized strings.
     static let maxLadderAxis = 64
     static func validated(_ spec: TargetSpec) throws -> TargetSpec {
+        let page = spec.paperSize.sizeInches
+        let aim = (x: Double(spec.aimPointInches.x), y: Double(spec.aimPointInches.y))
+        // The legacy v1 JSON payload also carries geometry (margin, aim point,
+        // grid): a forged one would feed the detector a negative / zero / infinite
+        // physical width (divide-by-zero, Int(non-finite) traps). Bound them to
+        // anything a real sheet can have.
         guard (0...maxLadderAxis).contains(spec.ladderRows),
               (0...maxLadderAxis).contains(spec.ladderCols),
               spec.serial.utf8.count <= 255,
-              (spec.vendorID?.utf8.count ?? 0) <= 255
+              (spec.vendorID?.utf8.count ?? 0) <= 255,
+              (spec.packID?.utf8.count ?? 0) <= 255,
+              spec.gridLabel.utf8.count <= 255,
+              spec.marginInches.isFinite, (0...2).contains(spec.marginInches),
+              spec.gridSpacingInches.isFinite, (0...12).contains(spec.gridSpacingInches),
+              aim.x.isFinite, aim.y.isFinite,
+              (0...Double(page.width)).contains(aim.x), (0...Double(page.height)).contains(aim.y)
         else { throw SerialError.malformed }
         return spec
     }

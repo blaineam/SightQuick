@@ -51,7 +51,7 @@ final class CreditStore {
             let result = try await product.purchase()
             if case .success(let verification) = result,
                case .verified(let transaction) = verification {
-                grant(for: transaction.productID)
+                apply(transaction)
                 await transaction.finish()
             }
         } catch {
@@ -68,9 +68,15 @@ final class CreditStore {
     }
     #endif
 
-    private func grant(for productID: String) {
-        if let amount = Self.creditAmounts[productID] {
-            ledger.grant(amount)
+    /// Grants (or, for a refunded/revoked transaction, claws back) a pack's
+    /// credits. Transaction.updates also delivers refunds — which must never
+    /// pay out again — and may re-deliver a transaction, so each id applies once.
+    private func apply(_ transaction: Transaction) {
+        guard let amount = Self.creditAmounts[transaction.productID] else { return }
+        if transaction.revocationDate != nil {
+            ledger.revokeOnce(amount, transactionID: transaction.id)
+        } else {
+            ledger.grantOnce(amount, transactionID: transaction.id)
         }
     }
 
@@ -78,7 +84,7 @@ final class CreditStore {
         Task { [weak self] in
             for await update in Transaction.updates {
                 guard case .verified(let transaction) = update else { continue }
-                self?.grant(for: transaction.productID)
+                self?.apply(transaction)
                 await transaction.finish()
             }
         }

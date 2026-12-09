@@ -46,6 +46,18 @@ extension AppTests {
             #expect(fake.verifyCalls.isEmpty) // never reaches the server
         }
 
+        @Test("A consumer (HMAC) token, even one claiming vendor origin, is a counterfeit")
+        func consumerTokenIsNotVendor() async throws {
+            let e = env()
+            let spec = TargetSpec(serial: "C1", paperSize: .letter, origin: .vendor, vendorID: "X")
+            let consumer = try TargetSerial.encode(spec)
+            #expect(consumer.hasPrefix("SQC2."))
+            let out = await e.activation.activate(token: consumer)
+            #expect(out == .forgery(.counterfeit, count: 1))
+            #expect(!e.ledger.isClaimed("C1"))
+            #expect(fake.verifyCalls.isEmpty)
+        }
+
         @Test("A second counterfeit locks the device")
         func repeatCounterfeitLocks() async throws {
             let e = env()

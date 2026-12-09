@@ -47,6 +47,11 @@ func loadPrivateKey() -> Curve25519.Signing.PrivateKey {
         return key
     }
     let url = keyFileURL()
+    // The private key must not be readable by other local users.
+    if let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+       let mode = attrs[.posixPermissions] as? NSNumber, mode.intValue & 0o077 != 0 {
+        fail("\(url.path) is accessible to other users (mode \(String(mode.intValue & 0o777, radix: 8))). Run: chmod 600 \(url.path)")
+    }
     if let text = try? String(contentsOf: url, encoding: .utf8),
        let data = Data(base64Encoded: text.trimmingCharacters(in: .whitespacesAndNewlines)),
        let key = try? Curve25519.Signing.PrivateKey(rawRepresentation: data) {
@@ -61,6 +66,11 @@ switch command {
 case "genkey":
     let key = Curve25519.Signing.PrivateKey()
     let url = keyFileURL()
+    // Never clobber an existing signing key: it is irreplaceable (the public half
+    // is baked into every shipped app and every printed vendor target).
+    if FileManager.default.fileExists(atPath: url.path) {
+        fail("\(url.path) already exists — refusing to overwrite the vendor signing key. Move it away first if you really mean to rotate.")
+    }
     do {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
@@ -83,6 +93,9 @@ case "pack":
     guard let paper = PaperSize(rawValue: option("--paper") ?? "letter") else {
         fail("--paper must be one of: \(PaperSize.allCases.map(\.rawValue).joined(separator: ", "))")
     }
+    // Vendor ids are signed into every token, which stores them with a one-byte
+    // length: anything longer would be silently truncated (and mis-decoded).
+    guard !vendor.isEmpty, vendor.utf8.count <= 255 else { fail("--vendor must be 1–255 bytes") }
     let system: MeasurementSystem = option("--system") == "metric" ? .metric : .imperial
     let out = option("--out") ?? "sightquick-pack.pdf"
     let key = loadPrivateKey()

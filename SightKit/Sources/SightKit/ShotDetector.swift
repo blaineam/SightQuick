@@ -848,8 +848,14 @@ struct Bitmap {
         return Bitmap(width: w, height: h, pixels: out)
     }
 
+    /// Upper bound on a working buffer's height (≈ 4× the usual page height).
+    static let maxHeight = 6000
+
     init?(cgImage: CGImage, maxWidth: Int) {
-        let scale = min(1.0, Double(maxWidth) / Double(cgImage.width))
+        // Bound the height too: a freakishly tall image would otherwise allocate
+        // width × height × 4 bytes at full height (maxWidth only limits the width).
+        let scale = min(1.0, Double(maxWidth) / Double(cgImage.width),
+                        Double(Bitmap.maxHeight) / Double(max(1, cgImage.height)))
         let w = max(1, Int((Double(cgImage.width) * scale).rounded()))
         let h = max(1, Int((Double(cgImage.height) * scale).rounded()))
         var data = [UInt8](repeating: 0, count: w * h * 4)

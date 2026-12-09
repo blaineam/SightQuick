@@ -82,5 +82,27 @@ extension AppTests {
             ledger.seed(balance: 12)
             #expect(CreditLedger(defaults: sb.defaults).balance == 12)
         }
+
+        @Test("A StoreKit transaction grants once; re-delivery is ignored")
+        func grantOnce() {
+            let ledger = CreditLedger(defaults: sb.defaults)
+            #expect(ledger.grantOnce(5, transactionID: 42))
+            #expect(!ledger.grantOnce(5, transactionID: 42))
+            #expect(ledger.balance == 6)
+            // Survives a reload (the processed set lives in the Keychain).
+            #expect(!CreditLedger(defaults: sb.defaults).grantOnce(5, transactionID: 42))
+            #expect(ledger.grantOnce(5, transactionID: 43))
+        }
+
+        @Test("A refund claws back once and never below zero")
+        func revokeOnce() {
+            let ledger = CreditLedger(defaults: sb.defaults)
+            ledger.grantOnce(5, transactionID: 7)
+            #expect(ledger.revokeOnce(5, transactionID: 7))
+            #expect(ledger.balance == 1)
+            #expect(!ledger.revokeOnce(5, transactionID: 7))
+            #expect(ledger.revokeOnce(20, transactionID: 8))
+            #expect(ledger.balance == 0)
+        }
     }
 }

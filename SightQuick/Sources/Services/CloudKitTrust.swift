@@ -85,11 +85,14 @@ final class CloudKitTrust {
         if let verifier { return await verifier.verifyAndClaim(serial: serial, vendorID: vendorID) }
         let db = container.publicCloudDatabase
         do {
-            if (try? await db.record(for: CKRecord.ID(recordName: "void_\(serial)"))) != nil {
-                return .voided
-            }
+            // "Not found" is the only error that means "no such record". Any other
+            // failure (network, throttling, auth) is inconclusive: treating it as
+            // "absent" would skip a real void/claim and, worse, let the save below
+            // hit serverRecordChanged for this device's OWN earlier claim and
+            // report a false duplicate (→ wrongful lockout).
+            if try await Self.fetch(db, "void_\(serial)") != nil { return .voided }
             let claimID = CKRecord.ID(recordName: "claim_\(serial)")
-            if let existing = try? await db.record(for: claimID) {
+            if let existing = try await Self.fetch(db, claimID.recordName) {
                 return (existing["deviceID"] as? String) == Self.deviceID ? .ok : .duplicate
             }
             let record = CKRecord(recordType: "Claim", recordID: claimID)
@@ -99,10 +102,22 @@ final class CloudKitTrust {
                 _ = try await db.save(record)
                 return .ok
             } catch let error as CKError where error.code == .serverRecordChanged {
+                // Lost a race. If the winner is THIS device (e.g. reconcile and an
+                // activation claiming the same serial concurrently), it's ours.
+                if (error.serverRecord?["deviceID"] as? String) == Self.deviceID { return .ok }
                 return .duplicate
             }
         } catch {
             return .unknown
+        }
+    }
+
+    /// Fetches a record by name; nil only when CloudKit says it doesn't exist.
+    private static func fetch(_ db: CKDatabase, _ name: String) async throws -> CKRecord? {
+        do {
+            return try await db.record(for: CKRecord.ID(recordName: name))
+        } catch let error as CKError where error.code == .unknownItem {
+            return nil
         }
     }
 
