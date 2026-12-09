@@ -58,10 +58,14 @@ final class CreditLedger {
         return true
     }
 
-    /// Claws back a refunded/revoked purchase's credits (once, never below zero).
+    /// Claws back a refunded/revoked purchase's credits (once, never below zero) —
+    /// only if THIS ledger actually granted that transaction. A transaction that
+    /// arrives already revoked (e.g. bought on another device, refunded before it
+    /// was delivered here) was never paid out, so there is nothing to take back.
     @discardableResult
     func revokeOnce(_ count: Int, transactionID: UInt64) -> Bool {
-        guard markProcessed("r\(transactionID)") else { return false }
+        let granted = (Keychain.string(kProcessed) ?? "").split(separator: ",").contains("g\(transactionID)")
+        guard markProcessed("r\(transactionID)"), granted else { return false }
         balance = max(0, balance - count)
         persist()
         return true

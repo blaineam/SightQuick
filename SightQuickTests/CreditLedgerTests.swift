@@ -101,8 +101,18 @@ extension AppTests {
             #expect(ledger.revokeOnce(5, transactionID: 7))
             #expect(ledger.balance == 1)
             #expect(!ledger.revokeOnce(5, transactionID: 7))
-            #expect(ledger.revokeOnce(20, transactionID: 8))
+            // Clamped at zero.
+            ledger.grantOnce(5, transactionID: 8)
+            #expect(ledger.spend(for: "a", cost: 5))
+            #expect(ledger.revokeOnce(5, transactionID: 8))
             #expect(ledger.balance == 0)
+        }
+
+        @Test("A transaction that arrives already revoked (never granted here) takes nothing back")
+        func revokeWithoutGrant() {
+            let ledger = CreditLedger(defaults: sb.defaults)
+            #expect(!ledger.revokeOnce(5, transactionID: 99))
+            #expect(ledger.balance == 1)
         }
     }
 }
