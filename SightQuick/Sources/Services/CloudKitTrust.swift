@@ -90,12 +90,20 @@ final class CloudKitTrust {
             // "absent" would skip a real void/claim and, worse, let the save below
             // hit serverRecordChanged for this device's OWN earlier claim and
             // report a false duplicate (→ wrongful lockout).
-            if try await Self.fetch(db, "void_\(serial)") != nil { return .voided }
-            let claimID = CKRecord.ID(recordName: "claim_\(serial)")
-            if let existing = try await Self.fetch(db, claimID.recordName) {
-                return (existing["deviceID"] as? String) == Self.deviceID ? .ok : .duplicate
+            if let void = try await Self.fetch(db, Self.voidName(serial)), Self.isGenuine(void, type: Self.voidType) {
+                return .voided
             }
-            let record = CKRecord(recordType: "Claim", recordID: claimID)
+            let claimID = CKRecord.ID(recordName: Self.claimName(serial))
+            if let existing = try await Self.fetch(db, claimID.recordName) {
+                // A record under this name but another type is a stranger's plant
+                // (the public DB lets any iCloud user create some types): it is not
+                // a claim, so it neither blocks nor counts as another device's.
+                if Self.isGenuine(existing, type: Self.claimType) {
+                    return (existing["deviceID"] as? String) == Self.deviceID ? .ok : .duplicate
+                }
+                return .unknown
+            }
+            let record = CKRecord(recordType: Self.claimType, recordID: claimID)
             record["deviceID"] = Self.deviceID as CKRecordValue
             if let vendorID { record["vendorID"] = vendorID as CKRecordValue }
             do {
@@ -104,12 +112,27 @@ final class CloudKitTrust {
             } catch let error as CKError where error.code == .serverRecordChanged {
                 // Lost a race. If the winner is THIS device (e.g. reconcile and an
                 // activation claiming the same serial concurrently), it's ours.
-                if (error.serverRecord?["deviceID"] as? String) == Self.deviceID { return .ok }
-                return .duplicate
+                guard let winner = error.serverRecord, Self.isGenuine(winner, type: Self.claimType) else { return .unknown }
+                return (winner["deviceID"] as? String) == Self.deviceID ? .ok : .duplicate
             }
         } catch {
             return .unknown
         }
+    }
+
+    // Public-database schema (see SECURITY-AUDIT.md for the dashboard roles).
+    static let claimType = "Claim"
+    static let voidType = "Void"
+    static let abuseType = "Abuse"
+    static func claimName(_ serial: String) -> String { "claim_\(serial)" }
+    static func voidName(_ serial: String) -> String { "void_\(serial)" }
+
+    /// A record is only trusted for a verdict when it has the record type that
+    /// verdict belongs to. Records are fetched by NAME, and the name space is shared
+    /// by every record type, so a stranger allowed to create *any* type could
+    /// otherwise plant `void_<serial>` (lock a victim out) or `claim_<serial>`.
+    static func isGenuine(_ record: CKRecord, type: String) -> Bool {
+        record.recordType == type
     }
 
     /// Fetches a record by name; nil only when CloudKit says it doesn't exist.
@@ -124,7 +147,7 @@ final class CloudKitTrust {
     func recordAbuse(serial: String, vendorID: String?, reason: String) async {
         guard available, let vendorID else { return }
         if let verifier { return await verifier.recordAbuse(serial: serial, vendorID: vendorID, reason: reason) }
-        let record = CKRecord(recordType: "Abuse")
+        let record = CKRecord(recordType: Self.abuseType)
         record["serial"] = serial as CKRecordValue
         record["vendorID"] = vendorID as CKRecordValue
         record["reason"] = reason as CKRecordValue

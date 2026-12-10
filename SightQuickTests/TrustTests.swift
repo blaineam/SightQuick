@@ -3,7 +3,25 @@ import Testing
 import SightKit
 @testable import SightQuick
 
+import CloudKit
+
 extension AppTests {
+    @Suite("CloudKit trust: record-type validation")
+    @MainActor
+    struct CloudKitRecordTypeTests {
+        @Test("Only a record of the verdict's own type counts; a planted name under another type does not")
+        func typeMustMatch() {
+            let void = CKRecord(recordType: CloudKitTrust.voidType, recordID: .init(recordName: CloudKitTrust.voidName("S")))
+            let plantedVoid = CKRecord(recordType: CloudKitTrust.claimType, recordID: .init(recordName: CloudKitTrust.voidName("S")))
+            let claim = CKRecord(recordType: CloudKitTrust.claimType, recordID: .init(recordName: CloudKitTrust.claimName("S")))
+            let plantedClaim = CKRecord(recordType: CloudKitTrust.abuseType, recordID: .init(recordName: CloudKitTrust.claimName("S")))
+            #expect(CloudKitTrust.isGenuine(void, type: CloudKitTrust.voidType))
+            #expect(!CloudKitTrust.isGenuine(plantedVoid, type: CloudKitTrust.voidType))
+            #expect(CloudKitTrust.isGenuine(claim, type: CloudKitTrust.claimType))
+            #expect(!CloudKitTrust.isGenuine(plantedClaim, type: CloudKitTrust.claimType))
+        }
+    }
+
     @Suite("CloudKit trust: store-and-forward")
     @MainActor
     struct CloudKitTrustTests {

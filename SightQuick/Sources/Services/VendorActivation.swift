@@ -42,8 +42,12 @@ struct VendorActivation {
             return .forgery(.counterfeit, count: forgeryGuard.recordForgery())
         }
 
-        // The demo sample: show it works, but don't claim or hit CloudKit.
-        if isSample { return .open(spec) }
+        // The demo sample: show it works, but don't claim or hit CloudKit. The demo
+        // token is public (it ships inside every copy of the app), so a scan of it
+        // from a printout or another screen takes the same path: otherwise the
+        // first scanner would own its serial and every later one would be recorded
+        // as a duplicate (a forgery lockout for scanning the demo).
+        if isSample || spec.vendorID == VendorKeys.demoVendorID { return .open(spec) }
 
         // Already activated on this device → just open its session.
         if vendorLedger.isClaimed(spec.serial) { return .open(spec) }

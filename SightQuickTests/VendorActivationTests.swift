@@ -86,6 +86,19 @@ extension AppTests {
             #expect(e.trust.pending.isEmpty)
         }
 
+        @Test("The public demo vendor never claims, reaches CloudKit, or counts as a duplicate, even scanned for real")
+        func demoVendorScannedForReal() async throws {
+            let e = env()
+            let (tok, spec) = try token(vendor: VendorKeys.demoVendorID)
+            fake.defaultVerdict = .duplicate   // a later scanner would be told "duplicate"
+            let out = await e.activation.activate(token: tok)   // isSample defaults to false
+            #expect(out.openedSerial == spec.serial)
+            #expect(!e.ledger.isClaimed(spec.serial))
+            #expect(fake.verifyCalls.isEmpty)
+            #expect(e.guardRef.forgeryCount == 0)
+            #expect(e.trust.pending.isEmpty)
+        }
+
         @Test("Server OK: claims the serial and opens it")
         func ok() async throws {
             let e = env()

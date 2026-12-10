@@ -126,7 +126,7 @@ case "samplepng":
     let out = option("--out") ?? "vendor-sample.png"
     let key = loadPrivateKey()
     let spec = TargetSpec(serial: UUID().uuidString, paperSize: .letter,
-                          origin: .vendor, vendorID: "DemoRange", packID: "SAMPLE")
+                          origin: .vendor, vendorID: VendorKeys.demoVendorID, packID: "SAMPLE")
     do {
         let token = try TargetSerial.vendorEncode(spec, privateKey: key)
         let image = try TargetGenerator.makePreviewImage(spec: spec, pixelsPerInch: 300, token: token)
