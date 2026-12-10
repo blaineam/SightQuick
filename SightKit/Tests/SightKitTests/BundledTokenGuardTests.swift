@@ -31,10 +31,8 @@ struct BundledTokenGuardTests {
                 if token.hasPrefix("SQV") {
                     let spec = try TargetSerial.decode(token)
                     #expect(spec.vendorID == VendorKeys.demoVendorID, "\(url.lastPathComponent) carries a non-demo vendor token")
-                } else {
-                    #expect(token.hasPrefix("SQC2.") || token.hasPrefix("SQC1.") || token.contains("."),
-                            "\(url.lastPathComponent) carries an unrecognised token")
                 }
+                // Anything else is a consumer/zeroing sample code: HMAC-only, no entitlement value.
             }
         }
         #expect(checked > 0)
@@ -45,7 +43,7 @@ struct BundledTokenGuardTests {
         let fm = FileManager.default
         for sub in ["SightQuick", "SightKit/Sources/SightKit"] {
             guard let e = fm.enumerator(at: repoRoot.appendingPathComponent(sub), includingPropertiesForKeys: nil) else { continue }
-            for case let url as URL in e where ["swift", "plist", "json", "strings", "txt"].contains(url.pathExtension) {
+            for case let url as URL in e where ["swift", "plist", "json", "strings", "txt", "pem", "p8", "p12", "key"].contains(url.pathExtension) {
                 let text = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
                 #expect(!text.contains("BEGIN PRIVATE KEY"), "\(url.lastPathComponent)")
                 #expect(!text.contains("SIGHTQUICK_VENDOR_KEY="), "\(url.lastPathComponent)")

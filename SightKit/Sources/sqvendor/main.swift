@@ -96,6 +96,8 @@ case "pack":
     // Vendor ids are signed into every token, which stores them with a one-byte
     // length: anything longer would be silently truncated (and mis-decoded).
     guard !vendor.isEmpty, vendor.utf8.count <= 255 else { fail("--vendor must be 1–255 bytes") }
+    // The demo vendor ID is public and never claims in the app; a real pack under it would be unenforceable.
+    guard vendor != VendorKeys.demoVendorID else { fail("--vendor \(VendorKeys.demoVendorID) is reserved for the bundled demo target") }
     let system: MeasurementSystem = option("--system") == "metric" ? .metric : .imperial
     let out = option("--out") ?? "sightquick-pack.pdf"
     let key = loadPrivateKey()
