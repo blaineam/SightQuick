@@ -4,6 +4,15 @@ All notable changes to SightQuick are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+- Range-target verification now only trusts a server record of the right type
+  (a record planted under another type with a matching name can no longer void
+  or pre-claim a target).
+- The built-in demo range target never claims a serial, so scanning it can no
+  longer be counted as a duplicate.
+
 ## [1.1.3] - 2026-12-09
 
 ### Security
