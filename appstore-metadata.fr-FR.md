@@ -44,7 +44,7 @@ lunette,zéro,carabine,pistolet,point rouge,tir à l'arc,réglage,MOA,MIL,tourel
 Imprimez, tirez, photographiez : SightQuick indique le nombre de clics à régler. Première cible offerte ; les suivantes utilisent des crédits (achat intégré).
 
 ## whats_new
-Sécurité et stabilité : un pack de crédits remboursé ou révoqué ne peut plus accorder ses crédits une seconde fois, et un code de cible scanné falsifié ou endommagé est désormais rejeté en toute sécurité au lieu de bloquer ou de faire planter l’app. Une erreur iCloud temporaire n’est en outre plus confondue avec une revendication en double.
+Renforcement de la sécurité : une cible de stand n'est désormais considérée comme fiable que si son enregistrement serveur est du type attendu ; un enregistrement placé sous un autre type ne peut donc plus invalider ni réserver une cible à l'avance. La cible de démonstration intégrée n'est en outre plus comptée comme un doublon lorsqu'on la scanne.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

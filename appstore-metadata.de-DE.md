@@ -44,7 +44,7 @@ Zielfernrohr,einschießen,Optik,Rotpunkt,Bogen,MOA,MIL,Absehen,Turm,Seitenwind,Z
 Scheibe drucken, schießen, fotografieren — SightQuick sagt dir, wie viele Klicks du drehst. Erste Scheibe gratis; weitere per Druck-Guthaben (In-App-Kauf).
 
 ## whats_new
-Sicherheit und Stabilität: Ein erstattetes oder widerrufenes Guthabenpaket kann seine Guthaben nicht mehr ein zweites Mal gutschreiben, und ein gefälschter oder beschädigter gescannter Zielcode wird jetzt sicher abgelehnt, statt die App zu blockieren oder zum Absturz zu bringen. Ein vorübergehender iCloud-Fehler wird außerdem nicht mehr mit einem doppelten Anspruch verwechselt.
+Sicherheitsverbesserung: Ein Schießstand-Ziel wird nur noch dann als vertrauenswürdig behandelt, wenn sein Server-Eintrag den erwarteten Typ hat. Ein unter einem anderen Typ abgelegter Eintrag kann ein Ziel daher nicht mehr ungültig machen oder vorab beanspruchen. Das eingebaute Demo-Ziel wird beim Scannen außerdem nicht mehr als Duplikat gezählt.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

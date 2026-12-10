@@ -6,6 +6,8 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-10
+
 ### Security
 - Range-target verification now only trusts a server record of the right type
   (a record planted under another type with a matching name can no longer void

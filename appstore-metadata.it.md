@@ -44,7 +44,7 @@ ottica,zero,fucile,pistola,punto rosso,arco,taratura,MOA,MIL,torretta,deriva,ber
 Stampa, spara, scatta: SightQuick ti dice quanti click regolare. Primo bersaglio gratis; gli altri usano crediti di stampa (acquisto in-app).
 
 ## whats_new
-Sicurezza e stabilità: un pacchetto di crediti rimborsato o revocato non può più concedere i suoi crediti una seconda volta, e un codice bersaglio scansionato falsificato o danneggiato ora viene rifiutato in sicurezza invece di bloccare l’app o farla chiudere. Inoltre un errore temporaneo di iCloud non viene più scambiato per una richiesta duplicata.
+Rafforzamento della sicurezza: un bersaglio del poligono è ritenuto affidabile solo se il suo record sul server è del tipo previsto, quindi un record inserito con un altro tipo non può più annullare o prenotare in anticipo un bersaglio. Inoltre il bersaglio dimostrativo integrato non viene più conteggiato come duplicato quando lo scansioni.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

@@ -44,7 +44,7 @@ mira,zerar,fuzil,pistola,red dot,arco,ajuste,MOA,MIL,torre,deriva,alvo,arco e fl
 Imprima, atire e fotografe: o SightQuick diz quantos cliques ajustar. Primeiro alvo grátis; os demais usam créditos de impressão (compra no app).
 
 ## whats_new
-Segurança e estabilidade: um pacote de créditos reembolsado ou revogado não pode mais conceder seus créditos uma segunda vez, e um código de alvo escaneado falsificado ou danificado agora é rejeitado com segurança em vez de travar ou fechar o app. Um erro temporário do iCloud também não é mais confundido com uma reivindicação duplicada.
+Reforço de segurança: um alvo de estande só é considerado confiável quando o registro dele no servidor é do tipo esperado, então um registro colocado sob outro tipo não pode mais anular nem reivindicar um alvo antecipadamente. O alvo de demonstração integrado também deixa de ser contado como duplicado ao ser escaneado.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

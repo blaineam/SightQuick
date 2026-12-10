@@ -44,7 +44,7 @@ mira,zeroing,rifle,pistola,punto rojo,tiro con arco,MOA,MIL,torreta,deriva,diana
 Imprime una diana, dispara y haz una foto: SightQuick te dice cuántos clics ajustar. Primera diana gratis; las demás usan créditos (compra dentro de la app).
 
 ## whats_new
-Seguridad y estabilidad: un paquete de créditos reembolsado o revocado ya no puede conceder sus créditos por segunda vez, y un código de objetivo escaneado que esté falsificado o dañado ahora se rechaza de forma segura en lugar de bloquear o cerrar la app. Además, un error temporal de iCloud ya no se confunde con una reclamación duplicada.
+Refuerzo de seguridad: un objetivo de campo de tiro solo se considera fiable cuando su registro del servidor es del tipo esperado, así que un registro colocado bajo otro tipo ya no puede anular ni reclamar de antemano un objetivo. Además, el objetivo de demostración integrado ya no se cuenta como duplicado al escanearlo.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/
