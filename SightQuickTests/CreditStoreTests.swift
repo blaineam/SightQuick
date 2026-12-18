@@ -74,6 +74,9 @@ extension AppTests {
             let ledger = CreditLedger(defaults: sb.defaults)
             let store = CreditStore(ledger: ledger)
             let before = ledger.balance
+            // `updates` does not replay: let the listener task reach its first await before a purchase is delivered (a slow
+            // machine, like the QA guest, otherwise delivers it first and the transaction is never seen).
+            try await Task.sleep(for: .seconds(1))
             _ = try await s.buyProduct(identifier: "com.blainemiller.SightQuick.credits5")
             #expect(await eventually { ledger.balance == before + 5 },
                     "updates listener never granted (balance \(ledger.balance))")

@@ -104,8 +104,15 @@ extension XCUIApplication {
         XCTAssertTrue(sheet.waitForExistence(timeout: 15), "share sheet never appeared", file: file, line: line)
         let close = sheet.buttons["header.closeButton"]
         XCTAssertTrue(close.waitForExistence(timeout: 15), "share sheet has no Close button", file: file, line: line)
-        XCTAssertTrue(sheet.otherElements["LP.CaptionBar.BottomCaption"].label.hasPrefix("PDF Document"),
-                      "share sheet isn't sharing a PDF", file: file, line: line)
+        let caption = sheet.otherElements["LP.CaptionBar.BottomCaption"]
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "share-sheet"; shot.lifetime = .keepAlways
+        XCTContext.runActivity(named: "share sheet") { $0.add(shot) }
+        // The caption fills in after the sheet is up (a slow machine read it empty once): wait for it.
+        let pdf = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "PDF Document"), object: caption)
+        _ = XCTWaiter().wait(for: [pdf], timeout: 10)
+        XCTAssertTrue(caption.label.hasPrefix("PDF Document"),
+                      "share sheet isn't sharing a PDF (caption: '\(caption.label)', exists: \(caption.exists))", file: file, line: line)
         close.tap()
         XCTAssertTrue(sheet.waitForNonExistence(timeout: 10), "share sheet didn't close", file: file, line: line)
     }

@@ -82,6 +82,13 @@ final class CreditStore {
 
     private func listenForTransactions() -> Task<Void, Never> {
         Task { [weak self] in
+            // A purchase that finished while nothing was listening (an interrupted one, one approved on another device
+            // before launch) is waiting in `unfinished`, not in `updates`: grant and finish it first. Each id applies once.
+            for await update in Transaction.unfinished {
+                guard case .verified(let transaction) = update else { continue }
+                self?.apply(transaction)
+                await transaction.finish()
+            }
             for await update in Transaction.updates {
                 guard case .verified(let transaction) = update else { continue }
                 self?.apply(transaction)
