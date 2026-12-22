@@ -12,7 +12,9 @@ enum PlansOffer {
     static var ledger: CreditLedger?
     static var router: Router?
 
-    static let center: SuiteOfferCenter = {
+    static let center = makeCenter()
+
+    private static func makeCenter() -> SuiteOfferCenter {
         let center = SuiteOfferCenter(
             policy: SuiteOfferPolicy(appID: "com.blainemiller.SightQuick", rules: rules),
             productIDs: Array(CreditStore.creditAmounts.keys),
@@ -23,7 +25,7 @@ enum PlansOffer {
             })
         center.isEnabled = !LaunchConfig.isDemo && !LaunchConfig.isUITest
         return center
-    }()
+    }
 }
 
 /// On the root view: Home with nothing open is the calm moment.
