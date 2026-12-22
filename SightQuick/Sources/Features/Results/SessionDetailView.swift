@@ -31,11 +31,12 @@ struct SessionDetailView: View {
             guard session != nil, !didShowAdjustment else { return }
             didShowAdjustment = true
             rating.recordSignificantAction()
+            PlansOffer.center.finishedSomething()
         }
         // Must start false: `session != nil` is already true on first render, and
         // onChange only fires on a TRANSITION — so gating on it directly meant the
         // ask could never fire at all.
-        .requestReviewAfterSuccess(rating, when: didShowAdjustment)
+        .requestReviewAfterSuccess(rating, when: didShowAdjustment && PlansOffer.center.mayAskForReview)
         .navigationTitle(session?.title ?? "Target")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

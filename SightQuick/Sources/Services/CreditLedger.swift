@@ -41,6 +41,9 @@ final class CreditLedger {
 
     var canGenerate: Bool { balance > 0 }
 
+    /// Whether a credit pack was ever bought on this device (the free first target is not a purchase).
+    var hasBought: Bool { (Keychain.string(kProcessed) ?? "").split(separator: ",").contains { $0.hasPrefix("g") } }
+
     /// Whether the balance covers a given credit cost (ladders cost more).
     func canAfford(_ cost: Int) -> Bool { balance >= cost }
 

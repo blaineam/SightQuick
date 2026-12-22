@@ -22,6 +22,7 @@ struct RootView: View {
                     }
                 }
         }
+        .modifier(PlansOfferHost())
         .fullScreenCover(item: $router.scanRequest) { request in
             ScanView(sessionID: request.sessionID)
         }

@@ -28,6 +28,7 @@ struct StoreView: View {
         .navigationTitle("Credits")
         .navigationBarTitleDisplayMode(.inline)
         .task { await store.load() }
+        .onAppear { PlansOffer.center.plansOpened() }
     }
 
     private var balanceCard: some View {
