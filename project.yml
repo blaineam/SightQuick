@@ -38,6 +38,7 @@ targets:
     sources:
       - path: SightQuick/Sources
       - path: SightQuick/Resources/Assets.xcassets
+      - path: SightQuick/Resources/AppIcon.icon
       # Bundle resources are non-code files listed under `sources` in XcodeGen.
       - path: SightQuick/Resources/sample-target.png
       - path: SightQuick/Resources/vendor-sample.png
