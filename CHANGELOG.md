@@ -6,6 +6,13 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.5] - 2026-12-24
+
+### Fixed
+
+- A target purchase that was interrupted before the credit was granted is now
+  picked up again the next time the app launches.
+
 ## [1.1.4] - 2026-12-10
 
 ### Security
