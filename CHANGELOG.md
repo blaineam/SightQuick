@@ -7,8 +7,8 @@ All notable changes to SightQuick are documented here. The format follows
 ## [Unreleased]
 
 ### Added
-- The credit packs show themselves, rarely: someone who has solved three adjustments on two different days, has no credits
-  left and has never bought any sees them once, back on Home. Three times in all, weeks apart, never next to a review
+- The credit packs show themselves, rarely: someone who has solved an adjustment, has no credits left and has
+  never bought any sees them once, back on Home. Three times in all, weeks apart, never next to a review
   request. The ticket button on Home still opens them any time.
 
 ## [1.1.4] - 2026-12-10

@@ -1,12 +1,12 @@
 import SwiftUI
 
 /// Shows the credit packs on their own, rarely, to someone who is using their free target and has bought nothing. The rule is the one
-/// the owner's other apps use (SuiteOffer.swift, a copy). There is only one free target, so it asks for less use than elsewhere: three
-/// solved adjustments on two different days. Three offers in all, weeks apart, a quiet week around a review request, and only on Home
+/// the owner's other apps use (SuiteOffer.swift, a copy). The first solved adjustment earns it, once
+/// the free target is used up. Three offers in all, weeks apart, a quiet week around a review request, and only on Home
 /// with no credits left, never during a scan or on a result.
 @MainActor
 enum PlansOffer {
-    static let rules = SuiteOfferRules(daysOfUse: 2, wins: 3, repeats: [.init(days: 30, wins: 1), .init(days: 90, wins: 1)])
+    static let rules = SuiteOfferRules(daysOfUse: 1, wins: 1, repeats: [.init(days: 30, wins: 1), .init(days: 90, wins: 1)])
 
     /// Set once by the root view, which owns both.
     static var ledger: CreditLedger?
