@@ -6,6 +6,9 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The optional-support note now ends "the app keeps working either way", in all nine languages.
+
 ## [1.1.6] - 2026-12-29
 
 ### Added
