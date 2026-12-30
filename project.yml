@@ -88,6 +88,8 @@ targets:
       # The StoreKit test session loads the same config the app ships with.
       - path: SightQuick/Resources/Products.storekit
         buildPhase: resources
+      - path: SightQuickUITests/Suite.storekit
+        buildPhase: resources
     dependencies:
       - target: SightQuick
       - package: SightKit
