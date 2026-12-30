@@ -35,6 +35,10 @@ POR QUE OS ATIRADORES ADORAM
 PREÇOS JUSTOS E SIMPLES — COMPRAS NO APP
 Seu primeiro alvo é grátis. Cada alvo seguinte precisa de um crédito de impressão, vendido como compra no app em pacotes de 1, 5 ou 20. Cada crédito cria um alvo com código exclusivo (uma escada de desenvolvimento de carga usa 2), válido para uma sessão completa de zeragem que você pode refotografar enquanto acerta os ajustes. Nada para enviar, nada para jogar fora.
 
+Os planos opcionais Miller Suite e Ultimate (assinaturas ou Ultimate Lifetime) dão alvos ilimitados e mais nos meus outros apps. As assinaturas são renovadas automaticamente até serem canceladas.
+Termos de Uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de Privacidade: https://wemiller.com/privacy/
+
 Chegue ao seu zero mais rápido. Baixe o SightQuick e faça sua próxima ida ao estande valer a pena.
 
 ## keywords
@@ -44,7 +48,7 @@ mira,zerar,fuzil,pistola,red dot,arco,ajuste,MOA,MIL,torre,deriva,alvo,arco e fl
 Imprima, atire e fotografe: o SightQuick diz quantos cliques ajustar. Primeiro alvo grátis; os demais usam créditos de impressão (compra no app).
 
 ## whats_new
-Reforço de segurança: um alvo de estande só é considerado confiável quando o registro dele no servidor é do tipo esperado, então um registro colocado sob outro tipo não pode mais anular nem reivindicar um alvo antecipadamente. O alvo de demonstração integrado também deixa de ser contado como duplicado ao ser escaneado.
+Novidade: uma tela da Miller Suite, opcional. Assinantes geram alvos sem usar créditos de impressão. Os pacotes de créditos funcionam como antes.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

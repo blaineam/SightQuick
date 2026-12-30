@@ -35,6 +35,10 @@ POURQUOI LES TIREURS L'ADORENT
 DES TARIFS JUSTES ET SIMPLES — ACHATS INTÉGRÉS
 Votre première cible est offerte. Chaque cible suivante nécessite un crédit d'impression, vendu en achat intégré par lots de 1, 5 ou 20. Chaque crédit crée une cible à code unique (une échelle de développement de charge en utilise 2), valable pour une séance de réglage complète que vous pouvez rephotographier au fil de vos ajustements. Rien à expédier, rien à jeter.
 
+Les formules facultatives Miller Suite et Ultimate (abonnements ou Ultimate Lifetime) offrent des cibles illimitées et plus encore dans mes autres apps. Les abonnements se renouvellent automatiquement jusqu’à leur résiliation.
+Conditions d’utilisation: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Politique de confidentialité: https://wemiller.com/privacy/
+
 Atteignez votre zéro plus vite. Téléchargez SightQuick et faites de votre prochaine sortie au stand une réussite.
 
 ## keywords
@@ -44,7 +48,7 @@ lunette,zéro,carabine,pistolet,point rouge,tir à l'arc,réglage,MOA,MIL,tourel
 Imprimez, tirez, photographiez : SightQuick indique le nombre de clics à régler. Première cible offerte ; les suivantes utilisent des crédits (achat intégré).
 
 ## whats_new
-Renforcement de la sécurité : une cible de stand n'est désormais considérée comme fiable que si son enregistrement serveur est du type attendu ; un enregistrement placé sous un autre type ne peut donc plus invalider ni réserver une cible à l'avance. La cible de démonstration intégrée n'est en outre plus comptée comme un doublon lorsqu'on la scanne.
+Nouveau : un écran Miller Suite, facultatif. Les abonnés génèrent des cibles sans utiliser de crédits d’impression. Les lots de crédits fonctionnent comme avant.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

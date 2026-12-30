@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(ProfileStore.self) private var profiles
     @Environment(AppSettings.self) private var settings
     @Environment(ForgeryGuard.self) private var forgeryGuard
+    @Environment(Membership.self) private var membership
     @State private var editing: ProfileDraft?
 
     var body: some View {
@@ -98,6 +99,15 @@ struct SettingsView: View {
                     Label("How SightQuick works", systemImage: "questionmark.circle")
                 }
                 .accessibilityIdentifier("settings.howItWorks")
+            }
+
+            if membership.isOffered {
+                Section {
+                    NavigationLink(value: Route.suite) {
+                        Label("Miller Suite", systemImage: "infinity")
+                    }
+                    .accessibilityIdentifier("settings.suite")
+                }
             }
 
             SupportSection(app: .sightQuick)

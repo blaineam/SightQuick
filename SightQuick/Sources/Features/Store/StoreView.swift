@@ -4,13 +4,17 @@ import StoreKit
 struct StoreView: View {
     @Environment(CreditStore.self) private var store
     @Environment(CreditLedger.self) private var ledger
+    @Environment(Membership.self) private var membership
 
     var body: some View {
         ScrollView {
             VStack(spacing: 18) {
                 balanceCard
                 explainer
-                if !store.available.isEmpty {
+                if membership.isMember {
+                    // Nothing to sell a member: targets are unlimited.
+                    suiteCard
+                } else if !store.available.isEmpty {
                     ForEach(store.available, id: \.id) { product in
                         productRow(product)
                     }
@@ -21,6 +25,7 @@ struct StoreView: View {
                 } else {
                     placeholder
                 }
+                if !membership.isMember && membership.isOffered { suiteCard }
             }
             .padding()
         }
@@ -51,6 +56,32 @@ struct StoreView: View {
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .sqCard()
+    }
+
+    private var suiteCard: some View {
+        NavigationLink(value: Route.suite) {
+            HStack(spacing: 14) {
+                Image(systemName: membership.isMember ? "checkmark.circle.fill" : "infinity")
+                    .font(.title2)
+                    .foregroundStyle(membership.isMember ? Color.green : Color.sqOrange)
+                    .frame(width: 52)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Miller Suite").font(.subheadline.bold())
+                    Text(membership.isMember ? "Your membership is active. Thank you."
+                                             : "Unlimited targets, plus the paid features of my other utility apps.")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
+            }
+            .sqCard()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("store.suite")
     }
 
     private func productRow(_ product: Product) -> some View {

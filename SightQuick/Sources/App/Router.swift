@@ -9,6 +9,7 @@ enum Route: Hashable {
     case ladder(UUID)
     case store
     case settings
+    case suite
 }
 
 /// Transient request to present the camera scanner for a session.

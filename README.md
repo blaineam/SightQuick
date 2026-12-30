@@ -103,6 +103,13 @@ One free credit is granted on first launch. Each credit mints one serialized
 target; re-scanning the same target continues its session, while a fresh sheet
 requires a new credit.
 
+### Miller Suite
+
+The app also sells the optional Suite and Ultimate plans (monthly, yearly, and
+Ultimate Lifetime) on their own screen (Credits or Settings). Members generate
+targets without spending credits. `Packages/MillerSuite` is a copy of the shared
+package; refresh it with `Scripts/sync-miller-suite.sh`.
+
 ## Vendor targets (ranges & retailers)
 
 Ranges can print and sell SightQuick targets that any customer activates for

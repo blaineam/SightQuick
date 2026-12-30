@@ -34,6 +34,10 @@ WHY SHOOTERS LOVE IT
 FAIR, SIMPLE PRICING — IN-APP PURCHASES
 Your first target is free. Every target after that needs a print credit, sold as an in-app purchase in packs of 1, 5 or 20. Each credit creates one uniquely-coded target (a load-development ladder uses 2), good for a complete zeroing session you can re-photograph as you dial in. Nothing to ship, nothing to throw away.
 
+Optional Miller Suite and Ultimate plans (subscriptions, or Ultimate Lifetime) give unlimited targets and more in my other apps. Subscriptions renew automatically until cancelled.
+Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Privacy Policy: https://wemiller.com/privacy/
+
 Get to your zero faster. Download SightQuick and make your next range trip count.
 
 ## keywords
@@ -43,7 +47,7 @@ scope,zero,rifle,pistol,red dot,archery,sight in,MOA,MIL,turret,windage,target,b
 Print a target, shoot a group, snap a photo — SightQuick tells you how many clicks to dial. First target free; more use print credits (in-app purchase).
 
 ## whats_new
-Security hardening: a range target is now only trusted when its server record is of the expected type, so a record planted under another type can no longer void or pre-claim a target. The built-in demo target also no longer counts as a duplicate when scanned.
+New: an optional Miller Suite screen. Members generate targets without using print credits. Credit packs work as before.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/
@@ -66,6 +70,8 @@ Notes:
 - No account or login is required. Everything runs on-device; no data leaves the phone.
 - Camera access is only used to photograph a printed target; the "Try a Sample" path needs no camera.
 - The in-app purchases are consumable "print credits" used to generate additional targets. The first target is free, so the entire experience is testable without any purchase.
+- Miller Suite screen: on the Home screen tap the ticket button (credit balance, top left), then the "Miller Suite" card below the credit packs. It is also in Settings (gear, top right) > "Miller Suite". It offers Suite Monthly, Suite Yearly, Ultimate Monthly, Ultimate Yearly and Ultimate Lifetime, with Restore Purchases, Redeem offer code, Terms of Use and the Privacy Policy.
+- The plans are optional. A member generates targets without using print credits; credits already bought are kept.
 - iPhone only.
 
 ## review_first_name

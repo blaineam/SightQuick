@@ -35,6 +35,10 @@ PERCHÉ PIACE AI TIRATORI
 PREZZI CHIARI E ONESTI — ACQUISTI IN-APP
 Il primo bersaglio è gratuito. Ogni bersaglio successivo richiede un credito di stampa, venduto come acquisto in-app in pacchetti da 1, 5 o 20. Ogni credito genera un bersaglio con codice univoco (una scala di sviluppo carica ne usa 2), valido per un'intera sessione di azzeramento che puoi rifotografare mentre regoli. Niente spedizioni, niente sprechi.
 
+I piani facoltativi Miller Suite e Ultimate (abbonamenti o Ultimate Lifetime) offrono bersagli illimitati e altro nelle mie altre app. Gli abbonamenti si rinnovano automaticamente finché non vengono annullati.
+Condizioni d’uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Informativa sulla privacy: https://wemiller.com/privacy/
+
 Raggiungi lo zero più in fretta. Scarica SightQuick e rendi utile la tua prossima uscita al poligono.
 
 ## keywords
@@ -44,7 +48,7 @@ ottica,zero,fucile,pistola,punto rosso,arco,taratura,MOA,MIL,torretta,deriva,ber
 Stampa, spara, scatta: SightQuick ti dice quanti click regolare. Primo bersaglio gratis; gli altri usano crediti di stampa (acquisto in-app).
 
 ## whats_new
-Rafforzamento della sicurezza: un bersaglio del poligono è ritenuto affidabile solo se il suo record sul server è del tipo previsto, quindi un record inserito con un altro tipo non può più annullare o prenotare in anticipo un bersaglio. Inoltre il bersaglio dimostrativo integrato non viene più conteggiato come duplicato quando lo scansioni.
+Novità: una schermata Miller Suite, facoltativa. Gli abbonati generano bersagli senza usare crediti di stampa. I pacchetti di crediti funzionano come prima.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

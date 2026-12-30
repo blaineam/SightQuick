@@ -7,6 +7,7 @@ struct GenerateTargetView: View {
     @Environment(LadderStore.self) private var ladderStore
     @Environment(ProfileStore.self) private var profiles
     @Environment(CreditLedger.self) private var ledger
+    @Environment(Membership.self) private var membership
     @Environment(AppSettings.self) private var settings
     @Environment(ForgeryGuard.self) private var forgeryGuard
 
@@ -263,7 +264,11 @@ struct GenerateTargetView: View {
     private var costRow: some View {
         HStack {
             Image(systemName: "ticket.fill").foregroundStyle(.sqOrange)
-            if ledger.canAfford(cost) {
+            if membership.isMember {
+                Text("Included with your membership").font(.subheadline)
+                    .accessibilityIdentifier("generate.costText")
+                Spacer()
+            } else if ledger.canAfford(cost) {
                 Text(cost == 1 ? "Uses 1 credit" : "Uses \(cost) credits").font(.subheadline)
                     .accessibilityIdentifier("generate.costText")
                 Spacer()
@@ -285,7 +290,8 @@ struct GenerateTargetView: View {
 
     private var generateButton: some View {
         let pricing = GeneratePricing(isLadder: type == .ladder, balance: ledger.balance,
-                                      isLocked: forgeryGuard.isLocked, lockoutText: forgeryGuard.lockoutText)
+                                      isLocked: forgeryGuard.isLocked, lockoutText: forgeryGuard.lockoutText,
+                                      isMember: membership.isMember)
         let blocked = pricing.isBlocked
         let title = pricing.buttonTitle
         return Button {
@@ -305,7 +311,8 @@ struct GenerateTargetView: View {
 
     private func generate() {
         let spec = makeSpec()
-        guard ledger.spend(for: spec.serial, cost: cost) else { return }
+        // A member opens the serial without spending; bought credits stay.
+        guard ledger.spend(for: spec.serial, cost: membership.isMember ? 0 : cost) else { return }
         router.path.removeLast() // drop Generate
         if type == .ladder {
             let count = ladderDots
@@ -377,15 +384,18 @@ struct GeneratePricing {
     let balance: Int
     let isLocked: Bool
     let lockoutText: String
+    /// Miller Suite and Ultimate members need no credits.
+    var isMember = false
 
     var cost: Int { Self.cost(isLadder: isLadder) }
-    var canAfford: Bool { balance >= cost }
+    var canAfford: Bool { isMember || balance >= cost }
     /// Generating is blocked when the balance can't cover it or a forgery
     /// lockout is active.
     var isBlocked: Bool { !canAfford || isLocked }
 
     var buttonTitle: String {
         if isLocked { return "Locked \(lockoutText)" }
+        if isMember { return isLadder ? String(localized: "Generate Ladder") : "Generate Target" }
         if cost == 1 && balance == 1 { return "Generate Free Target" }
         return isLadder ? "Generate Ladder (\(cost) credits)" : "Generate Target"
     }

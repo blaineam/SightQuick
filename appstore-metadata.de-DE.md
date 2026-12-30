@@ -35,6 +35,10 @@ DARUM LIEBEN SCHÜTZEN ES
 FAIRE, EINFACHE PREISE — IN-APP-KÄUFE
 Die erste Scheibe ist gratis. Jede weitere Scheibe braucht ein Druck-Guthaben, erhältlich als In-App-Kauf in Paketen zu 1, 5 oder 20. Jedes Guthaben erzeugt eine individuell codierte Scheibe (eine Laborier-Leiter braucht 2) für eine komplette Einschieß-Session, die du beim Justieren beliebig oft neu fotografieren kannst. Nichts zu versenden, nichts wegzuwerfen.
 
+Die optionalen Pläne Miller Suite und Ultimate (Abos oder Ultimate Lifetime) bieten unbegrenzte Zielscheiben und mehr in meinen anderen Apps. Abos verlängern sich automatisch, bis sie gekündigt werden.
+Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Datenschutzerklärung: https://wemiller.com/privacy/
+
 Schneller auf den Punkt. Lade SightQuick und mach deinen nächsten Besuch am Schießstand zum Erfolg.
 
 ## keywords
@@ -44,7 +48,7 @@ Zielfernrohr,einschießen,Optik,Rotpunkt,Bogen,MOA,MIL,Absehen,Turm,Seitenwind,Z
 Scheibe drucken, schießen, fotografieren — SightQuick sagt dir, wie viele Klicks du drehst. Erste Scheibe gratis; weitere per Druck-Guthaben (In-App-Kauf).
 
 ## whats_new
-Sicherheitsverbesserung: Ein Schießstand-Ziel wird nur noch dann als vertrauenswürdig behandelt, wenn sein Server-Eintrag den erwarteten Typ hat. Ein unter einem anderen Typ abgelegter Eintrag kann ein Ziel daher nicht mehr ungültig machen oder vorab beanspruchen. Das eingebaute Demo-Ziel wird beim Scannen außerdem nicht mehr als Duplikat gezählt.
+Neu: ein Bildschirm für die optionale Miller Suite. Mitglieder erstellen Zielscheiben, ohne Druckguthaben zu verbrauchen. Guthabenpakete funktionieren wie bisher.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

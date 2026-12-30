@@ -17,6 +17,9 @@ final class CreditStore {
     var purchasingID: String?
     var lastError: String?
 
+    /// Called for a verified transaction that isn't a credit pack (a Miller Suite plan).
+    @ObservationIgnored var onOtherTransaction: (@MainActor () async -> Void)?
+
     private let ledger: CreditLedger
     private var updatesTask: Task<Void, Never>?
 
@@ -72,7 +75,10 @@ final class CreditStore {
     /// credits. Transaction.updates also delivers refunds — which must never
     /// pay out again — and may re-deliver a transaction, so each id applies once.
     private func apply(_ transaction: Transaction) {
-        guard let amount = Self.creditAmounts[transaction.productID] else { return }
+        guard let amount = Self.creditAmounts[transaction.productID] else {
+            if let onOtherTransaction { Task { await onOtherTransaction() } }
+            return
+        }
         if transaction.revocationDate != nil {
             ledger.revokeOnce(amount, transactionID: transaction.id)
         } else {

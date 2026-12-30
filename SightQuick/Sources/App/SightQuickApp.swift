@@ -7,6 +7,7 @@ import MillerKit
 final class AppEnvironment {
     let ledger: CreditLedger
     let store: CreditStore
+    let membership: Membership
     let sessions: SessionStore
     let ladders: LadderStore
     let profiles: ProfileStore
@@ -40,6 +41,10 @@ final class AppEnvironment {
         self.cloudTrust = CloudKitTrust()
         #endif
         self.store = CreditStore(ledger: ledger, observesTransactions: !uiTest && !Self.isUnitTestHost)
+        let membership = Membership(mode: Self.membershipMode)
+        self.membership = membership
+        // Plans bought, redeemed or renewed arrive on the same transaction stream as the credit packs.
+        self.store.onOtherTransaction = { await membership.refresh() }
 
         if LaunchConfig.isDemo {
             ledger.seed(balance: LaunchConfig.demoCredits)
@@ -77,6 +82,18 @@ final class AppEnvironment {
         #endif
     }
 
+    /// Screenshots, unit tests and ordinary UI tests sell and own nothing.
+    static var membershipMode: Membership.Mode {
+        #if DEBUG
+        if LaunchConfig.isUITest {
+            let args = ProcessInfo.processInfo.arguments
+            if args.contains("-SQUITestMember") { return .member }
+            return args.contains("-SQUITestStoreKit") ? .storeKitOnly : .off
+        }
+        #endif
+        return isUnitTestHost || LaunchConfig.isDemo ? .off : .full
+    }
+
     /// Installs the reconcile callback: only a remote VOID escalates the device
     /// lockout; a duplicate just warns.
     static func wireRetroactiveForgery(cloudTrust: CloudKitTrust, forgeryGuard: ForgeryGuard) {
@@ -111,6 +128,7 @@ struct SightQuickApp: App {
             RootView()
                 .environment(env.ledger)
                 .environment(env.store)
+                .environment(env.membership)
                 .environment(env.sessions)
                 .environment(env.ladders)
                 .environment(env.profiles)

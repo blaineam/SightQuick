@@ -6,6 +6,23 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.6] - 2026-12-29
+
+### Added
+- A Miller Suite screen, from the Credits screen and from Settings, that sells
+  the optional Suite and Ultimate plans (monthly, yearly and Ultimate
+  Lifetime) at App Store prices, with Restore Purchases, offer codes, Terms of
+  Use and the privacy policy.
+- Members (bought here or in another of the apps) generate targets without
+  spending print credits. Credits already bought are kept.
+
+## [1.1.5] - 2026-12-24
+
+### Fixed
+
+- A target purchase that was interrupted before the credit was granted is now
+  picked up again the next time the app launches.
+
 ## [1.1.4] - 2026-12-10
 
 ### Security

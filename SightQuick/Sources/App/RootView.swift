@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(SessionStore.self) private var sessions
     @Environment(LadderStore.self) private var ladders
     @Environment(CloudKitTrust.self) private var cloudTrust
+    @Environment(Membership.self) private var membership
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -19,6 +20,7 @@ struct RootView: View {
                     case .ladder(let id): LadderDetailView(ladderID: id)
                     case .store: StoreView()
                     case .settings: SettingsView()
+                    case .suite: SuiteView()
                     }
                 }
         }
@@ -35,8 +37,12 @@ struct RootView: View {
             handleLaunchRoute()
             await cloudTrust.reconcile()
         }
+        .task { await membership.start() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await cloudTrust.reconcile() } }
+            if phase == .active {
+                Task { await cloudTrust.reconcile() }
+                Task { await membership.refresh() }
+            }
         }
         .alert("Range Target Problem", isPresented: Binding(
             get: { cloudTrust.pendingWarning != nil },

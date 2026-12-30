@@ -36,6 +36,10 @@ SightQuick 让您为步枪、手枪或弓箭校准瞄准更快、更聪明。打
 价格公道透明（App 内购买）
 首张靶纸免费。之后每张靶纸都需要一个打印额度，额度以 App 内购买形式出售，有 1、5、20 个三种套餐。每个额度生成一张唯一编码的靶纸（装药测试阶梯靶需 2 个额度），可支持一次完整的校准过程，调整期间可反复拍照识别。无需邮寄，也不会浪费。
 
+可选的 Miller Suite 和 Ultimate 方案（订阅或 Ultimate Lifetime）提供不限数量的靶纸，并在我的其他 App 中享有更多功能。订阅会自动续订，直到取消为止。
+使用条款: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+隐私政策: https://wemiller.com/privacy/
+
 更快找到您的零点。立即下载 SightQuick，让下一次靶场之行不虚此行。
 
 ## keywords
@@ -45,7 +49,7 @@ SightQuick 让您为步枪、手枪或弓箭校准瞄准更快、更聪明。打
 打靶、打完一组、拍张照——SightQuick 自动识别弹着点，精确告诉你瞄准镜要调几格。首张靶纸免费，之后需使用打印额度（App 内购买）。
 
 ## whats_new
-安全加固：只有当服务器记录属于预期类型时，射击场靶标才会被信任，因此以其他类型植入的记录不再能使靶标失效或抢先占用。内置演示靶标在扫描时也不再被计为重复。
+新增：可选的 Miller Suite 页面。会员生成靶纸不消耗打印额度。额度套餐照旧可用。
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

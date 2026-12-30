@@ -35,6 +35,10 @@ POR QUÉ ENCANTA A LOS TIRADORES
 PRECIOS JUSTOS Y SENCILLOS — COMPRAS DENTRO DE LA APP
 Tu primera diana es gratis. Cada diana posterior necesita un crédito de impresión, que se vende como compra dentro de la app en paquetes de 1, 5 o 20. Cada crédito crea una diana con código único (una escalera de desarrollo de carga usa 2), válida para una sesión completa de puesta a cero que puedes volver a fotografiar mientras ajustas. Nada que enviar, nada que tirar.
 
+Los planes opcionales Miller Suite y Ultimate (suscripciones o Ultimate Lifetime) dan dianas ilimitadas y más en mis otras apps. Las suscripciones se renuevan automáticamente hasta que se cancelan.
+Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de privacidad: https://wemiller.com/privacy/
+
 Llega antes a tu cero. Descarga SightQuick y aprovecha tu próxima visita al campo de tiro.
 
 ## keywords
@@ -44,7 +48,7 @@ mira,zeroing,rifle,pistola,punto rojo,tiro con arco,MOA,MIL,torreta,deriva,diana
 Imprime una diana, dispara y haz una foto: SightQuick te dice cuántos clics ajustar. Primera diana gratis; las demás usan créditos (compra dentro de la app).
 
 ## whats_new
-Refuerzo de seguridad: un objetivo de campo de tiro solo se considera fiable cuando su registro del servidor es del tipo esperado, así que un registro colocado bajo otro tipo ya no puede anular ni reclamar de antemano un objetivo. Además, el objetivo de demostración integrado ya no se cuenta como duplicado al escanearlo.
+Novedad: una pantalla de la Miller Suite, opcional. Los suscriptores generan dianas sin gastar créditos de impresión. Los paquetes de créditos funcionan como antes.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(SessionStore.self) private var sessions
     @Environment(LadderStore.self) private var ladders
     @Environment(CreditLedger.self) private var ledger
+    @Environment(Membership.self) private var membership
     @Environment(ForgeryGuard.self) private var forgeryGuard
 
     var body: some View {
@@ -148,13 +149,13 @@ struct HomeView: View {
         Button { router.push(.store) } label: {
             HStack(spacing: 5) {
                 Image(systemName: "ticket.fill").font(.caption)
-                Text("\(ledger.balance)").font(.subheadline.bold())
+                Text(verbatim: membership.isMember ? "∞" : "\(ledger.balance)").font(.subheadline.bold())
             }
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(.sqOrange.opacity(0.15), in: Capsule())
             .foregroundStyle(.sqOrange)
         }
-        .accessibilityLabel("\(ledger.balance) credits")
+        .accessibilityLabel(membership.isMember ? Text("Unlimited targets") : Text("\(ledger.balance) credits"))
         .accessibilityIdentifier("home.creditChip")
     }
 
