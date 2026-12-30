@@ -5,15 +5,17 @@
      source-hashes: name=4040ec40537a subtitle=c4fce0007a9d description=1b0d8032ca1a keywords=2394992607e4 promotional_text=d75a8d1f2242 whats_new=7158f12ec1f3 -->
 
 ## name
-SightQuick
+SightQuick: Pon a cero tu mira
 
 ## subtitle
-Pon a cero tu mira en minutos
+Imprime, dispara y ajusta
 
 ## description
-SightQuick es la forma más rápida e inteligente de poner a cero tu rifle, tu pistola o tu arco. Imprime una diana, dispara una serie, haz una foto: SightQuick lee tus impactos y te dice exactamente cómo corregir.
+Pon a cero tu rifle, tu pistola o tu arco con menos disparos. Imprime una diana, dispara una serie y haz una foto, y SightQuick te dice hacia dónde ajustar y cuánto.
 
-Se acabaron las conjeturas, las correcciones a ojo y gastar una caja entera de munición persiguiendo el cero. Los cálculos se hacen en tu móvil, en segundos.
+Los cálculos se hacen en tu teléfono, y tus fotos nunca salen de él. Tu primera diana es gratis. Después, cada diana usa un crédito de impresión, que se vende en paquetes pequeños.
+
+Se acabaron las conjeturas, las correcciones a ojo y gastar una caja entera de munición persiguiendo el cero.
 
 CÓMO FUNCIONA
 1. Genera e imprime una diana. Elige el tamaño de papel —Carta, A4, Tabloide o pliegos grandes ANSI/ARCH para imprenta— e imprime en tu propia impresora una diana con código único.
@@ -42,13 +44,13 @@ Política de privacidad: https://wemiller.com/privacy/
 Llega antes a tu cero. Descarga SightQuick y aprovecha tu próxima visita al campo de tiro.
 
 ## keywords
-mira,zeroing,rifle,pistola,punto rojo,tiro con arco,MOA,MIL,torreta,deriva,diana,arco,balística
+rifle,pistola,punto rojo,tiro con arco,visor,moa,mil,torreta,deriva,diana,agrupación,clics,calibrar
 
 ## promotional_text
-Imprime una diana, dispara y haz una foto: SightQuick te dice cuántos clics ajustar. Primera diana gratis; las demás usan créditos (compra dentro de la app).
+Imprime una diana, dispara una serie y haz una foto. SightQuick te dice cuánto ajustar. Tu primera diana es gratis.
 
 ## whats_new
-Novedad: una pantalla de la Miller Suite, opcional. Los suscriptores generan dianas sin gastar créditos de impresión. Los paquetes de créditos funcionan como antes.
+Nueva pantalla con los paquetes de dianas, Miller Suite y Ultimate. Los miembros generan dianas sin gastar créditos; tus créditos se conservan.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

@@ -4,15 +4,17 @@
 <!-- Lengths are enforced by ASC. Keep within the limits noted. -->
 
 ## name
-SightQuick
+SightQuick: Scope Zero Helper
 
 ## subtitle
-Zero your scope in minutes
+Print, shoot, scan & adjust
 
 ## description
-SightQuick is the faster, smarter way to zero your rifle, pistol, or bow. Print a target, fire a group, snap a photo — SightQuick reads your shots and tells you exactly how to adjust.
+Zero your rifle, pistol or bow with fewer rounds. Print a target, shoot a group and take a photo, and SightQuick tells you which way to adjust and by how much.
 
-No more guesswork, no more "Kentucky windage," no more burning a box of ammo to chase your zero. The math happens on your phone, in seconds.
+The math happens on your phone, and your photos never leave it. Your first target is free. After that, each target uses a print credit, sold in small packs.
+
+No more guesswork, no more "Kentucky windage," no more burning a box of ammo to chase your zero.
 
 HOW IT WORKS
 1. Generate & print a target. Pick your paper size — Letter, A4, Tabloid, or large ANSI/ARCH sheets for a print shop — and print a uniquely-coded target on your own printer.
@@ -41,13 +43,13 @@ Privacy Policy: https://wemiller.com/privacy/
 Get to your zero faster. Download SightQuick and make your next range trip count.
 
 ## keywords
-scope,zero,rifle,pistol,red dot,archery,sight in,MOA,MIL,turret,windage,target,bow,metric
+rifle,pistol,red,dot,archery,sight,moa,mil,turret,windage,target,bow,metric,group,clicks,range
 
 ## promotional_text
-Print a target, shoot a group, snap a photo — SightQuick tells you how many clicks to dial. First target free; more use print credits (in-app purchase).
+Print a target, shoot a group and take a photo. SightQuick tells you how far to adjust. Your first target is free.
 
 ## whats_new
-New: an optional Miller Suite screen. Members generate targets without using print credits. Credit packs work as before.
+A new plans screen with the target packs, Miller Suite and Ultimate. Members generate targets without using print credits; your credits stay yours.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/
@@ -70,7 +72,7 @@ Notes:
 - No account or login is required. Everything runs on-device; no data leaves the phone.
 - Camera access is only used to photograph a printed target; the "Try a Sample" path needs no camera.
 - The in-app purchases are consumable "print credits" used to generate additional targets. The first target is free, so the entire experience is testable without any purchase.
-- Miller Suite screen: on the Home screen tap the ticket button (credit balance, top left), then the "Miller Suite" card below the credit packs. It is also in Settings (gear, top right) > "Miller Suite". It offers Suite Monthly, Suite Yearly, Ultimate Monthly, Ultimate Yearly and Ultimate Lifetime, with Restore Purchases, Redeem offer code, Terms of Use and the Privacy Policy.
+- Plans screen: on the Home screen tap the ticket button (credit balance, top left). The target packs are at the bottom; "Miller Suite" and "Ultimate" are cards further down ("See plans"). Settings (gear, top right) > "Miller Suite" opens on the Suite plans. It offers Suite Monthly, Suite Yearly, Ultimate Monthly, Ultimate Yearly and Ultimate Lifetime, with Restore Purchases, Redeem offer code, Terms of Use and the Privacy Policy.
 - The plans are optional. A member generates targets without using print credits; credits already bought are kept.
 - iPhone only.
 

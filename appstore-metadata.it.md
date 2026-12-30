@@ -5,15 +5,17 @@
      source-hashes: name=4040ec40537a subtitle=c4fce0007a9d description=1b0d8032ca1a keywords=2394992607e4 promotional_text=d75a8d1f2242 whats_new=7158f12ec1f3 -->
 
 ## name
-SightQuick
+SightQuick: Azzera l'Ottica
 
 ## subtitle
-Azzera la mira in pochi minuti
+Stampa, spara, scatta, regola
 
 ## description
-SightQuick è il modo più rapido e intelligente per azzerare carabina, pistola o arco. Stampa un bersaglio, spara una rosata, scatta una foto: SightQuick legge i tuoi colpi e ti dice esattamente come regolare.
+Azzera carabina, pistola o arco con meno colpi. Stampa un bersaglio, spara una rosata e scatta una foto: SightQuick ti dice in che direzione regolare e di quanto.
 
-Niente più stime a occhio, niente più correzioni "a sentimento", niente più scatole di munizioni bruciate per inseguire lo zero. I calcoli li fa il telefono, in pochi secondi.
+I calcoli avvengono sul tuo telefono e le tue foto non lo lasciano mai. Il primo bersaglio è gratis. Dopo, ogni bersaglio usa un credito di stampa, venduto in piccoli pacchetti.
+
+Niente più stime a occhio, niente più correzioni "a sentimento", niente più scatole di munizioni bruciate per inseguire lo zero.
 
 COME FUNZIONA
 1. Genera e stampa un bersaglio. Scegli il formato — Letter, A4, Tabloid o i grandi fogli ANSI/ARCH per la tipografia — e stampa un bersaglio con codice univoco sulla tua stampante.
@@ -42,13 +44,13 @@ Informativa sulla privacy: https://wemiller.com/privacy/
 Raggiungi lo zero più in fretta. Scarica SightQuick e rendi utile la tua prossima uscita al poligono.
 
 ## keywords
-ottica,zero,fucile,pistola,punto rosso,arco,taratura,MOA,MIL,torretta,deriva,bersaglio,alzo,mira
+fucile,carabina,pistola,punto rosso,arco,mirino,moa,mil,torretta,deriva,bersaglio,rosata,poligono
 
 ## promotional_text
-Stampa, spara, scatta: SightQuick ti dice quanti click regolare. Primo bersaglio gratis; gli altri usano crediti di stampa (acquisto in-app).
+Stampa un bersaglio, spara una rosata e scatta una foto. SightQuick ti dice di quanto regolare. Il primo bersaglio è gratis.
 
 ## whats_new
-Novità: una schermata Miller Suite, facoltativa. Gli abbonati generano bersagli senza usare crediti di stampa. I pacchetti di crediti funzionano come prima.
+Nuova schermata con i pacchetti di bersagli, Miller Suite e Ultimate. I membri creano bersagli senza usare crediti; i tuoi crediti restano tuoi.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

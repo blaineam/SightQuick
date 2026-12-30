@@ -6,18 +6,25 @@ All notable changes to SightQuick are documented here. The format follows
 
 ## [Unreleased]
 
-### Changed
-- The optional-support note now ends "the app keeps working either way", in all nine languages.
-
-## [1.1.6] - 2026-12-29
+## [1.1.6] - Unreleased
 
 ### Added
-- A Miller Suite screen, from the Credits screen and from Settings, that sells
-  the optional Suite and Ultimate plans (monthly, yearly and Ultimate
-  Lifetime) at App Store prices, with Restore Purchases, offer codes, Terms of
-  Use and the privacy policy.
+
+- A new plans screen: the target packs, Miller Suite and Ultimate (monthly,
+  yearly and Ultimate Lifetime) as pictures, at App Store prices, with Restore
+  Purchases, offer codes, Terms of Use and the privacy policy always in reach.
+  It opens from the credit count on Home, from New Target when you are out of
+  credits, and from Settings.
 - Members (bought here or in another of the apps) generate targets without
   spending print credits. Credits already bought are kept.
+- The plans show themselves, rarely: someone who has solved an adjustment, has
+  no credits left and has never bought any sees them once, back on Home. Three
+  times in all, weeks apart, never next to a review request.
+
+### Changed
+
+- The optional-support note now ends "the app keeps working either way", in all
+  nine languages.
 
 ## [1.1.5] - 2026-12-24
 

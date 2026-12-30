@@ -1,46 +1,48 @@
 import XCTest
 
-/// Credits store. UI-test mode never reaches StoreKit: it shows the static
-/// packs, and buying calls an in-memory stub (the real StoreKit path is unit
-/// tested in SightQuickTests/CreditStoreTests via StoreKitTest).
+/// The target packs on the plans screen. UI-test mode never reaches StoreKit: it offers the static packs, and buying
+/// calls an in-memory stub (the real StoreKit path is unit tested in SightQuickTests/CreditStoreTests via StoreKitTest).
 @MainActor
 final class StoreTests: XCTestCase {
 
     private func openStore(_ app: XCUIApplication) {
         app.el("home.creditChip").tap()
-        wait(app.navigationBars["Credits"])
+        wait(app.el("SuiteShowcaseHeadline"))
+    }
+
+    /// The line above the packs: the balance, then what a credit is.
+    private func balanceLine(_ app: XCUIApplication, _ balance: String) -> XCUIElement {
+        app.staticTexts.element(matching: NSPredicate(format: "label BEGINSWITH %@", "\(balance). One credit makes one target."))
     }
 
     func testStoreShowsPacksAndPurchaseGrantsCredits() {
         let app = launchApp()
         openStore(app)
-        XCTAssertEqual(app.el("store.balance").label, "12")
-        XCTAssertEqual(app.el("store.balanceCaption").label, "credits remaining")
-        XCTAssertTrue(app.staticTexts.element(matching: NSPredicate(format: "label BEGINSWITH 'Each credit creates one uniquely-coded target'")).exists)
-        for (credits, name, price) in [(1, "1 Target Credit", "$1.99"), (5, "5 Target Credits", "$8.99"),
-                                      (20, "20 Target Credits", "$29.99")] {
-            let pack = app.el("store.pack.\(credits)")
-            app.scrollTo(pack)
-            XCTAssertTrue(pack.staticTexts[name].exists, "pack \(credits) name")
-            XCTAssertTrue(pack.staticTexts["\(credits) targets"].exists, "pack \(credits) count")
-            XCTAssertEqual(app.el("store.pack.\(credits).buy").label, price)
+        app.scrollTo(balanceLine(app, "12 credits remaining"))
+        XCTAssertTrue(balanceLine(app, "12 credits remaining").exists)
+        for (credits, name, price) in [(5, "5 targets", "$8.99"), (20, "20 targets", "$29.99"), (1, "1 target", "$1.99")] {
+            let tile = app.el("SuiteOffer.com.blainemiller.SightQuick.credits\(credits)")
+            XCTAssertTrue(tile.exists, "pack \(credits) in the buy panel")
+            XCTAssertTrue(tile.label.contains(name), "\(credits): \(tile.label)")
+            XCTAssertTrue(tile.label.contains(price), "\(credits): \(tile.label)")
         }
-        XCTAssertFalse(app.staticTexts["Loading credit packs…"].exists)
 
         // The (stub) purchase grants the pack; Home's chip follows.
-        app.el("store.pack.5.buy").tap()
-        waitFor(app.el("store.balance"), "label == '17'")
-        app.goBack()
+        app.el("SuiteOffer.com.blainemiller.SightQuick.credits5").tap()
+        app.el("SuiteShowcaseBuy").tap()
         waitFor(app.el("home.creditChip"), "label == '17 credits'")
     }
 
     func testSingularCreditCaption() {
         let app = launchApp(credits: 1)
         openStore(app)
-        XCTAssertEqual(app.el("store.balance").label, "1")
-        XCTAssertEqual(app.el("store.balanceCaption").label, "credit remaining")
-        app.el("store.pack.1.buy").tap()
-        waitFor(app.el("store.balanceCaption"), "label == 'credits remaining'")
-        XCTAssertEqual(app.el("store.balance").label, "2")
+        app.scrollTo(balanceLine(app, "1 credit remaining"))
+        XCTAssertTrue(balanceLine(app, "1 credit remaining").exists)
+        app.el("SuiteOffer.com.blainemiller.SightQuick.credits1").tap()
+        app.el("SuiteShowcaseBuy").tap()
+        waitFor(app.el("home.creditChip"), "label == '2 credits'")
+        openStore(app)
+        app.scrollTo(balanceLine(app, "2 credits remaining"))
+        XCTAssertTrue(balanceLine(app, "2 credits remaining").exists)
     }
 }

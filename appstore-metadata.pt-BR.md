@@ -5,15 +5,17 @@
      source-hashes: name=4040ec40537a subtitle=c4fce0007a9d description=1b0d8032ca1a keywords=2394992607e4 promotional_text=d75a8d1f2242 whats_new=7158f12ec1f3 -->
 
 ## name
-SightQuick
+SightQuick: Zerar Luneta
 
 ## subtitle
-Zere sua luneta em minutos
+Imprima, atire e ajuste a mira
 
 ## description
-O SightQuick é o jeito mais rápido e inteligente de zerar seu rifle, pistola ou arco. Imprima um alvo, dispare um grupo, tire uma foto — o SightQuick lê seus tiros e diz exatamente como ajustar.
+Zere seu rifle, sua pistola ou seu arco com menos tiros. Imprima um alvo, dispare um grupo e tire uma foto, e o SightQuick diz para que lado ajustar e quanto.
 
-Chega de achismo, chega de "corrigir no olho", chega de gastar uma caixa de munição atrás do zero. A conta acontece no seu celular, em segundos.
+As contas são feitas no seu celular, e suas fotos nunca saem dele. Seu primeiro alvo é grátis. Depois, cada alvo usa um crédito de impressão, vendido em pacotes pequenos.
+
+Chega de achismo, chega de "corrigir no olho", chega de gastar uma caixa de munição atrás do zero.
 
 COMO FUNCIONA
 1. Gere e imprima um alvo. Escolha o tamanho do papel — Carta, A4, Tabloide ou folhas ANSI/ARCH grandes para gráfica — e imprima na sua própria impressora um alvo com código exclusivo.
@@ -42,13 +44,13 @@ Política de Privacidade: https://wemiller.com/privacy/
 Chegue ao seu zero mais rápido. Baixe o SightQuick e faça sua próxima ida ao estande valer a pena.
 
 ## keywords
-mira,zerar,fuzil,pistola,red dot,arco,ajuste,MOA,MIL,torre,deriva,alvo,arco e flecha
+rifle,fuzil,pistola,red,dot,arco,flecha,moa,mil,torre,deriva,alvo,métrico,grupo,cliques,estande,tiro
 
 ## promotional_text
-Imprima, atire e fotografe: o SightQuick diz quantos cliques ajustar. Primeiro alvo grátis; os demais usam créditos de impressão (compra no app).
+Imprima um alvo, dispare um grupo e tire uma foto. O SightQuick diz quanto ajustar. Seu primeiro alvo é grátis.
 
 ## whats_new
-Novidade: uma tela da Miller Suite, opcional. Assinantes geram alvos sem usar créditos de impressão. Os pacotes de créditos funcionam como antes.
+Nova tela com os pacotes de alvos, Miller Suite e Ultimate. Membros geram alvos sem usar créditos; seus créditos continuam seus.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

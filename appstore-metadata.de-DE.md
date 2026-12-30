@@ -5,15 +5,17 @@
      source-hashes: name=4040ec40537a subtitle=c4fce0007a9d description=1b0d8032ca1a keywords=2394992607e4 promotional_text=d75a8d1f2242 whats_new=7158f12ec1f3 -->
 
 ## name
-SightQuick
+SightQuick: Visier einschießen
 
 ## subtitle
-Scope in Minuten einschießen
+Drucken, schießen, justieren
 
 ## description
-SightQuick ist der schnellere, smartere Weg zum Einschießen von Gewehr, Pistole oder Bogen. Scheibe drucken, Gruppe schießen, Foto machen – SightQuick erkennt deine Treffer und sagt dir genau, wie du korrigieren musst.
+Schieß dein Gewehr, deine Pistole oder deinen Bogen mit weniger Schüssen ein. Druck eine Scheibe, schieß eine Gruppe und mach ein Foto. SightQuick sagt dir, in welche Richtung du nachstellen musst und wie weit.
 
-Schluss mit Raten, Schluss mit „Pi mal Daumen", Schluss mit einer ganzen Schachtel Munition auf der Jagd nach dem Nullpunkt. Die Berechnung läuft in Sekunden auf deinem Telefon.
+Gerechnet wird auf deinem Handy, und deine Fotos verlassen es nie. Deine erste Scheibe ist kostenlos. Danach braucht jede Scheibe ein Druck-Guthaben, erhältlich in kleinen Paketen.
+
+Schluss mit Raten, Schluss mit „Pi mal Daumen", Schluss mit einer ganzen Schachtel Munition auf der Jagd nach dem Nullpunkt.
 
 SO FUNKTIONIERT'S
 1. Scheibe erstellen & drucken. Papierformat wählen – Letter, A4, Tabloid oder große ANSI-/ARCH-Bögen für den Copyshop – und die individuell codierte Scheibe auf dem eigenen Drucker ausgeben.
@@ -42,13 +44,13 @@ Datenschutzerklärung: https://wemiller.com/privacy/
 Schneller auf den Punkt. Lade SightQuick und mach deinen nächsten Besuch am Schießstand zum Erfolg.
 
 ## keywords
-Zielfernrohr,einschießen,Optik,Rotpunkt,Bogen,MOA,MIL,Absehen,Turm,Seitenwind,Ziel,Gewehr,Pistole
+gewehr,pistole,rotpunkt,bogen,optik,zielfernrohr,moa,mil,zielscheibe,trefferbild,streukreis,klicks
 
 ## promotional_text
-Scheibe drucken, schießen, fotografieren — SightQuick sagt dir, wie viele Klicks du drehst. Erste Scheibe gratis; weitere per Druck-Guthaben (In-App-Kauf).
+Druck eine Scheibe, schieß eine Gruppe und mach ein Foto. SightQuick sagt dir, wie weit du nachstellen musst. Deine erste Scheibe ist kostenlos.
 
 ## whats_new
-Neu: ein Bildschirm für die optionale Miller Suite. Mitglieder erstellen Zielscheiben, ohne Druckguthaben zu verbrauchen. Guthabenpakete funktionieren wie bisher.
+Neue Übersicht mit Zielscheiben-Paketen, Miller Suite und Ultimate. Mitglieder erstellen Zielscheiben ohne Druckguthaben; dein Guthaben bleibt erhalten.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

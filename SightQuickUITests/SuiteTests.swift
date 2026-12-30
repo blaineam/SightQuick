@@ -1,7 +1,7 @@
 import StoreKitTest
 import XCTest
 
-/// The Miller Suite screen, against the test plans in Suite.storekit
+/// Miller Suite and Ultimate on the plans screen, against the test plans in Suite.storekit
 /// (`-SQUITestStoreKit` lets UI-test mode reach StoreKit for the plans only).
 @MainActor
 final class SuiteTests: XCTestCase {
@@ -15,28 +15,48 @@ final class SuiteTests: XCTestCase {
 
         let app = launchApp(extra: ["-SQUITestStoreKit"])
         app.el("home.creditChip").tap()
-        let entry = wait(app.el("store.suite"), 30)
-        app.scrollTo(entry)
-        entry.tap()
-        wait(app.navigationBars["Miller Suite"])
+        wait(app.el("SuiteShowcaseHeadline"), 30)
 
-        let plans = [("suite.monthly", "$14.99"), ("suite.yearly", "$119.99"),
-                     ("ultimate.monthly", "$17.99"), ("ultimate.yearly", "$149.99"),
-                     ("ultimate.lifetime", "$499.99")]
-        for (id, price) in plans {
-            let row = wait(app.el("suite.plan.\(id)"), 30)
-            XCTAssertTrue(row.label.contains(price), "\(id): \(row.label)")
+        for (tier, plans) in [("suite", [("suite.monthly", "$14.99"), ("suite.yearly", "$119.99")]),
+                              ("ultimate", [("ultimate.monthly", "$17.99"), ("ultimate.yearly", "$149.99"),
+                                            ("ultimate.lifetime", "$499.99")])] {
+            let card = wait(app.el("SuiteBundle.\(tier)"), 30)
+            app.scrollTo(card)
+            card.tap()
+            for (id, price) in plans {
+                let tile = wait(app.el("SuiteOffer.com.blainemiller.SightQuick.suite.\(id)"), 30)
+                XCTAssertTrue(tile.label.contains(price), "\(id): \(tile.label)")
+            }
+            XCTAssertTrue(app.el("SuiteShowcaseBuy").exists)
+
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "plans-\(tier)"
+            shot.lifetime = .keepAlways
+            add(shot)
         }
-        XCTAssertTrue(app.el("suite.buy").exists)
 
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "suite-plans"
-        shot.lifetime = .keepAlways
-        add(shot)
-
-        for id in ["suite.restore", "suite.redeem", "suite.supportNote", "suite.terms", "suite.privacy"] {
+        for id in ["SuiteShowcaseRestore", "SuiteRedeemOfferCode", "SuiteShowcaseTerms", "SuiteShowcasePrivacy"] {
             XCTAssertTrue(app.el(id).exists, id)
         }
+        let note = app.el("SuiteSupportNote")
+        app.scrollTo(note)
+        XCTAssertTrue(note.exists)
+    }
+
+    /// Settings' "Miller Suite" row opens the same screen on the Suite's plans.
+    func testSettingsOpensOnTheSuitePlans() throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "Suite", withExtension: "storekit"))
+        let session = try SKTestSession(contentsOf: url)
+        session.resetToDefaultState()
+        session.clearTransactions()
+
+        let app = launchApp(route: "settings", extra: ["-SQUITestStoreKit"])
+        let row = app.el("settings.suite")
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
+        app.scrollTo(row)
+        row.tap()
+        let yearly = wait(app.el("SuiteOffer.com.blainemiller.SightQuick.suite.suite.yearly"), 30)
+        XCTAssertTrue(yearly.isSelected)
     }
 
     func testMemberGeneratesWithoutSpendingCredits() {
@@ -54,7 +74,8 @@ final class SuiteTests: XCTestCase {
     func testNothingToSellHidesTheEntry() {
         let app = launchApp()
         app.el("home.creditChip").tap()
-        wait(app.navigationBars["Credits"])
-        XCTAssertFalse(app.el("store.suite").exists)
+        wait(app.el("SuiteShowcaseHeadline"))
+        XCTAssertFalse(app.el("SuiteBundle.suite").exists)
+        XCTAssertFalse(app.el("SuiteBundle.ultimate").exists)
     }
 }

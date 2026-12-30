@@ -1,181 +1,120 @@
 import SwiftUI
 import StoreKit
+import MillerSuite
 
+/// The one screen that sells: the target packs, Miller Suite and Ultimate, on the shared showcase paywall
+/// (what it shows is in SightQuickPaywallContent.swift). The packs are bought by `CreditStore`, the plans by the
+/// shared package's `SuitePaywallModel`.
 struct StoreView: View {
+    /// What a tap on "Miller Suite" in Settings opens on.
+    static let suitePlan = "com.blainemiller.SightQuick.suite.suite.yearly"
+
+    var focus: String?
+
     @Environment(CreditStore.self) private var store
     @Environment(CreditLedger.self) private var ledger
     @Environment(Membership.self) private var membership
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 18) {
-                balanceCard
-                explainer
-                if membership.isMember {
-                    // Nothing to sell a member: targets are unlimited.
-                    suiteCard
-                } else if !store.available.isEmpty {
-                    ForEach(store.available, id: \.id) { product in
-                        productRow(product)
-                    }
-                } else if LaunchConfig.isDemo || LaunchConfig.isUITest {
-                    ForEach(DemoPack.all) { pack in
-                        demoRow(pack)
-                    }
-                } else {
-                    placeholder
-                }
-                if !membership.isMember && membership.isOffered { suiteCard }
-            }
-            .padding()
-        }
-        .cappedWhenWide(background: Color(.systemBackground))
-        .navigationTitle("Credits")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { await store.load() }
-    }
-
-    private var balanceCard: some View {
-        VStack(spacing: 6) {
-            Text("\(ledger.balance)")
-                .font(.system(size: 56, weight: .bold, design: .rounded))
-                .foregroundStyle(.sqOrange)
-                .accessibilityIdentifier("store.balance")
-            Text(ledger.balance == 1 ? "credit remaining" : "credits remaining")
-                .font(.subheadline).foregroundStyle(.secondary)
-                .accessibilityIdentifier("store.balanceCaption")
-        }
-        .frame(maxWidth: .infinity)
-        .sqCard()
-    }
-
-    private var explainer: some View {
-        Label("Each credit creates one uniquely-coded target — good for one complete zeroing session you can re-photograph as you dial in.",
-              systemImage: "info.circle")
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .sqCard()
-    }
-
-    private var suiteCard: some View {
-        NavigationLink(value: Route.suite) {
-            HStack(spacing: 14) {
-                Image(systemName: membership.isMember ? "checkmark.circle.fill" : "infinity")
-                    .font(.title2)
-                    .foregroundStyle(membership.isMember ? Color.green : Color.sqOrange)
-                    .frame(width: 52)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Miller Suite").font(.subheadline.bold())
-                    Text(membership.isMember ? "Your membership is active. Thank you."
-                                             : "Unlimited targets, plus the paid features of my other utility apps.")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.secondary)
-            }
-            .sqCard()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityIdentifier("store.suite")
-    }
-
-    private func productRow(_ product: Product) -> some View {
-        HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.sqOrange.opacity(0.15))
-                Text("\(store.credits(for: product))").font(.title3.bold()).foregroundStyle(.sqOrange)
-            }.frame(width: 52, height: 52)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(product.displayName).font(.subheadline.bold())
-                Text("\(store.credits(for: product)) targets").font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button {
-                Task { await store.purchase(product) }
-            } label: {
-                if store.purchasingID == product.id {
-                    ProgressView()
-                } else {
-                    Text(product.displayPrice).bold()
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(.sqOrange, in: Capsule())
-                        .foregroundStyle(.white)
-                }
-            }
-            .buttonStyle(.plain)
-        }
-        .sqCard()
-    }
-
-    private func demoRow(_ pack: DemoPack) -> some View {
-        HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.sqOrange.opacity(0.15))
-                Text("\(pack.credits)").font(.title3.bold()).foregroundStyle(.sqOrange)
-            }.frame(width: 52, height: 52)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(pack.name).font(.subheadline.bold())
-                Text("\(pack.credits) targets").font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            demoPrice(pack)
-        }
-        .sqCard()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("store.pack.\(pack.credits)")
-    }
-
-    /// Static price capsule. Inert in demo/screenshot mode; in UI-test mode it
-    /// is a button that grants the pack via the in-memory purchase stub.
-    @ViewBuilder
-    private func demoPrice(_ pack: DemoPack) -> some View {
-        let price = Text(pack.price).bold()
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .background(.sqOrange, in: Capsule())
-            .foregroundStyle(.white)
-        #if DEBUG
-        if LaunchConfig.isUITest {
-            Button { store.purchaseStub(credits: pack.credits) } label: { price }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("store.pack.\(pack.credits).buy")
-        } else {
-            price
-        }
-        #else
-        price
-        #endif
-    }
-
-    private var placeholder: some View {
-        VStack(spacing: 8) {
-            ProgressView()
-            Text("Loading credit packs…")
-                .font(.footnote).foregroundStyle(.secondary)
-            if let error = store.lastError {
-                Text(error).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .sqCard()
+        StorePaywall(focus: focus, credits: store, membership: membership,
+                     balance: membership.isMember ? nil : "\(ledger.balance) " + (ledger.balance == 1
+                         ? String(localized: "credit remaining") : String(localized: "credits remaining")))
+            // The paywall has its own close button.
+            .toolbar(.hidden, for: .navigationBar)
+            .onAppear { PlansOffer.center.plansOpened() }
     }
 }
 
-/// Static pack data shown in demo/screenshot mode when StoreKit products
-/// aren't loaded (e.g. launched outside the Xcode scheme).
-private struct DemoPack: Identifiable {
-    let id = UUID()
-    let credits: Int
-    let name: String
-    let price: String
+private struct StorePaywall: View {
+    let focus: String?
+    let balance: String?
+    let membership: Membership
+    @State private var showcase: SightQuickShowcaseStore
 
-    static let all: [DemoPack] = [
-        DemoPack(credits: 1, name: "1 Target Credit", price: "$1.99"),
-        DemoPack(credits: 5, name: "5 Target Credits", price: "$8.99"),
-        DemoPack(credits: 20, name: "20 Target Credits", price: "$29.99"),
-    ]
+    init(focus: String?, credits: CreditStore, membership: Membership, balance: String?) {
+        self.focus = focus
+        self.balance = balance
+        self.membership = membership
+        _showcase = State(initialValue: SightQuickShowcaseStore(credits: credits, membership: membership))
+    }
+
+    var body: some View {
+        SuiteShowcaseView(store: showcase,
+                          content: .sightquick(thanks: membership.isMember ? String(localized: "Your membership is active. Thank you.") : nil,
+                                               balance: balance),
+                          style: .sightquick, focus: focus)
+    }
+}
+
+/// SightQuick's purchases as the showcase needs them.
+@MainActor
+@Observable
+final class SightQuickShowcaseStore: SuiteShowcaseStore {
+    private let credits: CreditStore
+    private let membership: Membership
+    private let model: SuitePaywallModel
+    private let plans: SuiteModelShowcaseStore
+
+    init(credits: CreditStore, membership: Membership) {
+        self.credits = credits
+        self.membership = membership
+        let model = SuitePaywallModel(bundleID: Membership.bundleID, family: .utility)
+        model.onPurchased = { await membership.refresh() }
+        self.model = model
+        plans = SuiteModelShowcaseStore(model: model) { id, _ in
+            Membership.isOwned(id, isMember: membership.isMember, isLifetime: membership.isLifetime)
+        }
+    }
+
+    var offers: [SuiteShowcaseOffer] { packs + plans.offers }
+
+    /// The credit packs. A member generates targets without credits, so has them already.
+    private var packs: [SuiteShowcaseOffer] {
+        func offer(_ id: String, _ count: Int, _ price: String, _ amount: Decimal) -> SuiteShowcaseOffer {
+            let name = switch count {
+            case 1: String(localized: "1 target")
+            case 5: String(localized: "5 targets")
+            default: String(localized: "20 targets")
+            }
+            return SuiteShowcaseOffer(id: id, name: name, displayPrice: price, price: amount, term: .once, owned: membership.isMember)
+        }
+        if !credits.available.isEmpty {
+            return credits.available.map { offer($0.id, credits.credits(for: $0), $0.displayPrice, $0.price) }
+        }
+        #if DEBUG
+        // Screenshots and UI tests never ask the App Store for the packs.
+        if LaunchConfig.isDemo || LaunchConfig.isUITest {
+            return [(1, "$1.99", Decimal(199) / 100), (5, "$8.99", Decimal(899) / 100), (20, "$29.99", Decimal(2999) / 100)]
+                .map { offer("com.blainemiller.SightQuick.credits\($0.0)", $0.0, $0.1, $0.2) }
+        }
+        #endif
+        return []
+    }
+
+    var busy: Bool { credits.purchasingID != nil || model.busy }
+    var message: String? { credits.lastError ?? plans.message }
+
+    func load() async {
+        await credits.load()
+        guard membership.sellsPlans else { return }
+        await membership.refresh()
+        await plans.load()
+    }
+
+    func buy(_ id: String) async -> SuiteShowcaseOutcome {
+        guard CreditStore.creditAmounts[id] != nil else { return await plans.buy(id) }
+        if let product = credits.available.first(where: { $0.id == id }) { return await credits.purchase(product) }
+        #if DEBUG
+        if LaunchConfig.isUITest, let count = CreditStore.creditAmounts[id] {
+            credits.purchaseStub(credits: count)
+            return .bought
+        }
+        #endif
+        return .failed
+    }
+
+    func restore() async {
+        guard membership.sellsPlans else { return }
+        await plans.restore()
+    }
 }

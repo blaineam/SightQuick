@@ -7,7 +7,7 @@ import MillerSuite
 /// credits, so a member generates targets without spending any. The credits
 /// already bought are never touched and are there again if a membership ends.
 ///
-/// Sold here (SuiteView): Suite and Ultimate, monthly and yearly, and Ultimate
+/// Sold here (StoreView): Suite and Ultimate, monthly and yearly, and Ultimate
 /// Lifetime. Honoured here: those, and the same bought in another of the apps.
 @MainActor
 @Observable
@@ -47,6 +47,8 @@ final class Membership {
 
     var isMember: Bool { grant.isMember }
     var isLifetime: Bool { grant.isLifetime }
+    /// Whether this run asks the App Store for the plans at all.
+    var sellsPlans: Bool { mode == .full || mode == .storeKitOnly }
     /// The entry points show only when there is something to buy or to see.
     var isOffered: Bool { hasProducts || isMember }
 
@@ -95,6 +97,12 @@ final class Membership {
             .filter { $0.belongs(to: bundleID) && $0.tier.covers(.utility) }
         return Grant(isMember: sharedCovers || !own.isEmpty,
                      isLifetime: (sharedCovers && sharedLifetime) || own.contains(where: \.isLifetime))
+    }
+
+    /// Nobody is sold what they have. A subscriber is only offered the one-time Lifetime, so nobody is charged twice
+    /// for the same months; a Lifetime owner has nothing left to buy.
+    nonisolated static func isOwned(_ productID: String, isMember: Bool, isLifetime: Bool) -> Bool {
+        isLifetime || (isMember && SuiteProductID.parse(productID)?.isLifetime != true)
     }
 
     /// The private list of apps the Suite covers, bundled with the app.

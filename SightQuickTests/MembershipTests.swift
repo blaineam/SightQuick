@@ -33,6 +33,15 @@ extension AppTests {
                     == Membership.Grant())
         }
 
+        @Test("Nobody is sold what they have: a subscriber is only offered Lifetime, a Lifetime owner nothing")
+        func owned() {
+            for id in Membership.productIDs {
+                #expect(!Membership.isOwned(id, isMember: false, isLifetime: false), "\(id)")
+                #expect(Membership.isOwned(id, isMember: true, isLifetime: false) != id.hasSuffix(".lifetime"), "\(id)")
+                #expect(Membership.isOwned(id, isMember: true, isLifetime: true), "\(id)")
+            }
+        }
+
         @Test("A verified shared entitlement that covers the app is enough")
         func shared() {
             #expect(Membership.grant(ownProductIDs: [], sharedCovers: true, sharedLifetime: false)

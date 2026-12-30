@@ -20,10 +20,11 @@ struct RootView: View {
                     case .ladder(let id): LadderDetailView(ladderID: id)
                     case .store: StoreView()
                     case .settings: SettingsView()
-                    case .suite: SuiteView()
+                    case .suite: StoreView(focus: StoreView.suitePlan)
                     }
                 }
         }
+        .modifier(PlansOfferHost())
         .fullScreenCover(item: $router.scanRequest) { request in
             ScanView(sessionID: request.sessionID)
         }

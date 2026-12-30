@@ -5,15 +5,17 @@
      source-hashes: name=4040ec40537a subtitle=c4fce0007a9d description=1b0d8032ca1a keywords=2394992607e4 promotional_text=d75a8d1f2242 whats_new=7158f12ec1f3 -->
 
 ## name
-SightQuick
+SightQuick : Régler sa lunette
 
 ## subtitle
-Réglez la lunette en minutes
+Cible, tir, scan et correction
 
 ## description
-SightQuick est le moyen le plus rapide et le plus intelligent de régler votre carabine, votre pistolet ou votre arc. Imprimez une cible, tirez un groupement, prenez une photo : SightQuick lit vos impacts et vous indique exactement comment corriger.
+Réglez votre carabine, votre pistolet ou votre arc en moins de tirs. Imprimez une cible, tirez un groupement et prenez une photo : SightQuick vous dit dans quel sens corriger, et de combien.
 
-Fini les approximations, fini le réglage « au pifomètre », fini les boîtes de munitions brûlées pour courir après son zéro. Les calculs se font sur votre téléphone, en quelques secondes.
+Les calculs se font sur votre téléphone, et vos photos ne le quittent jamais. Votre première cible est gratuite. Ensuite, chaque cible utilise un crédit d’impression, vendu par petits lots.
+
+Fini les approximations, fini le réglage « au pifomètre », fini les boîtes de munitions brûlées pour courir après son zéro.
 
 COMMENT ÇA MARCHE
 1. Générez et imprimez une cible. Choisissez votre format — Letter, A4, Tabloid ou grandes feuilles ANSI/ARCH pour l'imprimeur — et imprimez une cible à code unique sur votre propre imprimante.
@@ -42,13 +44,13 @@ Politique de confidentialité: https://wemiller.com/privacy/
 Atteignez votre zéro plus vite. Téléchargez SightQuick et faites de votre prochaine sortie au stand une réussite.
 
 ## keywords
-lunette,zéro,carabine,pistolet,point rouge,tir à l'arc,réglage,MOA,MIL,tourelle,dérive,cible,arc
+carabine,pistolet,point rouge,archerie,zéro,moa,mil,tourelle,dérive,arc,groupement,clics,viseur
 
 ## promotional_text
-Imprimez, tirez, photographiez : SightQuick indique le nombre de clics à régler. Première cible offerte ; les suivantes utilisent des crédits (achat intégré).
+Imprimez une cible, tirez un groupement et prenez une photo. SightQuick vous dit de combien corriger. Votre première cible est gratuite.
 
 ## whats_new
-Nouveau : un écran Miller Suite, facultatif. Les abonnés génèrent des cibles sans utiliser de crédits d’impression. Les lots de crédits fonctionnent comme avant.
+Nouvel écran des offres : packs de cibles, Miller Suite et Ultimate. Les membres créent des cibles sans utiliser de crédits ; vos crédits restent à vous.
 
 ## marketing_url
 https://wemiller.com/apps/sightquick/

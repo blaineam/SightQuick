@@ -41,6 +41,9 @@ targets:
     sources:
       - path: SightQuick/Sources
       - path: SightQuick/Resources/Assets.xcassets
+      # The paywall's pictures, and the app icons the Miller Suite and Ultimate pictures are made of.
+      - path: SightQuick/Resources/Paywall.xcassets
+      - path: SightQuick/Resources/PaywallIcons.xcassets
       # Bundle resources are non-code files listed under `sources` in XcodeGen.
       - path: SightQuick/Resources/sample-target.png
       - path: SightQuick/Resources/vendor-sample.png

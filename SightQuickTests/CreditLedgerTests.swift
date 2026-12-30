@@ -94,6 +94,17 @@ extension AppTests {
             #expect(ledger.grantOnce(5, transactionID: 43))
         }
 
+        @Test("Only a bought pack counts as paid, never the free target; it stays so once the credits are spent")
+        func hasBought() {
+            let ledger = CreditLedger(defaults: sb.defaults)
+            #expect(!ledger.hasBought)
+            #expect(ledger.spend(for: "S1"))
+            #expect(!ledger.hasBought)
+            ledger.grantOnce(1, transactionID: 9)
+            #expect(ledger.spend(for: "S2"))
+            #expect(ledger.hasBought)
+        }
+
         @Test("A refund claws back once and never below zero")
         func revokeOnce() {
             let ledger = CreditLedger(defaults: sb.defaults)

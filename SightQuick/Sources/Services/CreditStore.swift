@@ -1,6 +1,7 @@
 import Foundation
 import StoreKit
 import Observation
+import MillerSuite
 
 /// StoreKit 2 wrapper for the consumable credit packs.
 @MainActor
@@ -32,7 +33,7 @@ final class CreditStore {
 
     func load() async {
         #if DEBUG
-        // UI tests: never reach StoreKit; StoreView shows the static packs.
+        // UI tests: never reach StoreKit; the plans screen shows the static packs.
         if LaunchConfig.isUITest { return }
         #endif
         do {
@@ -47,18 +48,24 @@ final class CreditStore {
         Self.creditAmounts[product.id] ?? 0
     }
 
-    func purchase(_ product: Product) async {
+    @discardableResult
+    func purchase(_ product: Product) async -> SuiteShowcaseOutcome {
         purchasingID = product.id
+        lastError = nil
         defer { purchasingID = nil }
         do {
-            let result = try await product.purchase()
-            if case .success(let verification) = result,
-               case .verified(let transaction) = verification {
+            switch try await product.purchase() {
+            case .success(let verification):
+                guard case .verified(let transaction) = verification else { return .failed }
                 apply(transaction)
                 await transaction.finish()
+                return .bought
+            case .pending: return .pending
+            default: return .cancelled
             }
         } catch {
             lastError = error.localizedDescription
+            return .failed
         }
     }
 
