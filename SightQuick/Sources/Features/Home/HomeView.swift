@@ -41,6 +41,8 @@ struct HomeView: View {
                     SuitePlansButton(owned: membership.isMember || ledger.hasBought,
                                      colors: [.sqOrange]) { router.push(.store) }
                 }
+                // Without the system's glass behind it: that washes the gem out and clips its tile.
+                .sharedBackgroundVisibility(.hidden)
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Button { router.push(.settings) } label: {
