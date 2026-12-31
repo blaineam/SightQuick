@@ -27,18 +27,15 @@ jobs:
         run: |
           runtime=$(xcrun simctl list runtimes available | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | tail -1)
           echo "IPHONE=$(xcrun simctl create 'Checks iPhone' 'iPhone 17 Pro' $runtime)" >> "$GITHUB_ENV"
-          echo "IPAD=$(xcrun simctl create 'Checks iPad' 'iPad Pro 13-inch (M5)' $runtime)" >> "$GITHUB_ENV"
       - name: Purchases, credits, earlier buyers and the rest of the unit tests (iPhone)
         run: |
           xcodebuild test -project SightQuick.xcodeproj -scheme SightQuick -destination "platform=iOS Simulator,id=$IPHONE" \
             $TRUST -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/dd" $ADHOC
-      - name: Paywall and store (iPhone and iPad)
+      - name: Paywall and store (iPhone; there is no iPad version)
         run: |
-          for id in $IPHONE $IPAD; do
-            xcodebuild test -project SightQuick.xcodeproj -scheme SightQuickUITests -destination "platform=iOS Simulator,id=$id" \
-              -only-testing:SightQuickUITests/SuiteTests -only-testing:SightQuickUITests/StoreTests \
-              $TRUST -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/dd" $ADHOC
-          done
+          xcodebuild test -project SightQuick.xcodeproj -scheme SightQuickUITests -destination "platform=iOS Simulator,id=$IPHONE" \
+            -only-testing:SightQuickUITests/SuiteTests -only-testing:SightQuickUITests/StoreTests \
+            $TRUST -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/dd" $ADHOC
       - name: Opens over the last release's data
         run: |
           build() { xcodebuild build -project SightQuick.xcodeproj -scheme SightQuick -destination "platform=iOS Simulator,id=$IPHONE" $TRUST $ADHOC -derivedDataPath "$1"; }
