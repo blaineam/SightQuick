@@ -2,7 +2,9 @@
 # No secrets, so a pull request can't reach any.
 name: qa
 on:
-  push: { branches: [paywall-wave] }
+  push:
+    branches: [paywall-wave]
+    paths-ignore: ['ci/**', '.github/workflows/**']
   pull_request:
     paths-ignore: ['docs/**', '**/*.md', '.claude/**']
   workflow_dispatch:
