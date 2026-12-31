@@ -21,6 +21,12 @@ final class ReviewShots: XCTestCase {
         XCUIDevice.shared.appearance = .light
         app.el("home.creditChip").tap()
         wait(app.el("SuiteShowcaseHeadline"), 30)
+        sleep(3)
+        // The target packs as this screen offers them: the App Review picture for each pack.
+        for count in [1, 5, 20] {
+            try XCUIScreen.main.screenshot().pngRepresentation
+                .write(to: URL(fileURLWithPath: dir).appendingPathComponent("com.blainemiller.SightQuick.credits\(count).png"))
+        }
         for (tier, plans) in [("suite", ["suite.monthly", "suite.yearly"]),
                               ("ultimate", ["ultimate.monthly", "ultimate.yearly", "ultimate.lifetime"])] {
             let card = wait(app.el("SuiteBundle.\(tier)"), 30)
