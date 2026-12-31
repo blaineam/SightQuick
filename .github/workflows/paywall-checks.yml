@@ -30,8 +30,7 @@ jobs:
           (cd last-release && xcodegen generate)
           xcodegen generate
           mkdir -p "$RUNNER_TEMP/shots"
-          runtime=$(xcrun simctl list runtimes available | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | tail -1)
-          echo "IPHONE=$(xcrun simctl create 'Checks iPhone' 'iPhone 17 Pro Max' $runtime)" >> "$GITHUB_ENV"
+          echo "IPHONE=$(xcrun simctl create 'Checks iPhone' 'iPhone 17 Pro Max')" >> "$GITHUB_ENV"
       - name: The last release makes real data
         run: |
           xcrun simctl bootstatus "$IPHONE" -b

@@ -21,7 +21,7 @@ final class SuiteTests: XCTestCase {
                               ("ultimate", [("ultimate.monthly", "$17.99"), ("ultimate.yearly", "$149.99"),
                                             ("ultimate.lifetime", "$499.99")])] {
             let card = wait(app.el("SuiteBundle.\(tier)"), 30)
-            app.scrollTo(card)
+            app.scrollAbovePanel(card)
             card.tap()
             for (id, price) in plans {
                 let tile = wait(app.el("SuiteOffer.com.blainemiller.SightQuick.suite.\(id)"), 30)

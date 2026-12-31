@@ -11,13 +11,20 @@ final class UpgradeSeed: XCTestCase {
         session.resetToDefaultState()
         session.clearTransactions()
         session.disableDialogs = true
-        _ = try await session.buyProduct(identifier: "com.blainemiller.SightQuick.credits5")
 
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         let chip = app.descendants(matching: .any)["home.creditChip"]
         XCTAssertTrue(chip.waitForExistence(timeout: 30))
+        // Bought inside the released app: the test runner itself may not buy for it.
+        chip.tap()
+        let buy = app.buttons["$8.99"].firstMatch
+        XCTAssertTrue(buy.waitForExistence(timeout: 30), "the 5-credit pack is on sale")
+        buy.tap()
+        let balance = app.descendants(matching: .any)["store.balance"]
+        await fulfillment(of: [expectation(for: NSPredicate(format: "label == '6'"), evaluatedWith: balance)], timeout: 60)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         await fulfillment(of: [expectation(for: NSPredicate(format: "label == '6 credits'"), evaluatedWith: chip)], timeout: 30)
 
         app.descendants(matching: .any)["home.newTarget"].tap()

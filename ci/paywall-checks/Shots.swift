@@ -24,16 +24,10 @@ final class ReviewShots: XCTestCase {
         for (tier, plans) in [("suite", ["suite.monthly", "suite.yearly"]),
                               ("ultimate", ["ultimate.monthly", "ultimate.yearly", "ultimate.lifetime"])] {
             let card = wait(app.el("SuiteBundle.\(tier)"), 30)
-            app.scrollTo(card)
+            app.scrollAbovePanel(card)
             card.tap()
             for plan in plans {
                 let id = "com.blainemiller.SightQuick.suite.\(plan)"
-                if !app.el("SuiteOffer.\(id)").waitForExistence(timeout: 20) {
-                    try XCUIScreen.main.screenshot().pngRepresentation
-                        .write(to: URL(fileURLWithPath: dir).appendingPathComponent("debug-store.png"))
-                    try app.debugDescription.write(toFile: dir + "/debug-tree.png", atomically: true, encoding: .utf8)
-                    card.tap()
-                }
                 let tile = wait(app.el("SuiteOffer.\(id)"), 30)
                 app.scrollTo(tile)
                 tile.tap()
@@ -43,8 +37,17 @@ final class ReviewShots: XCTestCase {
             }
         }
         // The gem once something is owned: a gray outline in the same place.
+        // Bought inside the app: the test runner itself may not buy for it.
         app.terminate()
-        _ = try await session.buyProduct(identifier: "com.blainemiller.SightQuick.suite.suite.monthly")
+        let buyer = launchApp(extra: ["-SQUITestStoreKit"])
+        buyer.el("home.creditChip").tap()
+        let suite = wait(buyer.el("SuiteBundle.suite"), 30)
+        buyer.scrollAbovePanel(suite)
+        suite.tap()
+        wait(buyer.el("SuiteOffer.com.blainemiller.SightQuick.suite.suite.monthly"), 30).tap()
+        buyer.el("SuiteShowcaseBuy").tap()
+        sleep(8)
+        buyer.terminate()
         let owner = launchApp(extra: ["-SQUITestStoreKit"])
         wait(owner.el("SuitePlansButton"), 30)
         sleep(3)

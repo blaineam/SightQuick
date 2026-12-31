@@ -90,6 +90,18 @@ extension XCUIApplication {
         }
     }
 
+    /// On the plans screen, `scrollTo` is not enough: a card under the pinned bottom panel still counts as hittable, and a
+    /// tap at its middle lands on the panel. Swipes until the card's middle is above the panel.
+    func scrollAbovePanel(_ element: XCUIElement, maxSwipes: Int = 6) {
+        scrollTo(element)
+        let tile = buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'SuiteOffer.'")).firstMatch
+        var n = 0
+        while tile.exists, element.frame.midY >= tile.frame.minY - 8, n < maxSwipes {
+            swipeUp()
+            n += 1
+        }
+    }
+
     /// Taps the top-left back button of the current navigation bar.
     func goBack() {
         navigationBars.buttons.element(boundBy: 0).tap()
