@@ -34,12 +34,12 @@ struct HomeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { creditChip }
-            // Bright until something has been bought, then a small quiet icon. A Lifetime owner has nothing left to buy.
+            // A gem in the app's orange until something has been bought, then a small gray outline.
+            // A Lifetime owner has nothing left to buy.
             if !membership.isLifetime {
                 ToolbarItem(placement: .topBarTrailing) {
                     SuitePlansButton(owned: membership.isMember || ledger.hasBought,
-                                     colors: [Color(red: 0.788, green: 0.282, blue: 0.027), Color(red: 0.761, green: 0.227, blue: 0.071)],
-                                     compact: true) { router.push(.store) }
+                                     colors: [.sqOrange]) { router.push(.store) }
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
