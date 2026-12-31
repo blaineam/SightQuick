@@ -74,12 +74,6 @@ Blaine
 ## review_last_name
 Miller
 
-## review_phone
-+16616177188
-
-## review_email
-blaine@wemiller.com
-
 ## availability
 <!-- Store policy — applied by: rocket territories "SightQuick" --apply
      (_shared/rocket/docs/compliance.md)
