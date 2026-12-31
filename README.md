@@ -1,145 +1,67 @@
-# SightQuick
+<p align="center">
+  <a href="https://wemiller.com/apps/sightquick/"><img src="docs/readme/icon.png" width="128" height="128" alt="SightQuick's app icon"></a>
+</p>
 
-**The faster, smarter way to zero your scope.** Print a target, fire a 3-shot
-group, snap a photo — SightQuick reads your shots with on-device computer vision
-and tells you exactly how many clicks to dial.
+<h1 align="center">SightQuick</h1>
 
-No physical targets to buy: SightQuick *generates* a uniquely-coded target you
-print on your own paper. Your first target is free; after that each one is a
-small consumable in-app purchase, good for one complete zeroing session.
+<p align="center"><b>Zero in minutes.</b></p>
 
-## How it works
+<p align="center">
+  <a href="https://apps.apple.com/app/id6776991403"><img src="docs/readme/app-store.png" height="44" alt="Get SightQuick on the App Store"></a>&nbsp;
+  <a href="https://wemiller.com/apps/sightquick/"><img src="docs/readme/website.png" height="44" alt="See more on the website"></a>
+</p>
 
-1. **Generate & print** a target (US Letter, A4, … up to ARCH D / A2). It's
-   **gridless** — an orange aim point, corner registration marks, and a signed QR
-   code — so one printout works at any distance.
-2. **Shoot 3+ shots** at the orange dot from a steady rest.
-3. **Scan it** — photograph the page (angled or sideways is fine). SightQuick
-   flattens the image, line-scans for the printed border so the crop spans an
-   exact known size, and **overlays a virtual MOA/MIL grid sized to your
-   profile**. Scale comes from a **consensus of redundant printed anchors**
-   (border spans, corner markers, QR size, aim-dot diameter — the median wins),
-   so shooting through any one of them can't skew the grid. Then it finds the
-   bullet holes and measures them against the aim point.
-4. **Dial the clicks.** Fire another group and scan again; SightQuick calibrates
-   to your scope's real-world click value for a precise zero.
+<p align="center">
+  <img src="docs/readme/hero.webp" width="100%" alt="Three SightQuick screens on an iPhone: recent targets, a new target ready to print, and a result that says four clicks left and three clicks down">
+</p>
 
-The scope math (group averaging, outlier rejection, and the two-group
-equivalent-clicks calibration) follows the original 2019 algorithm notes, which
-are not part of this repository.
+Zeroing a scope can take a whole box of ammo, a lot of squinting, and some arithmetic you'd rather not do at a bench. SightQuick does the arithmetic. Print a target, fire a group, take a photo, and it tells you how many clicks to turn each dial.
 
-Every scanned group also reports its **size** — extreme spread and mean radius,
-in both linear (in/cm) and angular (MOA/MIL) units.
+It works for rifles, pistols with a red dot, and bows. The measuring happens on your iPhone, and your photos never leave it.
 
-## Load-development ladders
+## How a session goes
 
-Reloaders can generate a numbered multi-dot **ladder** sheet (6 or 10 dots),
-shoot one group per dot at increasing charge weights, and scan the whole sheet
-in a single photo. SightQuick detects every dot, clusters the holes to the
-nearest dot (with a tap-to-fix review editor), and ranks the groups
-smallest-first to highlight the **accuracy node**. Dots auto-label as a charge
-ladder (start + step) and labels are editable per dot. Detection
-canonicalizes page orientation from the QR corner, so dots always come out in
-printed reading order.
+- **Print a target.** Any printer and plain paper will do. The code in the corner tells the app the exact size of the page.
+- **Shoot a group.** Three or more shots at the orange dot, from a steady rest.
+- **Take a photo.** An angled one is fine. SightQuick straightens the page and finds the holes, and you can nudge any it got wrong.
+- **Dial the clicks.** You get something like "left 4, down 3", in MOA or MIL. With a bow, it tells you which way to move the sight, and how far.
+- **Check your work.** Shoot a second group, and SightQuick learns how far your scope really moves with each click.
+- **Keep the numbers.** Save a profile for every setup, and look back at the size of each group. Numbered ladder sheets let you compare several groups in one photo.
 
-## Architecture
+As always, the safety rules of your range come first.
 
-XcodeGen is the source of truth (`project.yml`); the `.xcodeproj` is generated
-and git-ignored.
+## What's free
 
-- **`SightKit/`** — a pure Swift package (no UIKit/SwiftUI, no third-party deps):
-  - `ScopeSolver` / `ScopeMath` — group centroid, outlier discard, click math.
-  - `TargetSpec` / `TargetGenerator` — printable PDF + QR rendering (CoreGraphics).
-  - `TargetSerial` — HMAC-signed serial codec (CryptoKit).
-  - `ShotDetector` — Vision (QR + rectangle rectification) + a pure-Swift
-    connected-components blob finder. Fully offline; no Core ML model.
-- **`SightQuick/`** — the SwiftUI app (iOS 26, Swift 6, strict concurrency):
-  Home → Generate → Scan → Review (confirm/nudge) → Results, plus a StoreKit 2
-  credit store and rifle-profile settings.
-- **`Legacy/`** — the 2019 UIKit prototype, kept for reference.
+The app is free, and so is your first target. After that, each new target uses a print credit, and a ladder sheet uses two. Scanning is always free, so you can photograph the same target again as you dial in. There's no subscription, and credits don't expire. [Prices are here](https://wemiller.com/apps/sightquick/pricing/).
 
-## Build
+## Get it
+
+[Download SightQuick from the App Store](https://apps.apple.com/app/id6776991403). It's an iPhone app, and it needs iOS 26 or later.
+
+## Build it yourself
+
+You need a Mac with a current version of Xcode, and [XcodeGen](https://github.com/yonaskolb/XcodeGen), which writes the project file for you.
 
 ```sh
-brew install xcodegen          # one-time
+brew install xcodegen
+git clone https://github.com/blaineam/sightquick.git
+cd sightquick
 xcodegen generate
 open SightQuick.xcodeproj
 ```
 
-Run the `SightQuick` scheme. The scheme is wired to `Products.storekit` so the
-credit packs work in the simulator without App Store Connect.
+Choose the SightQuick scheme and press Run. Print credits work in the Simulator with pretend money.
 
-### Tests
+How does a phone measure a hole in a piece of paper? [How SightQuick works](docs/HOW-IT-WORKS.md) explains the printed marks, the math and the tests.
 
-```sh
-cd SightKit && swift test      # engine: scope math, serial, generation, detection
-```
+## Lend a steady hand
 
-The scope-math tests reproduce the worked example in those notes exactly.
-
-## Tooling
-
-- **Xcode Cloud** — `ci_scripts/ci_post_clone.sh` installs XcodeGen and
-  regenerates the project on every build.
-- **Local archive** — `../_shared/local-ci-archive.sh` (config in `.local-ci.conf`).
-- **Screenshots** — `Tools/capture_screenshots.sh` + `../_shared/update-screenshots.sh`
-  (config in `.local-screenshots.conf`). iPhone-only (6.9″). Demo state is
-  seeded via launch arguments (`-SQDemo 1 -SQRoute <screen>`); no real user data
-  is shown.
-- **App Store Connect bootstrap** — `Scripts/asc_bootstrap.sh` registers the
-  bundle ID, app record, and consumable IAP products via the ASC API.
-
-## Monetization
-
-Consumable credits via StoreKit 2:
-
-| Product ID | Credits |
-| --- | --- |
-| `com.blainemiller.SightQuick.credits5` | 5 |
-| `com.blainemiller.SightQuick.credits20` | 20 |
-| `com.blainemiller.SightQuick.credits50` | 50 |
-
-One free credit is granted on first launch. Each credit mints one serialized
-target; re-scanning the same target continues its session, while a fresh sheet
-requires a new credit.
-
-## Vendor targets (ranges & retailers)
-
-Ranges can print and sell SightQuick targets that any customer activates for
-**free**, **offline**, locked to one device.
-
-- **Signing.** Vendor targets are **Ed25519-signed**; the app embeds only the
-  public key (`SightKit/Sources/SightKit/VendorKeys.swift`) so it verifies them
-  offline but can never forge one. The private key lives only in the `sqvendor`
-  tool — `~/.sightquick/vendor_key` or `$SIGHTQUICK_VENDOR_KEY`, never committed.
-- **Minting.** `swift run sqvendor genkey` once (paste the printed public key
-  into `VendorKeys`), then `swift run sqvendor pack --vendor <id> --count <n>
-  --paper <size> [--system metric] --out pack.pdf`. Or run the **Mint vendor
-  targets** GitHub Action (key supplied via the `SIGHTQUICK_VENDOR_KEY` secret).
-- **Anti-abuse.** A forged (bad-signature), voided, or duplicate target triggers
-  an escalating per-device lockout (warn → 1h → 6h → 24h → ×4 → 30d). Valid-sig
-  abuse is attributed to the vendor; repeat offenders are blocked from minting.
-- **Online layer (required, store-and-forward).** Remote void + cross-device
-  duplicate detection run through the CloudKit public DB — not user-toggleable. A
-  scan is always allowed **offline** and queued (`CloudKitTrust` outbox); when the
-  device next gets online (`NWPathMonitor` / app foreground) the queue reconciles,
-  and a queued target that turns out **voided/duplicate** triggers a *retroactive*
-  forgery + lockout. The container (`iCloud.com.blainemiller.SightQuick`) is
-  provisioned via the entitlement; CloudKit writes need the user signed into iCloud.
-
-### Honest limits
-- Revocation/duplicate detection only resolve **once online** (store-and-forward);
-  at the moment of an offline scan a target is single-use *per device* (forgery via
-  bad signature is always blocked, instantly, offline).
-- CloudKit record types auto-create in the **Development** environment; deploy the
-  schema to **Production** in the CloudKit dashboard before an App Store release.
-- A counterfeit's `vendorID` is untrusted, so only valid-signature abuse can be
-  blamed on a vendor.
-- Time-based lockouts resist clock-rollback but a forward clock jump is the gap.
+Bugs, ideas and pull requests are all welcome. [Open an issue](https://github.com/blaineam/sightquick/issues), or read [how to contribute](CONTRIBUTING.md) first. We keep things friendly here, and the [code of conduct](CODE_OF_CONDUCT.md) says how. For a security problem, please use **Report a vulnerability** on the Security tab.
 
 ## License
 
-SightQuick is free software under the [GNU AGPL, version 3 or later](LICENSE). Copyright (C) Blaine Miller.
-The name, icon and artwork are not part of that license: see [TRADEMARKS.md](TRADEMARKS.md).
-Third-party parts keep their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-Outside contributions need the [contributor agreement](CLA.md).
+SightQuick's code is free software under the [GNU AGPL, version 3 or later](LICENSE). Read it, learn from it, change it and share it, as long as you pass the same freedoms on.
+
+The name, icon and artwork stay with SightQuick, and [TRADEMARKS.md](TRADEMARKS.md) explains what that means for a fork. Parts made by other people keep [their own licenses](THIRD-PARTY-NOTICES.md).
+
+<p align="center"><sub>Made by <a href="https://wemiller.com">Blaine Miller</a>, along with <a href="https://wemiller.com/apps/">a whole family of apps</a>.</sub></p>

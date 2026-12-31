@@ -7,7 +7,7 @@ As section 7(c) and 7(e) of that license allow, the following are **not** licens
 - the names "SightQuick" and "Miller Suite", and any name confusingly similar to them
 - the app icon, logos, mascots and wordmarks
 - App Store, Google Play and website artwork, screenshots, preview videos and marketing text
-- these files and folders: `SightQuick/Resources/Assets.xcassets`, `SightQuick/Resources/AppIconSource.jpeg`, `SightQuick/Resources/sightquick-logo.png`, `Legacy/reference-targets`, `appstore-creative`, `screenshots`, `docs/appstore-screenshots` and the `appstore-metadata*.md` files
+- these files and folders: `docs/readme`, `SightQuick/Resources/Assets.xcassets`, `SightQuick/Resources/AppIconSource.jpeg`, `SightQuick/Resources/sightquick-logo.png`, `Legacy/reference-targets`, `appstore-creative`, `screenshots`, `docs/appstore-screenshots` and the `appstore-metadata*.md` files
 
 If you distribute a modified version, you must:
 
