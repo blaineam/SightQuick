@@ -59,13 +59,10 @@ final class GenerateTests: XCTestCase {
         XCTAssertFalse(app.el("generate.balanceText").exists)
         XCTAssertFalse(app.el("generate.generateButton").isEnabled)
         app.el("generate.buyCredits").tap()
-        wait(app.navigationBars["Credits"])
-        XCTAssertEqual(app.el("store.balance").label, "0")
-        XCTAssertEqual(app.el("store.balanceCaption").label, "credits remaining")
-        // Buy a pack, come back: Generate is unblocked.
-        app.el("store.pack.1.buy").tap()
-        waitFor(app.el("store.balance"), "label == '1'")
-        app.goBack()
+        app.assertOnPlans(balance: "0 credits remaining")
+        // Buy a pack: the plans screen closes and Generate is unblocked.
+        app.el("SuiteOffer.com.blainemiller.SightQuick.credits1").tap()
+        app.el("SuiteShowcaseBuy").tap()
         waitFor(app.el("generate.generateButton"), "label == 'Generate Free Target'")
         XCTAssertTrue(app.el("generate.generateButton").isEnabled)
         XCTAssertEqual(app.el("generate.balanceText").label, "Balance: 1")

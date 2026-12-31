@@ -90,6 +90,13 @@ extension XCUIApplication {
         }
     }
 
+    /// The plans screen is up and says how many credits are left, next to the target packs.
+    func assertOnPlans(balance: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(el("SuiteShowcaseHeadline").waitForExistence(timeout: 20), "plans screen", file: file, line: line)
+        let left = staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", balance + ".")).firstMatch
+        XCTAssertTrue(left.waitForExistence(timeout: 10), balance, file: file, line: line)
+    }
+
     /// On the plans screen, `scrollTo` is not enough: a card under the pinned bottom panel still counts as hittable, and a
     /// tap at its middle lands on the panel. Swipes until the card's middle is above the panel.
     func scrollAbovePanel(_ element: XCUIElement, maxSwipes: Int = 6) {

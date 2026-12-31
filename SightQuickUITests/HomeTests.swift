@@ -29,9 +29,8 @@ final class HomeTests: XCTestCase {
 
         // The credit chip opens the store; the gear opens Settings.
         app.el("home.creditChip").tap()
-        wait(app.navigationBars["Credits"])
-        XCTAssertEqual(app.el("store.balance").label, "12")
-        app.goBack()
+        app.assertOnPlans(balance: "12 credits remaining")
+        app.el("SuiteShowcaseClose").tap()
         app.el("home.settings").tap()
         wait(app.navigationBars["Settings"])
         XCTAssertTrue(app.el("settings.addProfile").exists)
@@ -68,9 +67,8 @@ final class HomeTests: XCTestCase {
     /// The pre-existing `-SQRoute` deep link (used by the screenshot rig).
     func testLaunchRouteDeepLinksToStore() {
         let app = launchApp(route: "store")
-        wait(app.navigationBars["Credits"], 20)
-        XCTAssertEqual(app.el("store.balance").label, "12")
-        app.goBack()
+        app.assertOnPlans(balance: "12 credits remaining")
+        app.el("SuiteShowcaseClose").tap()
         wait(app.el("home.newTarget"))
     }
 }
