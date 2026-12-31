@@ -27,6 +27,8 @@ permissions:
 
 jobs:
   mint:
+    # Anyone can download the files of a public repository's runs, and a pack is worth money: mint it with `sqvendor` on the Mac.
+    if: github.event.repository.private
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

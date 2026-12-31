@@ -31,3 +31,6 @@ Package.resolved
 SightQuick/SightQuick.entitlements
 
 soren-artifacts/
+
+# Personal settings
+.claude/settings.local.json

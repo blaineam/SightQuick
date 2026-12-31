@@ -25,7 +25,8 @@ small consumable in-app purchase, good for one complete zeroing session.
    to your scope's real-world click value for a precise zero.
 
 The scope math (group averaging, outlier rejection, and the two-group
-equivalent-clicks calibration) is a direct implementation of `Legacy/algo.pdf`.
+equivalent-clicks calibration) follows the original 2019 algorithm notes, which
+are not part of this repository.
 
 Every scanned group also reports its **size** — extreme spread and mean radius,
 in both linear (in/cm) and angular (MOA/MIL) units.
@@ -55,8 +56,7 @@ and git-ignored.
 - **`SightQuick/`** — the SwiftUI app (iOS 26, Swift 6, strict concurrency):
   Home → Generate → Scan → Review (confirm/nudge) → Results, plus a StoreKit 2
   credit store and rifle-profile settings.
-- **`Legacy/`** — the 2019 UIKit prototype and the original algorithm PDF, kept
-  for reference.
+- **`Legacy/`** — the 2019 UIKit prototype, kept for reference.
 
 ## Build
 
@@ -75,7 +75,7 @@ credit packs work in the simulator without App Store Connect.
 cd SightKit && swift test      # engine: scope math, serial, generation, detection
 ```
 
-The scope-math tests reproduce the worked example in `Legacy/algo.pdf` exactly.
+The scope-math tests reproduce the worked example in those notes exactly.
 
 ## Tooling
 
@@ -136,3 +136,10 @@ Ranges can print and sell SightQuick targets that any customer activates for
 - A counterfeit's `vendorID` is untrusted, so only valid-signature abuse can be
   blamed on a vendor.
 - Time-based lockouts resist clock-rollback but a forward clock jump is the gap.
+
+## License
+
+SightQuick is free software under the [GNU AGPL, version 3 or later](LICENSE). Copyright (C) Blaine Miller.
+The name, icon and artwork are not part of that license: see [TRADEMARKS.md](TRADEMARKS.md).
+Third-party parts keep their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Outside contributions need the [contributor agreement](CLA.md).
