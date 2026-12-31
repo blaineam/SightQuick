@@ -37,18 +37,8 @@ final class ReviewShots: XCTestCase {
             }
         }
         // The gem once something is owned: a gray outline in the same place.
-        // Bought inside the app: the test runner itself may not buy for it.
         app.terminate()
-        let buyer = launchApp(extra: ["-SQUITestStoreKit"])
-        buyer.el("home.creditChip").tap()
-        let suite = wait(buyer.el("SuiteBundle.suite"), 30)
-        buyer.scrollAbovePanel(suite)
-        suite.tap()
-        wait(buyer.el("SuiteOffer.com.blainemiller.SightQuick.suite.suite.monthly"), 30).tap()
-        buyer.el("SuiteShowcaseBuy").tap()
-        sleep(8)
-        buyer.terminate()
-        let owner = launchApp(extra: ["-SQUITestStoreKit"])
+        let owner = launchApp(extra: ["-SQUITestMember"])
         wait(owner.el("SuitePlansButton"), 30)
         sleep(3)
         for (mode, look) in [("light", XCUIDevice.Appearance.light), ("dark", .dark)] {

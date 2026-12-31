@@ -25,7 +25,8 @@ jobs:
       - name: Xcode projects and the temporary tests
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
-          cp ci/paywall-checks/UpgradeSeedTests.swift ci/paywall-checks/Upgrade.storekit last-release/SightQuickUITests/
+          cp ci/paywall-checks/UpgradeSeedTests.swift last-release/SightQuickUITests/
+          cp ci/paywall-checks/BuyPack.swift last-release/SightQuickTests/
           cat ci/paywall-checks/Verify.swift >> SightQuickUITests/SuiteTests.swift
           (cd last-release && xcodegen generate)
           xcodegen generate
@@ -34,7 +35,10 @@ jobs:
       - name: The last release makes real data
         run: |
           xcrun simctl bootstatus "$IPHONE" -b
-          cd last-release && xcodebuild test -project SightQuick.xcodeproj -scheme SightQuickUITests -destination "platform=iOS Simulator,id=$IPHONE" \
+          cd last-release
+          xcodebuild test -project SightQuick.xcodeproj -scheme SightQuick -destination "platform=iOS Simulator,id=$IPHONE" \
+            -only-testing:SightQuickTests/BuyPack $COMMON $ADHOC -derivedDataPath "$RUNNER_TEMP/dd-old"
+          xcodebuild test -project SightQuick.xcodeproj -scheme SightQuickUITests -destination "platform=iOS Simulator,id=$IPHONE" \
             -only-testing:SightQuickUITests/UpgradeSeed $COMMON $ADHOC -derivedDataPath "$RUNNER_TEMP/dd-old"
       - name: This build opens over it
         run: |
