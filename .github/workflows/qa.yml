@@ -1,0 +1,30 @@
+# The app's soren suites on GitHub's free macOS runners (setup shared by every app: blaineam/ark, soren/docs/ci.md).
+# No secrets, so a pull request can't reach any.
+name: qa
+on:
+  push: { branches: [paywall-wave] }
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md', '.claude/**']
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: JSON list of soren suites
+        default: '["core","vendor","ios","ui"]'
+      runner:
+        description: GitHub runner label
+        default: xcode-27
+permissions:
+  contents: read
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qa:
+    uses: blaineam/ark/.github/workflows/apple-qa.yml@1df3e08295dbca0391de9d8cdc8028f68fea63a1
+    with:
+      app: SightQuick
+      ark-ref: 1df3e08295dbca0391de9d8cdc8028f68fea63a1
+      suites: ${{ inputs.suites || '["core","vendor","ios","ui"]' }}
+      runner: ${{ inputs.runner || 'xcode-27' }}
+      timeout: 120
+      max-parallel: 2
