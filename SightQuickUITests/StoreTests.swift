@@ -33,6 +33,14 @@ final class StoreTests: XCTestCase {
         waitFor(app.el("home.creditChip"), "label == '17 credits'")
     }
 
+    func testThePlansButtonOpensThePlans() {
+        let app = launchApp()
+        let plans = app.buttons["SuitePlansButton"]
+        XCTAssertTrue(plans.waitForExistence(timeout: 10))
+        plans.tap()
+        wait(app.el("SuiteShowcaseHeadline"))
+    }
+
     func testSingularCreditCaption() {
         let app = launchApp(credits: 1)
         openStore(app)

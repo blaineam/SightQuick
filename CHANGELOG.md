@@ -10,6 +10,9 @@ All notable changes to SightQuick are documented here. The format follows
 
 ### Added
 
+- A button on the home screen that leads to the plans, quiet once something has
+  been bought.
+- The plans screen no longer waits forever when the App Store does not answer.
 - A new plans screen: the target packs, Miller Suite and Ultimate (monthly,
   yearly and Ultimate Lifetime) as pictures, at App Store prices, with Restore
   Purchases, offer codes, Terms of Use and the privacy policy always in reach.
