@@ -36,6 +36,8 @@ targets:
     type: application
     platform: iOS
     sources:
+      - path: SightQuick/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: SightQuick/Sources
       - path: SightQuick/Resources/Assets.xcassets
       # Bundle resources are non-code files listed under `sources` in XcodeGen.
