@@ -1,0 +1,20 @@
+{
+  "app": "SightQuick",
+  "xcodegen": true,
+  "lint": "no check that only reads files yet",
+  "unit": [
+    {"name": "engine", "suites": ["core", "vendor"]},
+    {"name": "iphone", "suites": ["ios"]}
+  ],
+  "qa": "coverage and purchases are part of the unit stage",
+  "e2e": [
+    {"name": "iphone", "suites": ["ui"], "timeout": 150}
+  ],
+  "cross-device": "SightQuick never talks to another device",
+  "changes": [
+    {"paths": ["*.md", "LICENSE", "docs/**", "appstore-creative/**", "AppStore/**", "screenshots/**", ".local-ci.conf", ".local-screenshots.conf", "knox.config.mjs", ".github/workflows/semgrep.yml", ".github/dependabot.yml"], "jobs": []},
+    {"paths": ["SightQuickUITests/**"], "jobs": ["e2e/*"]},
+    {"paths": ["SightQuickTests/**"], "jobs": ["unit/iphone"]},
+    {"paths": ["SightKit/Tests/**"], "jobs": ["unit/engine"]}
+  ]
+}
